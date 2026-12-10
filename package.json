@@ -144,7 +144,7 @@
   "dependencies": {
     "@aliou/sh": "0.3.4",
     "@babel/parser": "7.29.8",
-    "ws": "8.21.3"
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
