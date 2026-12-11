@@ -53,7 +53,13 @@ const astra62 = {
   cost: { input: 8, output: 40, cacheRead: 0.4, cacheWrite: 10, tiers: [{ inputTokensAbove: 272000, input: 16, output: 60, cacheRead: 0.8, cacheWrite: 20 }] },
 };
 const sol62 = { ...sol61, id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol' };
-const GAPS = { anthropic: [sonnet55, haiku55], 'openai-codex': [sol61, sol62, astra62] };
+// GPT-6.3 Astra through Codex, released 2026-12-11, checked 2026-12-12: the
+// same window, output cap and prices as GPT-6.2 Astra (Codex keeps 272k; the
+// API's 922k maximum input stays out of company sessions). Its "persistent"
+// effort is not offered: Studio sends a fixed effort.
+// https://developers.openai.com/api/docs/models/gpt-6.3-astra
+const astra63 = { ...astra62, id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra' };
+const GAPS = { anthropic: [sonnet55, haiku55], 'openai-codex': [sol61, sol62, astra62, astra63] };
 // Studio's providers: the Claude and Codex subscriptions, or an API-key
 // vendor (DeepSeek, Kimi, GLM, MiMo, Qwen, OpenCode, Grok) whose id is Pi's
 // own provider id; Studio runs vendors as OpenAI Chat Completions.
@@ -65,7 +71,7 @@ export function studioPath(provider) { return provider === 'claude' ? '/claude' 
 // Reviewed limits that win over a newer host catalog. Pi 1.3.0 gives Sol the
 // 500k window Codex now allows; company sessions keep 272k, the window of
 // Codex's base price (doubled above it), so a host update changes no cost.
-const CAPS = { 'openai-codex': { 'gpt-6.1-sol': 272000, 'gpt-6.2-sol': 272000, 'gpt-6.2-astra': 272000 } };
+const CAPS = { 'openai-codex': { 'gpt-6.1-sol': 272000, 'gpt-6.2-sol': 272000, 'gpt-6.2-astra': 272000, 'gpt-6.3-astra': 272000 } };
 export function nativeManagedModel(runtime, provider, id) {
   const gap = GAPS[provider]?.find(model => model.id === id);
   const model = runtime.getModel(provider, id);

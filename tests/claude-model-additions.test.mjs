@@ -146,3 +146,15 @@ test("company sessions know GPT-6.2 Astra and Sol at the 272k window of their ba
   const host = { id: "gpt-6.2-sol", contextWindow: 500000 };
   assert.equal(nativeManagedModel({ getModel: () => host }, "openai-codex", "gpt-6.2-sol").contextWindow, 272000, "a newer Pi that offers 500k is held to 272k");
 });
+test("company sessions know GPT-6.3 Astra at 272k with GPT-6.2 Astra's prices", async () => {
+  const { nativeManagedModel } = await import("../packages/piagent-core/managed/native-catalog.mjs");
+  const runtime = { getModel: () => undefined };
+  const astra = nativeManagedModel(runtime, "openai-codex", "gpt-6.3-astra");
+  assert.deepEqual([astra.name, astra.provider, astra.contextWindow, astra.maxTokens, astra.cost.input, astra.cost.output, astra.cost.cacheRead, astra.cost.cacheWrite, astra.cost.tiers[0].inputTokensAbove, astra.cost.tiers[0].output],
+    ["GPT-6.3 Astra", "openai-codex", 272000, 128000, 8, 40, 0.4, 10, 272000, 60]);
+  assert.equal(astra.thinkingLevelMap.max, "max");
+  astra.cost.input = 99;
+  assert.equal(nativeManagedModel(runtime, "openai-codex", "gpt-6.2-astra").cost.input, 8, "GPT-6.2 Astra is not changed by a caller");
+  const host = { id: "gpt-6.3-astra", contextWindow: 1050000 };
+  assert.equal(nativeManagedModel({ getModel: () => host }, "openai-codex", "gpt-6.3-astra").contextWindow, 272000, "a newer Pi with the API window is held to 272k");
+});
