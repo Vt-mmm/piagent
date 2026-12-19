@@ -1,5 +1,39 @@
 [
   {
+    "version": "1.55.2",
+    "date": "2026-12-19",
+    "status": "stable",
+    "title": {
+      "en": "GPT-6.3 Astra in company sessions",
+      "vi": "GPT-6.3 Astra trong session công ty"
+    },
+    "summary": {
+      "en": "Company sessions run GPT-6.3 Astra through Studio with the reviewed window, prices and Fast mode, although the pinned Pi does not know it yet.",
+      "vi": "Session công ty chạy GPT-6.3 Astra qua Studio với cửa sổ, giá và Fast mode đã duyệt, dù Pi đang ghim chưa biết model này."
+    },
+    "requires": {
+      "en": "Agent Studio 0.60.0 for GPT-6.3 Astra",
+      "vi": "Agent Studio 0.60.0 để dùng GPT-6.3 Astra"
+    },
+    "items": [
+      {
+        "kind": "new",
+        "en": "GPT-6.3 Astra: 128k output, efforts low to max, list prices ($8/$40 per 1M, cached $0.40), higher rates above 272k.",
+        "vi": "GPT-6.3 Astra: output 128k, mức suy luận low đến max, giá niêm yết ($8/$40 mỗi 1M, cache $0.40), giá cao hơn khi vượt 272k."
+      },
+      {
+        "kind": "new",
+        "en": "GPT-6.3 Astra keeps the 272k window of its base price, and Fast mode works on it as Studio serves it.",
+        "vi": "GPT-6.3 Astra giữ cửa sổ 272k của mức giá gốc, và Fast mode dùng được như Studio phục vụ."
+      },
+      {
+        "kind": "security",
+        "en": "The web server dependency ws moves to 8.23.4 and the web build tool Vite to 8.2.6, closing a memory exhaustion and a dev server advisory.",
+        "vi": "Dependency ws của web server lên 8.23.4 và công cụ build web Vite lên 8.2.6, đóng advisory cạn bộ nhớ và advisory dev server."
+      }
+    ]
+  },
+  {
     "version": "1.55.1",
     "date": "2026-11-18",
     "status": "stable",

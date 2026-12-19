@@ -4,6 +4,21 @@ Every release of Pi Agent Platform (`@piagent/platform`), newest first. Versions
 
 This file is generated from `docs-site/releases.json` by `node scripts/build-docs-site.mjs`, which also renders the [Changelog page](https://piagent.io.vn/en/whats-new). Edit the JSON, not this file. When publishing a tag, copy the version's block into the GitHub Release.
 
+## v1.55.2 - 2026-12-19
+
+**GPT-6.3 Astra in company sessions.** Company sessions run GPT-6.3 Astra through Studio with the reviewed window, prices and Fast mode, although the pinned Pi does not know it yet.
+
+### Added
+
+- GPT-6.3 Astra: 128k output, efforts low to max, list prices ($8/$40 per 1M, cached $0.40), higher rates above 272k.
+- GPT-6.3 Astra keeps the 272k window of its base price, and Fast mode works on it as Studio serves it.
+
+### Security
+
+- The web server dependency ws moves to 8.23.4 and the web build tool Vite to 8.2.6, closing a memory exhaustion and a dev server advisory.
+
+Requires: Agent Studio 0.60.0 for GPT-6.3 Astra.
+
 ## v1.55.1 - 2026-11-18
 
 **GPT-6.2 Astra and Sol in company sessions.** Company sessions run GPT-6.2 Astra and Sol through Studio with reviewed windows, prices and Fast mode, although the pinned Pi does not know them yet.
