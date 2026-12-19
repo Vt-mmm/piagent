@@ -36,7 +36,7 @@ The browser reconnects with bounded exponential delay and refreshes the
 canonical HTTP catalog for catalog/session/resync events. Reconnect, refresh,
 search and selection remain zero-model-turn operations.
 
-The `ws` runtime dependency is pinned to `8.21.3`; the implementation rejected
+The `ws` runtime dependency is pinned to `8.23.4` (8.21.3 until 1.55.2, raised for GHSA-37g9-w4hg-h9qr); the implementation rejected
 the initially considered 8.18 line after the package audit reported published
 memory disclosure and fragmentation DoS advisories. Runtime dependency audit is
 clean at this decision.

@@ -22,7 +22,7 @@ test("the scoped lock closure includes real transitive declarations and canonica
   assert.equal(parser.filename, "babel-parser-7.29.8.tgz");
   assert.equal(parser.lock.resolved, "https://registry.npmjs.org/@babel/parser/-/parser-7.29.8.tgz");
   assert.deepEqual(parser.lock.dependencies, { "@babel/types": "^7.29.8" });
-  assert.equal(entries.find(entry => entry.name === "ws").filename, "ws-8.21.3.tgz");
+  assert.equal(entries.find(entry => entry.name === "ws").filename, "ws-8.23.4.tgz");
 });
 
 for (const [name, change, expected] of [
@@ -57,7 +57,7 @@ test("scoped runtime packages and their locked closure install from an isolated 
   const offline = await seedOfflinePackageCache(repositoryRoot, path.join(root, "archives"), cache);
   assert.deepEqual(offline.dependencies.map(({ name, version }) => [name, version]).sort(), [
     ["@aliou/sh", "0.3.4"], ["@babel/helper-string-parser", "7.29.7"], ["@babel/helper-validator-identifier", "7.29.7"],
-    ["@babel/parser", "7.29.8"], ["@babel/types", "7.29.8"], ["ws", "8.21.3"]
+    ["@babel/parser", "7.29.8"], ["@babel/types", "7.29.8"], ["ws", "8.23.4"]
   ]);
   await assert.rejects(new Promise((resolve, reject) => {
     const request = http.get(offline.registry, response => { response.resume(); resolve(response.statusCode); });
