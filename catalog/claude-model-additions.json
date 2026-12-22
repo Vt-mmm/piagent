@@ -1,9 +1,11 @@
 {
   "piVersion": "0.87.1",
-  "reviewedOn": "2026-10-08",
+  "reviewedOn": "2026-12-22",
   "sources": {
     "claude-sonnet-5-5": "https://platform.claude.com/docs/en/models/sonnet-5-5/overview",
-    "claude-haiku-5-5": "https://platform.claude.com/docs/en/models/haiku-5-5/overview"
+    "claude-haiku-5-5": "https://platform.claude.com/docs/en/models/haiku-5-5/overview",
+    "claude-opus-5-6": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+    "claude-sonnet-5-6": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview"
   },
   "models": [
     {
@@ -63,6 +65,76 @@
             "cacheWrite": 0.625
           }
         ]
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "compat": {
+        "forceAdaptiveThinking": true,
+        "supportsTemperature": false,
+        "supportsStrictTools": true
+      },
+      "promptCache": {
+        "short": 300,
+        "long": 3600
+      }
+    },
+    {
+      "id": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "reasoning": true,
+      "input": [
+        "text",
+        "image"
+      ],
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cacheRead": 0.2,
+        "cacheWrite": 5
+      },
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "compat": {
+        "forceAdaptiveThinking": true,
+        "supportsTemperature": false,
+        "supportsStrictTools": true
+      },
+      "promptCache": {
+        "short": 300,
+        "long": 3600
+      }
+    },
+    {
+      "id": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "reasoning": true,
+      "input": [
+        "text",
+        "image"
+      ],
+      "cost": {
+        "input": 2,
+        "output": 10,
+        "cacheRead": 0.1,
+        "cacheWrite": 2.5
       },
       "contextWindow": 1000000,
       "maxTokens": 128000,

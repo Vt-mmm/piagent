@@ -141,6 +141,8 @@ const claudeModels = [
   "anthropic/claude-sonnet-5:xhigh",
   "anthropic/claude-sonnet-5-5:high",
   "anthropic/claude-opus-5-5:high",
+  "anthropic/claude-sonnet-5-6:high",
+  "anthropic/claude-opus-5-6:high",
   "anthropic/claude-opus-4-5:xhigh",
   "anthropic/claude-opus-4-6:max",
   "anthropic/claude-opus-4-7:xhigh",

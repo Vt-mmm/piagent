@@ -40,8 +40,9 @@ test("never overwrites existing model, custom endpoint or concurrent edit", t =>
   fs.writeFileSync(file, JSON.stringify({ providers: { anthropic: { models: [{ id: "claude-sonnet-5-5", contextWindow: 800000 }] } } }));
   prepareClaudeModelAdditions(file).apply();
   const kept = JSON.parse(fs.readFileSync(file)).providers.anthropic.models;
-  assert.deepEqual(kept.map(model => [model.id, model.contextWindow]), [["claude-sonnet-5-5", 800000], ["claude-haiku-5-5", 1_000_000]],
-    "an existing entry is kept as it is; only the missing model is added");
+  assert.deepEqual(kept.map(model => [model.id, model.contextWindow]), [["claude-sonnet-5-5", 800000], ["claude-haiku-5-5", 1_000_000],
+    ["claude-opus-5-6", 1_000_000], ["claude-sonnet-5-6", 1_000_000]],
+    "an existing entry is kept as it is; only the missing models are added");
   assert.equal(prepareClaudeModelAdditions(file), null);
   fs.writeFileSync(file, JSON.stringify({ providers: { anthropic: { baseUrl: "https://example.invalid" } } }));
   assert.equal(prepareClaudeModelAdditions(file), null);
@@ -131,6 +132,22 @@ test("company sessions know Claude Haiku 5.5 although the pinned Pi does not", a
   assert.equal(nativeManagedModel(runtime, "anthropic", "claude-haiku-5-5").cost.input, 0.1, "each caller gets its own copy");
   const native = { id: "claude-haiku-5-5", contextWindow: 1 };
   assert.equal(nativeManagedModel({ getModel: () => native }, "anthropic", "claude-haiku-5-5"), native, "a Pi that knows it wins");
+});
+test("company sessions know Claude Opus 5.6 and Sonnet 5.6 although the pinned Pi does not", async () => {
+  const { nativeManagedModel } = await import("../packages/piagent-core/managed/native-catalog.mjs");
+  const reviewed = JSON.parse(fs.readFileSync(new URL("../catalog/claude-model-additions.json", import.meta.url), "utf8")).models;
+  for (const [id, name, cost] of [
+    ["claude-opus-5-6", "Claude Opus 5.6", { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }],
+    ["claude-sonnet-5-6", "Claude Sonnet 5.6", { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }],
+  ]) {
+    const model = nativeManagedModel({ getModel: () => undefined }, "anthropic", id);
+    assert.deepEqual([model.id, model.name, model.contextWindow, model.maxTokens, model.cost], [id, name, 1_000_000, 128_000, cost]);
+    assert.deepEqual([model.thinkingLevelMap.off, model.thinkingLevelMap.minimal, model.thinkingLevelMap.max], [null, null, "max"], "thinking cannot be turned off");
+    assert.equal(model.compat.supportsTemperature, false);
+    assert.deepEqual(reviewed.find(entry => entry.id === id).cost, cost, "personal sessions carry the same price");
+    const native = { id, contextWindow: 1 };
+    assert.equal(nativeManagedModel({ getModel: () => native }, "anthropic", id), native, "a Pi that knows it wins");
+  }
 });
 test("company sessions know GPT-6.2 Astra and Sol at the 272k window of their base price", async () => {
   const { nativeManagedModel } = await import("../packages/piagent-core/managed/native-catalog.mjs");

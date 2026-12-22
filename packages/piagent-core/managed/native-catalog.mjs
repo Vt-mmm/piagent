@@ -25,6 +25,14 @@ const haiku55 = {
   compat: { forceAdaptiveThinking: true, supportsTemperature: false, supportsStrictTools: true, supportsMidConvoEffort: true },
   promptCache: { short: 300, long: 3600 },
 };
+// Claude Opus 5.6 and Sonnet 5.6, released 2026-12-21, checked 2026-12-22 (Pi
+// 1.3.0 has neither): 1M context, 128k output, thinking always on, effort low
+// to max, no long-context price tier. Opus $4/$20 per 1M, cache read $0.20,
+// 5m cache write $5; Sonnet $2/$10, cache read $0.10, cache write $2.50.
+// https://platform.claude.com/docs/en/models/opus-5-6/overview
+// https://platform.claude.com/docs/en/models/sonnet-5-6/overview
+const opus56 = { ...sonnet55, id: 'claude-opus-5-6', name: 'Claude Opus 5.6', cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } };
+const sonnet56 = { ...sonnet55, id: 'claude-sonnet-5-6', name: 'Claude Sonnet 5.6', cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 } };
 // GPT-6.1 Sol through Codex, checked 2026-10-01: Codex keeps the 272k window
 // of its pricing tier (the API model has 1.05M); 128k output; efforts low to
 // max, no none/minimal; $2/$10 per 1M, cached $0.10, doubled above 272k.
@@ -59,7 +67,7 @@ const sol62 = { ...sol61, id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol' };
 // effort is not offered: Studio sends a fixed effort.
 // https://developers.openai.com/api/docs/models/gpt-6.3-astra
 const astra63 = { ...astra62, id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra' };
-const GAPS = { anthropic: [sonnet55, haiku55], 'openai-codex': [sol61, sol62, astra62, astra63] };
+const GAPS = { anthropic: [sonnet55, haiku55, opus56, sonnet56], 'openai-codex': [sol61, sol62, astra62, astra63] };
 // Studio's providers: the Claude and Codex subscriptions, or an API-key
 // vendor (DeepSeek, Kimi, GLM, MiMo, Qwen, OpenCode, Grok) whose id is Pi's
 // own provider id; Studio runs vendors as OpenAI Chat Completions.
