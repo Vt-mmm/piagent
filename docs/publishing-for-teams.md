@@ -41,6 +41,7 @@ pi install /path/to/piagent
 
 ## Versioning
 
+- `1.55.3`: session cá nhân và công ty biết Claude Opus 5.6 và Sonnet 5.6 (cửa sổ 1M, giá niêm yết); session công ty cần bản Agent Studio có phục vụ 5.6.
 - `1.55.2`: session công ty chạy GPT-6.3 Astra qua Studio 0.60.0 (cửa sổ 272k, giá niêm yết, Fast mode); ws 8.23.4 và Vite 8.2.6 đóng advisory; tạm chấp nhận advisory của Pi host 1.3.0 tới 2027-01-18.
 - `1.55.1`: cùng nội dung 1.55.0; chấp nhận tạm advisory picomatch (chỉ trong công cụ build web, chưa có bản vá) tới 2026-12-02.
 - `1.55.0`: (tag, chưa publish do advisory picomatch mới) session công ty chạy GPT-6.2 Astra và Sol qua Studio 0.55.0 (cửa sổ 272k, giá niêm yết, Fast mode; Ultrafast không dùng).

@@ -123,18 +123,18 @@
   ],
   "core": {
     "apiVersion": 1,
-    "packageDigest": "sha256:b335762c36a2f7cea9fa47b5ca2dd9dd89ef10d5053f8883af4812dfdbc8d364",
+    "packageDigest": "sha256:d016ece4868327001466496a8ef7c6d8ba7cdcb24bf7a4d89f55948c614d8720",
     "packageSource": "../",
-    "packageVersion": "1.55.2",
+    "packageVersion": "1.55.3",
     "runtimeFiles": [
       {
         "byteSize": 7157,
-        "digest": "sha256:b810d7becdd6ce5dff982ec48a182ab78e0810795efb88bba7e178372f5d28ff",
+        "digest": "sha256:6d4773ef3cd324980447099fe96522fa0e96c35462f68ce101e35f4100b0f608",
         "path": "package.json"
       },
       {
         "byteSize": 935,
-        "digest": "sha256:7b147dff450b1bac4edfef793f12157b557d89ecf6918ce509e92ab8c053ccda",
+        "digest": "sha256:3cc1ae0b531def9f7cf0de7ba0efb0320d48b4a6d28507584cfe1c089d3b901d",
         "path": "packages/piagent-core/package.json"
       },
       {
@@ -1448,8 +1448,8 @@
         "path": "packages/piagent-core/managed/memory.mjs"
       },
       {
-        "byteSize": 5922,
-        "digest": "sha256:a6f9c24ec754843a81078019c5dffb132bc64a00ad65989742deaa6c93f9404c",
+        "byteSize": 6673,
+        "digest": "sha256:0b208d215563e7c8e258b162c9f0724e6f8cbfdf28d3f8131a54943635991434",
         "path": "packages/piagent-core/managed/native-catalog.mjs"
       },
       {
@@ -1734,7 +1734,7 @@
       },
       {
         "byteSize": 935,
-        "digest": "sha256:7b147dff450b1bac4edfef793f12157b557d89ecf6918ce509e92ab8c053ccda",
+        "digest": "sha256:3cc1ae0b531def9f7cf0de7ba0efb0320d48b4a6d28507584cfe1c089d3b901d",
         "path": "packages/piagent-core/package.json"
       },
       {
@@ -4088,8 +4088,8 @@
         "path": "scripts/company-terminal.mjs"
       },
       {
-        "byteSize": 7909,
-        "digest": "sha256:17fdd9b5ad4c05431b8e03c399ccac078f4e3652974650825e4e20911dcc3a54",
+        "byteSize": 7983,
+        "digest": "sha256:c6c75048ec59bf060c92c5e3bfbf3171042e9e148dc7f410e8d6b28bf13a0a0f",
         "path": "scripts/configure-model-scope.sh"
       },
       {

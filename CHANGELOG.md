@@ -4,6 +4,21 @@ Every release of Pi Agent Platform (`@piagent/platform`), newest first. Versions
 
 This file is generated from `docs-site/releases.json` by `node scripts/build-docs-site.mjs`, which also renders the [Changelog page](https://piagent.io.vn/en/whats-new). Edit the JSON, not this file. When publishing a tag, copy the version's block into the GitHub Release.
 
+## v1.55.3 - 2026-12-22
+
+**Claude Opus 5.6 and Sonnet 5.6.** Personal and company sessions know Claude Opus 5.6 and Sonnet 5.6 with their reviewed window and prices, although the pinned Pi does not know them yet.
+
+### Added
+
+- Claude Opus 5.6: 1M context, 128k output, efforts low to max, list prices ($4/$20 per 1M, cache read $0.20).
+- Claude Sonnet 5.6: 1M context, 128k output, efforts low to max, list prices ($2/$10 per 1M, cache read $0.10).
+
+### Improved
+
+- The model list offered at install includes both models; a member's own list and default model are kept.
+
+Requires: An Agent Studio release that serves Claude 5.6 (newer than 0.60.2) for company sessions.
+
 ## v1.55.2 - 2026-12-19
 
 **GPT-6.3 Astra in company sessions.** Company sessions run GPT-6.3 Astra through Studio with the reviewed window, prices and Fast mode, although the pinned Pi does not know it yet.
