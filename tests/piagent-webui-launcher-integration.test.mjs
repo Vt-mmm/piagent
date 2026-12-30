@@ -243,7 +243,7 @@ describe("Piagent WebUI production launcher", () => {
       },
       hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
       getAuth: async () => ({ auth: { apiKey: "fixture" }, env: {} }), getModel: (provider, id) => provider === "fixture" && id === "fixture" ? model : undefined,
-      getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+      getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
       registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {}
     };
     const sessionId = "webui-sidecar-isolation-current-session";

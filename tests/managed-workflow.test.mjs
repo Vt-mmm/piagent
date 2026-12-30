@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -226,7 +227,7 @@ test('required checks and review: the harness sends the agent back until the fin
     // The reviewer reads the project but cannot write, and sees the member's request.
     const reviews = server.requests.filter(r => r.role === 'review');
     assert.equal(reviews.length, 2);
-    const tools = reviews[0].body.tools.map(t => t.name);
+    const tools = requestTools(reviews[0].body).map(t => t.name);
     assert.ok(tools.includes('read') && !tools.includes('write') && !tools.includes('bash'), tools.join(','));
     assert.match(JSON.stringify(reviews[0].body.messages), /Make a\.txt say fixed for the release checklist/);
     // The main agent was told the repository's check.
@@ -816,7 +817,7 @@ test('member workflow survives reopening, reaches reviewers, and can be cleared 
     const reviewer = server.requests.find(r => r.role === 'review');
     assert.match(JSON.stringify(reviewer.body.messages), /team-specs\/fix-plan.md/);
     assert.match(JSON.stringify(reviewer.body.messages), /not proof of approval/);
-    assert.ok(!reviewer.body.tools.some(t => t.name === 'workflow_context'), 'helper has read-only context, not the selection tool');
+    assert.ok(!requestTools(reviewer.body).some(t => t.name === 'workflow_context'), 'helper has read-only context, not the selection tool');
     await managed.dispose(); managed = null;
     managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent, sessionManager: manager });
     const offset = server.requests.length;
@@ -887,16 +888,38 @@ test('with lanes, a change to a migration has its suggested check and review req
   const script = { roleOf: id => Object.keys(agent.roles).find(r => agent.roles[r] === id),
     main: [[{ tool: 'write', input: { path: 'a.txt', content: 'fixed\n' } }, { tool: 'write', input: { path: 'migrations/001_init.sql', content: 'create table t (id int);\n' } }], 'Done.',
       { tool: 'bash', input: { command: 'sh check.sh' } }, 'Checked.'],
-    review: ['Fine.\n```json\n{"findings":[],"summary":"clean"}\n```'] };
+    review: ['```json\n{"expectations":["A table t exists after the migration"],"summary":"one"}\n```', 'Fine.\n```json\n{"findings":[],"summary":"clean"}\n```'] };
   const server = await studio(script);
   const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
   try {
     await managed.session.prompt('Add the first migration and mark a.txt fixed');
     const notes = processNotes(managed);
     assert.deepEqual(notes.map(n => n.details.phase), ['verify', 'final'], 'the suggested check became required');
-    assert.equal(server.requests.filter(r => r.role === 'review').length, 1, 'the harness ran the review itself');
+    // First what the request asks for, from a helper that has neither the patch nor tools; then the review, which checks it.
+    const [blind, review, ...more] = server.requests.filter(r => r.role === 'review');
+    assert.equal(more.length, 0, 'the harness ran the review itself, once');
+    assert.equal(requestTools(blind.body).length, 0);
+    assert.match(JSON.stringify(blind.body), /Add the first migration and mark a\.txt fixed/); assert.doesNotMatch(JSON.stringify(blind.body), /create table t/);
+    assert.match(JSON.stringify(review.body), /create table t/); assert.match(JSON.stringify(review.body), /1\. A table t exists after the migration/);
     assert.equal(notes.at(-1).details.lane, 'risky');
     assert.equal(notes.at(-1).details.outcome, 'clean');
     assert.deepEqual(notes.at(-1).details.policy, { verify: 'require', review: 'require' });
+  } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('a risky change of the interface is tried once in the running product before the review', { skip: !supported, timeout: 180000 }, async () => {
+  const root = project();
+  const agent = broker({ plan: 'suggest', verify: 'require', review: 'require', lanes: true });
+  const script = { roleOf: id => Object.keys(agent.roles).find(r => agent.roles[r] === id),
+    main: [[{ tool: 'write', input: { path: 'a.txt', content: 'fixed\n' } }, { tool: 'write', input: { path: 'src/auth/Login.tsx', content: 'export const Login = () => null;\n' } }], { tool: 'bash', input: { command: 'sh check.sh' } }, 'Done.', 'Playwright is not installed here.'],
+    review: ['```json\n{"expectations":["A wrong password shows a message"],"summary":"one"}\n```', 'Fine.\n```json\n{"findings":[],"summary":"clean"}\n```'] };
+  const server = await studio(script);
+  const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
+  try {
+    await managed.session.prompt('Add a login page');
+    const notes = processNotes(managed), trial = notes.filter(n => n.details.phase === 'trial');
+    assert.equal(trial.length, 1, 'asked once, also when it cannot run');
+    assert.match(trial[0].content, /src\/auth\/Login\.tsx/); assert.match(trial[0].content, /1\. A wrong password shows a message/);
+    assert.equal(notes.at(-1).details.outcome, 'clean');
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });

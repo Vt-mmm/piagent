@@ -256,8 +256,8 @@
     },
     {
       "path": "tests",
-      "fileCount": 660,
-      "sha256": "b7c3d156ee36d6eb4f50cf1e89bf130a0ed1d26abb678db608bbf99fa0010ecd"
+      "fileCount": 664,
+      "sha256": "bf06666c973678a418e2ad28ce7e0fc8207782dd9aa3ca84e82d74feba070780"
     }
   ],
   "custodianComparisonRules": {

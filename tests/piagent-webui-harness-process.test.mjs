@@ -77,6 +77,7 @@ test("a helper's objection, a failed claim, the reviewer judging an answer and a
     note("o4", "agent-watch-process", { phase: "dispute", role: "scout", issues: [issue] }),
     note("o5", "agent-watch-process", { phase: "claims", claims: [{ claim: "a.txt says fixed" }, { claim: " " }] }),
     note("o6", "agent-watch-process", { phase: "rejudge", role: "review" }),
+    note("o6b", "agent-watch-process", { phase: "trial" }),
     note("o7", "agent-watch-process", { phase: "answer", role: "research", issues: [{ kind: "ambiguous", detail: "which cart?" }] }),
     message("o8", "assistant", [{ type: "text", text: "The scout and I disagree about billing.js." }], { stopReason: "stop" }),
     note("o9", "agent-watch-process", { phase: "final", outcome: "disputed", disputes: 1, unchanged: true, verified: false, reviewed: false, blockingOpen: 0, policy: { verify: "require", review: "off" } }),
@@ -84,13 +85,13 @@ test("a helper's objection, a failed claim, the reviewer judging an answer and a
   const validation = validateFixture(registry, "transcript-v1", value);
   assert.equal(validation.valid, true, validation.errors);
   const processes = value.items.filter(item => item.process).map(item => item.process);
-  assert.deepEqual(processes.map(p => p.phase), ["objection", "dispute", "claims", "rejudge", "answer", "final"]);
+  assert.deepEqual(processes.map(p => p.phase), ["objection", "dispute", "claims", "rejudge", "trial", "answer", "final"]);
   assert.equal(JSON.stringify(value).includes(secret), false, "objection text is redacted like findings");
   assert.deepEqual(processes[0].issues.map(i => i.kind), ["wrong_premise"]);
   assert.equal("evidence" in processes[0].issues[0], false, "only the kind and the detail reach the browser");
   assert.deepEqual([processes[0].role, processes[0].by], ["scout", "main"]);
   assert.deepEqual(processes[2].claims, [{ claim: "a.txt says fixed" }]);
-  assert.deepEqual(processes[5], { phase: "final", outcome: "disputed", disputes: 1, unchanged: true, verified: false, reviewed: false, blockingOpen: 0, verifyPolicy: "require", reviewPolicy: "off" });
+  assert.deepEqual(processes[6], { phase: "final", outcome: "disputed", disputes: 1, unchanged: true, verified: false, reviewed: false, blockingOpen: 0, verifyPolicy: "require", reviewPolicy: "off" });
   const [turn] = timelineTurns(value.items);
   assert.equal(turn.process.outcome, "disputed");
   assert.equal(turn.answer, "The scout and I disagree about billing.js.");

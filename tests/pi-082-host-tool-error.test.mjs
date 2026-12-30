@@ -177,7 +177,7 @@ test("the pinned Pi host serializes a registered legacy refusal as an observed t
     getModels: () => [model],
     getAvailable: async () => [model],
     getAvailableSnapshot: () => [model],
-    getProviders: () => [],
+    getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() {},
     registerNativeProvider() {},
     unregisterProvider() {}

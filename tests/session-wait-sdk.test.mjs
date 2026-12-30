@@ -37,7 +37,7 @@ for (const abort of [false, true]) test(`installed SDK wait ${abort ? "abort" : 
       },
       hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
       getAuth: async () => ({ auth: { apiKey: "synthetic-fixture" }, env: {} }), getModel: () => model, getModels: () => [model],
-      getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+      getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
       registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {}
     };
     const settingsManager = host.SettingsManager.inMemory({ cacheWarming: "off", compaction: { enabled: false } }, { projectTrusted: true });

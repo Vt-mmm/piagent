@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -90,7 +91,7 @@ test('a small change stays with main; a large one goes to general in its own clo
 
     // General worked, edited and ran git, in a tree that is not the project.
     const general = requests.filter(r => r.role === 'general');
-    const tools = general[0].body.tools.map(t => t.name);
+    const tools = requestTools(general[0].body).map(t => t.name);
     for (const tool of ['write', 'edit', 'bash', 'read']) assert.ok(tools.includes(tool), tool);
     assert.ok(general.length >= 3);
     // Until main merged, the project, its HEAD and its refs were untouched; main was told the ref and what general could not see.

@@ -116,7 +116,7 @@ test("actual pinned Pi consumes partial tool calls then aborts once without exac
   const modelRuntime = { async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }),
     isUsingOAuth: () => false, getAuth: async () => { authCalls++; throw new Error("real-auth-forbidden"); },
     getModel: () => model, getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model],
-    getProviders: () => [], registerProvider() { throw new Error("provider-registration-forbidden"); },
+    getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {}, registerProvider() { throw new Error("provider-registration-forbidden"); },
     registerNativeProvider() { throw new Error("provider-registration-forbidden"); }, unregisterProvider() {},
     streamSimple(_model, _context, options) {
       fakeStreams++;

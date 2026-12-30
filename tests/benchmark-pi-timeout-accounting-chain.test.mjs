@@ -58,7 +58,7 @@ async function launchOfflineGateway({ root, workspace, agentDir, staticRoot, exp
     isUsingOAuth: () => false,
     getAuth: async () => { metrics.authCalls++; throw new Error("real-auth-forbidden"); },
     getModel: (provider, id) => provider === model.provider && id === model.id ? model : undefined,
-    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() { metrics.providerRegistrations++; throw new Error("provider-registration-forbidden"); },
     registerNativeProvider() { metrics.providerRegistrations++; throw new Error("provider-registration-forbidden"); },
     unregisterProvider() {},
@@ -273,7 +273,8 @@ for (const phase of ["partial-stream", "pre-stream"]) test(`actual Pi journey ti
   assert.equal(returned.attemptId, record.attemptId); assert.equal(returned.usageStatus, "measured-lower-bound");
   assert.equal(metrics.streams, 2); assert.equal(metrics.attemptStarts, 1); assert.equal(metrics.attemptReturns, 1);
   assert.equal(metrics.authCalls, 0); assert.equal(metrics.providerRegistrations, 0);
-  assert.equal(metrics.hostAborts, 1); assert.equal(metrics.signalAborts, abortDuringContext ? 0 : 1);
+  // The timeout aborts once; Pi 1.12 aborts again as the runtime is disposed.
+  assert.equal(metrics.hostAborts, 2); assert.equal(metrics.signalAborts, abortDuringContext ? 0 : 1);
   assert.equal(metrics.partialUpdates, abortDuringContext ? 0 : 2);
   assert.equal(metrics.toolStarts, 1); assert.equal(metrics.toolEnds, 1);
   const secondStream = phaseTrace.filter(event => event.phase === "stream-entry" && event.index === 2);

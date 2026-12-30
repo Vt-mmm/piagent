@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -70,7 +71,7 @@ async function studio() {
         telemetry: { status: 'recorded' }, retain: { status: 'pending', event_id: body.event_id, operation_id: randomUUID() }, git: { status: 'accepted' }, search: { text: 'SEARCH_HIT' }, page: { markdown: '# PAGE' }, ask: { text: 'ASK_ANSWER' } };
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(answers[op])); return;
     }
-    const body = JSON.parse(raw), n = state.model.push({ raw, tools: (body.tools ?? []).map(t => t.name) });
+    const body = JSON.parse(raw), n = state.model.push({ raw, tools: requestTools(body).map(t => t.name) });
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     const emit = event => res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     emit({ type: 'message_start', message: { id: `msg_${n}`, type: 'message', role: 'assistant', content: [], model: body.model, stop_reason: null, stop_sequence: null, usage: { input_tokens: state.countTokens ? Math.ceil(raw.length / 4) : 10, output_tokens: 0 } } });
@@ -297,7 +298,7 @@ test('a helper reads team memory with its own run token, and only reads', { skip
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(answers[req.url.slice(11)] ?? { status: 'accepted' })); return;
     }
     const helper = req.headers['x-session-id'] === roles.research;
-    if (helper) helperTools.push((body.tools ?? []).map(t => t.name));
+    if (helper) helperTools.push(requestTools(body).map(t => t.name));
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     const emit = event => res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     emit({ type: 'message_start', message: { id: 'm', type: 'message', role: 'assistant', content: [], model: body.model, stop_reason: null, stop_sequence: null, usage: { input_tokens: 5, output_tokens: 0 } } });
@@ -339,8 +340,8 @@ test('real managed compaction refreshes the brief and keeps the final answer und
   server.state.countTokens = true;
   const managed = await ManagedSession.create({ sdkRoot, cwd: repo.root, origin: server.origin, broker: broker({ studio_instance_id: randomUUID(), dataset_epoch: randomUUID(), auth_generation: 1 }), agentDir });
   try {
-    await managed.session.prompt('Implement integer cents. ' + 'synthetic task context '.repeat(29000));
-    await managed.session.prompt('Verify invoice rounding. ' + 'synthetic task context '.repeat(29000));
+    await managed.session.prompt('Implement integer cents. ' + 'synthetic task context '.repeat(42000));
+    await managed.session.prompt('Verify invoice rounding. ' + 'synthetic task context '.repeat(42000));
     assert.ok(managed.session.sessionManager.getBranch().some(e => e.type === 'compaction'));
     const second = server.state.memory.filter(m => m.op === 'retain')[1];
     assert.match(second.body.text, /Agent: ANSWER_2/);

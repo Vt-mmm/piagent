@@ -53,7 +53,7 @@ export async function scriptedProductionSupervisor({ root, cwd, agentDir, reposi
     async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => { throw new Error("real-auth-forbidden"); },
     getModel: (provider, id) => provider === model.provider && id === model.id ? model : undefined,
-    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() { throw new Error("real-provider-registration-forbidden"); },
     registerNativeProvider() { throw new Error("real-provider-registration-forbidden"); }, unregisterProvider() {},
     streamSimple(_model, context) {

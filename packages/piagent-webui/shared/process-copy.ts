@@ -54,6 +54,7 @@ export function headlineText(process: ProcessCopyInput, locale: CopyLocale): str
     case "claims": return pick(locale, `Harness: ${who} đánh fail ${count} claim, gửi lại main agent`, `Harness: ${who} marked ${count} claim(s) as failed; sent back to the main agent`);
     case "rejudge": return process.role === "verify" ? pick(locale, `Harness: ${who} check lại các claim cùng câu trả lời của main agent`, `Harness: ${who} checks the claims again with the main agent's answer`)
       : pick(locale, `Harness: main agent giải thích thay vì fix, ${who} xem xét lại lời giải thích`, `Harness: the main agent answered instead of fixing; ${who} judges the answer`);
+    case "trial": return pick(locale, "Harness: có sửa giao diện nhưng chưa dùng thử, yêu cầu agent mở lên thử trước khi review", "Harness: the interface changed and was not tried; asked the agent to try it before the review");
     case "undo": {
       const u = process.undo, files = u?.files?.length ? ` (${u.files.join(", ")})` : "";
       if (u?.result === "done") return pick(locale, `Đã hoàn tác lượt trước: ${u.restored} file trả về như trước, ${u.removed} file lượt đó tạo đã xoá${files}.${u.more ? " Gửi /undo lần nữa để hoàn tác lượt trước nữa." : ""} Commit trong lượt đó vẫn giữ.`,

@@ -2435,7 +2435,7 @@ test("G0 provisional actual Pi A uses the common broker adapter and excludes aut
   const modelRuntime = {
     async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => { throw new Error("real-auth-forbidden"); }, getModel: () => model, getModels: () => [model],
-    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() { throw new Error("provider-registration-forbidden"); }, registerNativeProvider() { throw new Error("provider-registration-forbidden"); }, unregisterProvider() {},
     streamSimple(_model, context) {
       contexts.push(structuredClone({ ...context, tools: context.tools?.map(tool => ({ name: tool.name, parameters: tool.parameters })) }));

@@ -124,6 +124,7 @@ export interface HarnessProcess {
     | "answer"
     | "claims"
     | "rejudge"
+    | "trial"
     | "dispute"
     | "continue"
     | "undo";

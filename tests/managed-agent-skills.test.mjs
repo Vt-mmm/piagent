@@ -1,3 +1,4 @@
+import { developerPrompt } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -193,8 +194,11 @@ test('a company turn lists the project skills to the model and sends a /command 
   try {
     managed.session.setThinkingLevel('medium');
     await managed.session.prompt('/review checkout totals');
-    const system = String(requests[0].input.find((message) => message.role === 'developer')?.content ?? '');
+    const system = developerPrompt(requests[0]);
     assert.match(system, /<name>deploy<\/name>\s*<description>Deploy the shop to staging or production\. Use when asked to ship\.<\/description>/);
+    // Studio's Codex accounts sign in with ChatGPT, which refuses configuration_update items: the level stays in the request.
+    assert.equal(requests[0].input.some((item) => item.type === 'configuration_update'), false);
+    assert.equal(requests[0].reasoning.effort, 'medium');
     const asked = JSON.stringify(requests[0].input.filter((message) => message.role === 'user'));
     assert.match(asked, /Review the staged diff\. Focus on checkout\./, 'the command reached the model expanded');
     assert.doesNotMatch(asked, /\/review checkout/);

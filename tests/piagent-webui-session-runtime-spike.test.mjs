@@ -115,7 +115,7 @@ describe("Piagent Session Hub real Pi SDK spike", () => {
       getModels: () => [model],
       getAvailable: async () => [model],
       getAvailableSnapshot: () => [model],
-      getProviders: () => [],
+      getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
       registerProvider() {},
       registerNativeProvider() {},
       unregisterProvider() {}

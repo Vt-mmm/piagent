@@ -10,7 +10,7 @@ import net from 'node:net';
 import { StringDecoder } from 'node:string_decoder';
 import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { developerLicense, developerTools, managedGit, searchToolPath, userToolchains } from './toolchain.mjs';
+import { developerLicense, developerTools, installSearchTool, managedGit, searchToolPath, userToolchains } from './toolchain.mjs';
 import { languageEnvironment } from './language-environment.mjs';
 import { PI_HOST_VERSION, hostPackage } from './pi-host.mjs';
 export { PI_HOST_VERSION, hostPackage };
@@ -189,7 +189,7 @@ function provisionSearchTools(home, userHome) {
   // Without a copy here the worker uses the built-in search (search-fallback.mjs).
   for (const name of ['rg', 'fd']) {
     const source = searchToolPath(name, userHome);
-    if (source) { fs.copyFileSync(source, path.join(bin, name)); fs.chmodSync(path.join(bin, name), 0o755); }
+    if (source) installSearchTool(name, source, bin);
   }
 }
 
@@ -217,7 +217,7 @@ export class ManagedToolBoundary {
     this.sdkPath = path.join(this.sdkRoot, 'dist/index.js');
     this.git = managedGit();
     if (JSON.parse(fs.readFileSync(path.join(this.sdkRoot, 'package.json'), 'utf8')).version !== PI_HOST_VERSION) throw new Error('managed-sdk-version-unqualified');
-    const workerModules = ['review-snapshot-worker.mjs', 'tool-freshness.mjs', 'search-fallback.mjs', 'sandbox-diagnostic.mjs', 'ts-diagnostics-server.mjs', 'workspace-worker-pins.mjs'].map(name => path.join(this.runtimeRoot, name));
+    const workerModules = ['review-snapshot-worker.mjs', 'tool-freshness.mjs', 'search-fallback.mjs', 'sandbox-diagnostic.mjs', 'ts-diagnostics-server.mjs', 'language-diagnostics.mjs', 'workspace-worker-pins.mjs'].map(name => path.join(this.runtimeRoot, name));
     this.pins = new Map([this.node, this.git, this.workerPath, ...workerModules, this.sdkPath].map(file => [file, hash(file)]));
     const userHome = fs.realpathSync(home ?? os.homedir());
     if ([userHome, '/', this.sdkRoot, this.runtimeRoot, this.sourceRoot].includes(this.cwd)

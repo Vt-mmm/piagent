@@ -18,7 +18,7 @@ import { trackToolFailures } from './tool-failures.mjs'; import { fastServed, fa
 import { runHelper } from './helper-run.mjs'; import { sweepGeneral } from './general-clone.mjs'; import { askTool } from './member-questions.mjs';
 import { stageCompaction, compactEarly, backOffFailedCompaction, trackCompaction, boundRequestImages } from './compaction.mjs'; import { compactInOwnRun } from './manual-compaction.mjs';
 import { readPatchDigest, readPatchSnapshot, readChangedFiles, readHead, readRepositoryHeads } from './patch-snapshot.mjs';
-import { memberTurn } from './continuation.mjs'; import { setTimeout as sleep } from 'node:timers/promises';
+import { memberTurn } from './continuation.mjs'; import { guardLoops } from './loop-guard.mjs'; import { setTimeout as sleep } from 'node:timers/promises';
 import { policyFor, repositoryChecks, sessionPlanTool, currentPlan, workflowPrompt, RunProcess, completionGate, pendingBaseline, pendingPaths, pendingHead, processEditTools } from './workflow.mjs';
 import { workflowContextTool, workflowContextExtension } from './workflow-context.mjs';
 import { beforeDelegate, resolveTool } from './objections.mjs'; import { fanOut, withDroppedNote } from './copies.mjs'; import { withMemberMcp } from './member-mcp.mjs';
@@ -161,7 +161,7 @@ export class ManagedSession {
     }
     self.services = { cwd: self.cwd, agentDir: agentDir ?? self.boundary.temporary, modelRuntime: self.modelRuntime, settingsManager: settings, resourceLoader: loader, diagnostics: [] };
     const result = await api.createAgentSession({ cwd: self.cwd, agentDir: self.services.agentDir, model, modelRuntime: self.modelRuntime,
-      settingsManager: settings, sessionManager: manager, scopedModels: [{ model }], customTools, resourceLoader: loader });
+      settingsManager: settings, sessionManager: manager, scopedModels: [{ model }], customTools: guardLoops(self, customTools), resourceLoader: loader });
     self.extensionsResult = result.extensionsResult;
     self.session = result.session;
     self.session.managedExecution = true;
@@ -183,7 +183,7 @@ export class ManagedSession {
     self.session.subscribe(event => {
       if (event?.type === 'tool_execution_end' && event.isError && textContent(event.result ?? {}) === `Tool ${event.toolName} not found`) self.run && (self.run.unknownTools += 1);
     });
-    await stageCompaction(self.session, self.api, self.sdk);
+    await stageCompaction(self.session, self.api, self.sdk, () => self.background?.running() ?? []);
     compactEarly(settings); backOffFailedCompaction(self.session); trackCompaction(self, self.session); compactInOwnRun(self);
     trackToolFailures(self, self.session); trackMemoryLessons(self);
     self.publishHelpers();
@@ -393,7 +393,8 @@ export class ManagedSession {
     // Codex subscription requests use the Responses transport but do not
     // support an output-token cap. Match the direct client's adapter without
     // reducing the model's displayed native context/output capabilities.
-    if(route.provider==='codex')compat.supportsMaxOutputTokens=false;
+    // ChatGPT sign-in, which Studio's accounts use, refuses configuration_update items.
+    if(route.provider==='codex')Object.assign(compat,{supportsMaxOutputTokens:false,supportsMidConvoEffort:false});
     // Context, max output and thinking capabilities come from the pinned native
     // catalog. No guessed window and no artificial shared cross-provider limit.
     const api = studioAPI(route.provider), baseUrl = this.origin + studioPath(route.provider);
@@ -460,7 +461,7 @@ export class ManagedSession {
       content: 'Review is stale: code changed after review. Ask for another review only after fixing blocking findings; under a required review the harness reviews the final patch.', details: this.review }, { triggerTurn: false });
   }
   // `harness`: the completion gate asks, not the main agent (its brief, its turn).
-  async delegate({ role: name, task, title, since, ...more }, signal, { harness = false } = {}) {
+  async delegate({ role: name, task, title, since, ...more }, signal, { harness = false, blind = false } = {}) {
     const role = ROLE_NAMES[name]; // the helper's working name -> its Harness role
     if (!this.grant || !HELPER_ROLES.includes(role) || typeof task !== 'string' || !task.trim() || task.length > 12000 || this.helpers.has(role)) throw Error('managed-helper-unavailable');
     const enabled = helperRoles(this.manifest);
@@ -471,7 +472,7 @@ export class ManagedSession {
     const asked = fanOut(this.session?.sessionManager, role, more, harness), fan = asked?.dropped ? null : asked;
     if ((this.helperCalls.get(role) ?? 0) + (fan?.n ?? 1) > HELPER_CALLS) throw Error(`managed-helper-limit: the ${name} subagent already ran ${HELPER_CALLS} times for this user message. Go on with what it returned, or use it again after the next user message.`);
     beforeDelegate(this.run, role, harness, { since, review: this.review, changed: (this.ownPaths?.size ?? 0) > 0, asked: !!fan });
-    const job = this.runHelper(role, task, signal, harness, title, role === 'review' && typeof since === 'string' && since.trim() ? since.trim() : null, fan); this.helpers.set(role, job); this.publishHelpers();
+    const job = this.runHelper(role, task, signal, harness, title, role === 'review' && typeof since === 'string' && since.trim() ? since.trim() : null, fan, blind); this.helpers.set(role, job); this.publishHelpers();
     // While a helper works (a general helper running a long suite) the main agent is quiet: a beat each
     // minute tells the dashboard's watchdog (it stops a turn after 15 silent minutes) that the turn is working.
     const beat = setInterval(() => this.notify({ type: 'managed_helper_progress', role }), this.helperBeatMs ?? HELPER_BEAT_MS); beat.unref?.();
@@ -488,7 +489,7 @@ export class ManagedSession {
   notify(event) {
     for (const listener of [...this.listeners]) { try { listener(event); } catch { /* a listener's failure is its own */ } }
   }
-  runHelper(role, task, signal, harness, title, since = null, fan = null) { return runHelper(this, role, task, signal, harness, { verifyGrant, patiently, title: typeof title === 'string' ? title : '', since, fan }); }
+  runHelper(role, task, signal, harness, title, since = null, fan = null, blind = false) { return runHelper(this, role, task, signal, harness, { verifyGrant, patiently, title: typeof title === 'string' ? title : '', since, fan, blind }); }
   async dispose() {
     if (this.disposed) return;
     this.disposed = true;

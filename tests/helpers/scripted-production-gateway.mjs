@@ -47,7 +47,7 @@ export async function launchScriptedProductionGateway({ repositoryRoot, workspac
     isUsingOAuth: () => false,
     getAuth: async () => { metrics.authCalls++; throw new Error("real-auth-forbidden"); },
     getModel: (provider, id) => provider === model.provider && id === model.id ? model : undefined,
-    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() { metrics.providerRegistrations++; throw new Error("provider-registration-forbidden"); },
     registerNativeProvider() { metrics.providerRegistrations++; throw new Error("provider-registration-forbidden"); },
     unregisterProvider() {},

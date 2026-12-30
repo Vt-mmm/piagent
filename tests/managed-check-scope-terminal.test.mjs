@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,7 +27,7 @@ async function round(key) {
   const server = http.createServer(async (req, res) => { if (req.url === '/v1/capabilities') { res.writeHead(404); res.end(); return; }
     const chunks = []; for await (const c of req) chunks.push(c); const body = JSON.parse(Buffer.concat(chunks)); requests.push(body);
     const said = JSON.stringify(body.input ?? ''), n = requests.length;
-    const step = !body.tools?.length ? null : !said.includes('function_call') ? 'echo 1 > a.js' : said.includes('Harness process check') && !said.includes('a.test.mjs') ? 'node --test a.test.mjs' : null;
+    const step = !requestTools(body).length ? null : !said.includes('function_call') ? 'echo 1 > a.js' : said.includes('Harness process check') && !said.includes('a.test.mjs') ? 'node --test a.test.mjs' : null;
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
     const emit = e => res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`), response = { id: 'resp_' + n, object: 'response', status: 'in_progress', model: body.model, output: [] };
     emit({ type: 'response.created', response });

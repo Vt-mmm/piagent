@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -506,7 +507,7 @@ test('a helper the harness adds while the member works is offered in the same co
     await managed.session.prompt('second');
     assert.deepEqual(server.requests.map(offered), [['scout'], ['scout', 'advisor']]);
     // The tool schema fixed when the conversation opened accepts the new helper.
-    const delegate = server.requests[1].body.tools.find(t => t.name === 'delegate');
+    const delegate = requestTools(server.requests[1].body).find(t => t.name === 'delegate');
     assert.ok(delegate.parameters.properties.role.enum.includes('advisor'));
     assert.deepEqual(managed.session.messages.filter(message => message.role === 'assistant').map(message => message.stopReason), ['stop', 'stop']);
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }

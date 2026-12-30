@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { createInterface } from 'node:readline';
+import { LANGUAGE_EXTENSIONS, languageDiagnostics } from './language-diagnostics.mjs';
 
 const [cwd] = process.argv.slice(2);
 const services = new Map();
@@ -75,6 +76,7 @@ function nativeDiagnostics({ native, config }, file) {
 }
 
 function diagnostics(file) {
+  if (LANGUAGE_EXTENSIONS.has(path.extname(file))) return languageDiagnostics(cwd, file);
   const entry = serviceFor(file);
   if (entry.reason) return { reason: entry.reason };
   if (entry.native) return { config: path.relative(cwd, entry.config), ...nativeDiagnostics(entry, file) };

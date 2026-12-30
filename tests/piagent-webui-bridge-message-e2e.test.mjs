@@ -131,7 +131,7 @@ test("a WebUI bridge message enters the exact running Pi process and current ses
     },
     hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => ({ auth: { apiKey: "fixture" }, env: {} }), getModel: (provider, id) => provider === "fixture" && id === "fixture" ? model : undefined,
-    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {}
   };
   const sessionManager = host.SessionManager.create(cwd, sessionDir, { id: sessionId });
