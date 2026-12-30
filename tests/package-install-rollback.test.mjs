@@ -220,17 +220,27 @@ describe("full-source package install, upgrade, and rollback", () => {
     assert.match(workflow, /- name: Install Linux test tools\s*\n\s*if: runner\.os == 'Linux'[\s\S]*apt-get install --yes ripgrep/);
     assert.match(workflow, /- name: Run local verification\s*\n\s*run: bash scripts\/verify-local\.sh --offline/);
     const gate = fs.readFileSync(path.join(repositoryRoot, "scripts", "verify-local.sh"), "utf8");
-    const selectionStart = gate.indexOf("managed_browser_tests=("), selectionEnd = gate.indexOf('run_quietly "npm run test:webui:e2e"');
+    const selectionStart = gate.indexOf("managed_browser_tests=("), selectionEnd = gate.indexOf('if [[ -x "$ROOT/node_modules/.bin/tsc" ]]');
     assert.ok(selectionStart >= 0 && selectionEnd > selectionStart, "canonical test selection must precede browser verification");
     // Execute the real shell selection with a recorder in place of the runner.
     // Comparing every selected path also catches omissions and duplicate runs.
-    const selected = execFileSync("bash", ["-c", `ROOT="$1"
+    const select = (part) => execFileSync("bash", ["-euo", "pipefail", "-c", `ROOT="$1" PART="$2"
 run_quietly() { shift; printf '%s\\0' "$@"; }
 ${gate.slice(selectionStart, selectionEnd)}`,
-      "verify-test-selection", repositoryRoot], { encoding: "utf8" }).split("\0").filter(value => value.endsWith(".test.mjs"));
+      "verify-test-selection", repositoryRoot, part], { encoding: "utf8" }).split("\0");
+    const files = (values) => values.filter(value => value.endsWith(".test.mjs")).sort();
     const expected = fs.readdirSync(path.join(repositoryRoot, "tests")).filter(name => name.endsWith(".test.mjs"))
       .map(name => path.join(repositoryRoot, "tests", name));
-    assert.deepEqual(selected.sort(), expected.sort(), "the canonical matrix gate must run every regression exactly once");
+    assert.deepEqual(files(select("")), expected.sort(), "the canonical gate must run every regression exactly once");
+    // The parts CI runs side by side add up to the same tests, none twice, and
+    // exactly one of them runs the Web UI browser tests.
+    const parts = /part:\s*\n((?:\s*- \S+\s*\n)+)/.exec(workflow)[1].trim().split(/\s*-\s+/).filter(Boolean).map(value => value.trim());
+    const chosen = parts.map(select);
+    assert.deepEqual(files(chosen.flat()), expected, "the CI parts must run every regression exactly once");
+    assert.equal(chosen.flat().filter(value => value === "test:webui:e2e").length, 1);
+    assert.match(workflow, /--offline --part \$\{\{ matrix\.part \}\}/);
+    // What the branch rule and the publish job wait for fails unless every part passed.
+    assert.match(workflow, /name: verify \(\$\{\{ matrix\.os \}\}\)\s*\n\s*needs: part\s*\n\s*if: always\(\)[\s\S]*needs\.part\.result[\s\S]*test "\$RESULT" = success/);
     assert.doesNotMatch(workflow, /continue-on-error:\s*true/);
   });
 
