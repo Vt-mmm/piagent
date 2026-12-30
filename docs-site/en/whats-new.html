@@ -37,7 +37,7 @@
         <span class="brand-mark"><img src="/assets/piagent-logo.svg" alt="" width="28" height="28" /></span>
         <span class="brand-name"><b>Piagent</b> <span>Platform</span></span>
       </a>
-      <a class="version-badge" href="/en/whats-new" data-docs-version="v1.55.3" title="v1.55.3 docs · EN"><span class="dot"></span>v1.55.3</a>
+      <a class="version-badge" href="/en/whats-new" data-docs-version="v1.56.0" title="v1.56.0 docs · EN"><span class="dot"></span>v1.56.0</a>
       <nav class="top-nav" aria-label="Documentation">
         <a href="/en/quickstart">Docs</a>
         <a href="/en/whats-new" aria-current="page">Changelog</a>
@@ -108,7 +108,21 @@
 <div class="release-filter" role="toolbar" aria-label="Filter by kind of change"><button type="button" data-filter-kind="all" aria-pressed="true">All</button><button type="button" data-filter-kind="new" aria-pressed="false">New</button><button type="button" data-filter-kind="improved" aria-pressed="false">Improved</button><button type="button" data-filter-kind="fixed" aria-pressed="false">Fixed</button><button type="button" data-filter-kind="security" aria-pressed="false">Security</button></div>
 <section class="section releases" data-releases>
 <h2 id="latest" class="sr-only">Latest</h2>
-<article class="release latest" id="v1-55-3" data-release>
+<article class="release latest" id="v1-56-0" data-release>
+  <div class="release-meta"><a class="release-version" href="#v1-56-0">v1.56.0</a><time class="release-date" datetime="2026-12-30">Dec 30, 2026</time></div>
+  <div class="release-body">
+    <h3 data-toc-skip id="v1-56-0-title">Always bypass fully open, calmer Web UI</h3>
+    <p>Always bypass no longer stops the work, and the Web UI is quieter and shows answers at a steady pace.</p>
+    <ul class="release-items">
+      <li data-kind="breaking"><span class="kind kind-breaking">Breaking</span><span>Always bypass runs commits, pushes and merges unasked. An rm on a critical path is still asked and the project's autoDeny rules hold. /commit-ask on asks again before a commit, push or merge.</span></li>
+      <li data-kind="breaking"><span class="kind kind-breaking">Breaking</span><span>In Always bypass the company Harness only advises: required checks, reviews and objections no longer add turns or refuse an edit. /autopilot is removed.</span></li>
+      <li data-kind="new"><span class="kind kind-new">New</span><span>Gọn themes, light and dark, can be chosen in Settings. The default theme is unchanged.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>The Web UI is calmer: one header, one-line rows, options in menus, and approval cards that lead with the command.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Answers appear at a steady pace by whole words, and unfinished bold text, links, code and tables no longer flash. Scrolling up stops the follow.</span></li>
+    </ul>
+  </div>
+</article>
+<article class="release" id="v1-55-3" data-release>
   <div class="release-meta"><a class="release-version" href="#v1-55-3">v1.55.3</a><time class="release-date" datetime="2026-12-22">Dec 22, 2026</time></div>
   <div class="release-body">
     <h3 data-toc-skip id="v1-55-3-title">Claude Opus 5.6 and Sonnet 5.6</h3>
@@ -394,24 +408,23 @@
     </ul>
   </div>
 </article>
-<article class="release" id="v1-48-4" data-release>
-  <div class="release-meta"><a class="release-version" href="#v1-48-4">v1.48.4</a><time class="release-date" datetime="2026-10-30">Oct 30, 2026</time></div>
-  <div class="release-body">
-    <h3 data-toc-skip id="v1-48-4-title">/reload keeps a company Terminal working; a new release never interrupts your next message</h3>
-    <p>Tools keep working after /reload in piagent studio, an update requested before /reload is still taken, and a Terminal waits for a quiet moment before it loads a new release.</p>
-    <ul class="release-items">
-      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>/reload in piagent studio no longer breaks the conversation: tools stopped with a stale context error after it.</span></li>
-      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A message typed right after stopping a run with Esc is no longer lost: a Terminal loads a new release only after 10 quiet seconds with an empty input.</span></li>
-      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>An update requested before /reload is still taken, and a request already taken does not reload the Terminal a second time.</span></li>
-    </ul>
-  </div>
-</article>
 </section>
 <section class="section archive">
   <h2 id="archive">Earlier releases</h2>
   <p class="section-lead">Older releases, grouped by month. Open a month to see every change.</p>
   <details class="release-archive">
-    <summary><span>October 2026</span><span class="archive-count">90</span></summary>
+    <summary><span>October 2026</span><span class="archive-count">91</span></summary>
+    <div class="archive-row" id="v1-48-4">
+      <div class="archive-head"><a class="release-version" href="#v1-48-4">v1.48.4</a> <span class="release-date">Oct 30, 2026</span></div>
+      <div class="archive-body">
+        <p><strong>/reload keeps a company Terminal working; a new release never interrupts your next message</strong> — Tools keep working after /reload in piagent studio, an update requested before /reload is still taken, and a Terminal waits for a quiet moment before it loads a new release.</p>
+        <ul class="release-items">
+        <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>/reload in piagent studio no longer breaks the conversation: tools stopped with a stale context error after it.</span></li>
+        <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A message typed right after stopping a run with Esc is no longer lost: a Terminal loads a new release only after 10 quiet seconds with an empty input.</span></li>
+        <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>An update requested before /reload is still taken, and a request already taken does not reload the Terminal a second time.</span></li>
+        </ul>
+      </div>
+    </div>
     <div class="archive-row" id="v1-48-3">
       <div class="archive-head"><a class="release-version" href="#v1-48-3">v1.48.3</a> <span class="release-date">Oct 30, 2026</span></div>
       <div class="archive-body">

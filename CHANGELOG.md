@@ -4,6 +4,24 @@ Every release of Pi Agent Platform (`@piagent/platform`), newest first. Versions
 
 This file is generated from `docs-site/releases.json` by `node scripts/build-docs-site.mjs`, which also renders the [Changelog page](https://piagent.io.vn/en/whats-new). Edit the JSON, not this file. When publishing a tag, copy the version's block into the GitHub Release.
 
+## v1.56.0 - 2026-12-30
+
+**Always bypass fully open, calmer Web UI.** Always bypass no longer stops the work, and the Web UI is quieter and shows answers at a steady pace.
+
+### Breaking changes
+
+- Always bypass runs commits, pushes and merges unasked. An rm on a critical path is still asked and the project's autoDeny rules hold. /commit-ask on asks again before a commit, push or merge.
+- In Always bypass the company Harness only advises: required checks, reviews and objections no longer add turns or refuse an edit. /autopilot is removed.
+
+### Added
+
+- Gọn themes, light and dark, can be chosen in Settings. The default theme is unchanged.
+
+### Improved
+
+- The Web UI is calmer: one header, one-line rows, options in menus, and approval cards that lead with the command.
+- Answers appear at a steady pace by whole words, and unfinished bold text, links, code and tables no longer flash. Scrolling up stops the follow.
+
 ## v1.55.3 - 2026-12-22
 
 **Claude Opus 5.6 and Sonnet 5.6.** Personal and company sessions know Claude Opus 5.6 and Sonnet 5.6 with their reviewed window and prices, although the pinned Pi does not know them yet.

@@ -1,5 +1,46 @@
 [
   {
+    "version": "1.56.0",
+    "date": "2026-12-30",
+    "status": "stable",
+    "title": {
+      "en": "Always bypass fully open, calmer Web UI",
+      "vi": "Always bypass mở hết, Web UI gọn và mượt hơn"
+    },
+    "summary": {
+      "en": "Always bypass no longer stops the work, and the Web UI is quieter and shows answers at a steady pace.",
+      "vi": "Always bypass không còn chặn việc; Web UI gọn hơn và hiện câu trả lời đều tay."
+    },
+    "requires": null,
+    "items": [
+      {
+        "kind": "breaking",
+        "en": "Always bypass runs commits, pushes and merges unasked. An rm on a critical path is still asked and the project's autoDeny rules hold. /commit-ask on asks again before a commit, push or merge.",
+        "vi": "Always bypass chạy commit, push, merge không hỏi. Vẫn hỏi trước khi rm đường dẫn quan trọng và giữ autoDeny của project. /commit-ask on để hỏi lại trước khi commit, push, merge."
+      },
+      {
+        "kind": "breaking",
+        "en": "In Always bypass the company Harness only advises: required checks, reviews and objections no longer add turns or refuse an edit. /autopilot is removed.",
+        "vi": "Trong Always bypass, Harness công ty chỉ gợi ý: kiểm tra, review và phản đối bắt buộc không còn thêm lượt hay từ chối sửa file. Bỏ /autopilot."
+      },
+      {
+        "kind": "improved",
+        "en": "The Web UI is calmer: one header, one-line rows, options in menus, and approval cards that lead with the command.",
+        "vi": "Web UI gọn hơn: một thanh tiêu đề, mỗi hàng một dòng, tuỳ chọn nằm trong menu, thẻ duyệt đưa lệnh lên đầu."
+      },
+      {
+        "kind": "improved",
+        "en": "Answers appear at a steady pace by whole words, and unfinished bold text, links, code and tables no longer flash. Scrolling up stops the follow.",
+        "vi": "Câu trả lời hiện đều theo từng từ; chữ đậm, link, code và bảng đang viết dở không còn nháy. Cuộn lên thì trang thôi chạy theo."
+      },
+      {
+        "kind": "new",
+        "en": "Gọn themes, light and dark, can be chosen in Settings. The default theme is unchanged.",
+        "vi": "Thêm theme Gọn, sáng và tối, chọn trong Cài đặt. Theme mặc định không đổi."
+      }
+    ]
+  },
+  {
     "version": "1.55.3",
     "date": "2026-12-22",
     "status": "stable",

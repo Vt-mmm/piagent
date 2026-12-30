@@ -123,18 +123,18 @@
   ],
   "core": {
     "apiVersion": 1,
-    "packageDigest": "sha256:d016ece4868327001466496a8ef7c6d8ba7cdcb24bf7a4d89f55948c614d8720",
+    "packageDigest": "sha256:1b73e3212428a8c3bd3b3e9c99c8d88bca5bfeb8f4c453e004cba7884bc63bc4",
     "packageSource": "../",
-    "packageVersion": "1.55.3",
+    "packageVersion": "1.56.0",
     "runtimeFiles": [
       {
         "byteSize": 7157,
-        "digest": "sha256:6d4773ef3cd324980447099fe96522fa0e96c35462f68ce101e35f4100b0f608",
+        "digest": "sha256:05f71a3368287465513639fd305aa2bb1b0cb2b142dd209dcfbed2ddaea778ee",
         "path": "package.json"
       },
       {
         "byteSize": 935,
-        "digest": "sha256:3cc1ae0b531def9f7cf0de7ba0efb0320d48b4a6d28507584cfe1c089d3b901d",
+        "digest": "sha256:f1cab12f7095d75a497ad2543263a77d1f0513a3431038bae9eebedda70ccc3f",
         "path": "packages/piagent-core/package.json"
       },
       {
@@ -168,8 +168,8 @@
         "path": "packages/piagent-core/security/sensitive-data.js"
       },
       {
-        "byteSize": 210930,
-        "digest": "sha256:a92d02c52b3497ac8c8a76aa007dda355c3389f3fc2cc6439e1ab83dfadae0b9",
+        "byteSize": 210941,
+        "digest": "sha256:593646246c22cfc6fee422023477d1a06df20ab9272b1f218f46cf114aebca1c",
         "path": "packages/piagent-core/extensions/piagent-guard.ts"
       },
       {
@@ -968,8 +968,8 @@
         "path": "packages/piagent-core/extensions/guard-shell-analysis.ts"
       },
       {
-        "byteSize": 15615,
-        "digest": "sha256:04b56abbf6cf03cdabf01232a8317de58edf4e1b825e26f7543bb7476aea4895",
+        "byteSize": 15589,
+        "digest": "sha256:8efbb7b1a1c59949964691ab9e08f239485c29aebb4e05c5adbd92942596a188",
         "path": "packages/piagent-core/extensions/guard-types.ts"
       },
       {
@@ -993,8 +993,8 @@
         "path": "packages/piagent-core/extensions/path-suggestions.ts"
       },
       {
-        "byteSize": 210930,
-        "digest": "sha256:a92d02c52b3497ac8c8a76aa007dda355c3389f3fc2cc6439e1ab83dfadae0b9",
+        "byteSize": 210941,
+        "digest": "sha256:593646246c22cfc6fee422023477d1a06df20ab9272b1f218f46cf114aebca1c",
         "path": "packages/piagent-core/extensions/piagent-guard.ts"
       },
       {
@@ -1203,11 +1203,6 @@
         "path": "packages/piagent-core/managed/approval-refusal.mjs"
       },
       {
-        "byteSize": 5125,
-        "digest": "sha256:6a59233d3edfa2679398a4a3bd4865d209fff77ebf42ec4e319fc755231e3b01",
-        "path": "packages/piagent-core/managed/autopilot.mjs"
-      },
-      {
         "byteSize": 8087,
         "digest": "sha256:c40c4dd91fc269f4c50bb565eae50d36bc3357dce63f3cc8d128248f7f8fe0cb",
         "path": "packages/piagent-core/managed/background-process.mjs"
@@ -1283,8 +1278,8 @@
         "path": "packages/piagent-core/managed/client-agent.mjs"
       },
       {
-        "byteSize": 26471,
-        "digest": "sha256:c96ecdf63186826a43ed8e5a19b3a4f2b70191076adf2d8182593cff363ca6cb",
+        "byteSize": 25226,
+        "digest": "sha256:1ab805e53846da450d3a11e3e861e9318c1e80b1ba7530978576d1fcd2587d59",
         "path": "packages/piagent-core/managed/command-tools.mjs"
       },
       {
@@ -1358,8 +1353,8 @@
         "path": "packages/piagent-core/managed/grant-share.mjs"
       },
       {
-        "byteSize": 11678,
-        "digest": "sha256:587178e9149335848b93aef9915292ff02d49044d8d3d8b10658b35f4e378ec9",
+        "byteSize": 11878,
+        "digest": "sha256:b6aeb0f5d280ac14a5005d24a94c3f8747f4901726ee1543ee5821c30d26ff43",
         "path": "packages/piagent-core/managed/helper-roles.mjs"
       },
       {
@@ -1453,8 +1448,8 @@
         "path": "packages/piagent-core/managed/native-catalog.mjs"
       },
       {
-        "byteSize": 7069,
-        "digest": "sha256:9cbd822e2bc9b2dd61e45d809e66843e894be1dc9f2bc88df70deee2e4538544",
+        "byteSize": 7555,
+        "digest": "sha256:11a894241df98e9f10b2edd8c430dc51b07b0674575817e275e4ad44a7e9241f",
         "path": "packages/piagent-core/managed/objections.mjs"
       },
       {
@@ -1473,8 +1468,8 @@
         "path": "packages/piagent-core/managed/patch-snapshot.mjs"
       },
       {
-        "byteSize": 4724,
-        "digest": "sha256:8677e6ea16f9d8fdff28ee9ecbbe60311c51bd167c2fa03177d3775276839515",
+        "byteSize": 4827,
+        "digest": "sha256:139347930bbb922c4921788f61d825a8b7c7e1d58b0bf5435ee5322a694d7de5",
         "path": "packages/piagent-core/managed/permission.mjs"
       },
       {
@@ -1558,8 +1553,8 @@
         "path": "packages/piagent-core/managed/session-mutation-observations.mjs"
       },
       {
-        "byteSize": 44355,
-        "digest": "sha256:77dfc5ad94f3166751ae035b16a0817df2e2d3b08fa65b327a4bf8bc5c48d432",
+        "byteSize": 44205,
+        "digest": "sha256:247775de4784791042bca5b1a26988263eb906d373b0746c67a46e73acd96156",
         "path": "packages/piagent-core/managed/session.mjs"
       },
       {
@@ -1668,8 +1663,8 @@
         "path": "packages/piagent-core/managed/workflow-context.mjs"
       },
       {
-        "byteSize": 40936,
-        "digest": "sha256:11735c1e0beeab565a45c4bf5a4b7a681d964ac0e09cc46431572120327c81df",
+        "byteSize": 43365,
+        "digest": "sha256:cc3a89b03d11514ed8e82e685822641ae0ece768bc543f903e9ef44cd80ad57e",
         "path": "packages/piagent-core/managed/workflow.mjs"
       },
       {
@@ -1734,7 +1729,7 @@
       },
       {
         "byteSize": 935,
-        "digest": "sha256:3cc1ae0b531def9f7cf0de7ba0efb0320d48b4a6d28507584cfe1c089d3b901d",
+        "digest": "sha256:f1cab12f7095d75a497ad2543263a77d1f0513a3431038bae9eebedda70ccc3f",
         "path": "packages/piagent-core/package.json"
       },
       {
@@ -1878,8 +1873,8 @@
         "path": "packages/piagent-core/runtime/hooks/session-hooks.ts"
       },
       {
-        "byteSize": 20977,
-        "digest": "sha256:d37de1a82371f6f8b616acaf89892485192d986a22b729cfb84a9cafc8047257",
+        "byteSize": 20989,
+        "digest": "sha256:55740649daa129f01bed1aff8ff98aecde12a9e6948572ef7676b6002f146123",
         "path": "packages/piagent-core/runtime/hooks/session-start-hook.ts"
       },
       {
@@ -2348,13 +2343,13 @@
         "path": "packages/piagent-core/runtime/policy/block-remedy.ts"
       },
       {
-        "byteSize": 8000,
-        "digest": "sha256:38325bd8f38144a9a5b0ea372f63815b4143b133b02fd340a74ee31b97773af9",
+        "byteSize": 7985,
+        "digest": "sha256:33a8523739c940f30fab5c44b617ca7a31d737b2f330054a1bd501708c74bc24",
         "path": "packages/piagent-core/runtime/policy/critical-removal.mjs"
       },
       {
-        "byteSize": 10144,
-        "digest": "sha256:be66e2972f47e1157fd7862c93d3e04d1062e617e6ba97b94fcdb13e9883034e",
+        "byteSize": 9989,
+        "digest": "sha256:014137f508274f8ce5ff845052db9adc7e0a4f5eeb2884287b44d7fb3f853c7e",
         "path": "packages/piagent-core/runtime/policy/handoff-policy.mjs"
       },
       {
@@ -2583,8 +2578,8 @@
         "path": "packages/piagent-core/runtime/registration/operator-request-intake.ts"
       },
       {
-        "byteSize": 10325,
-        "digest": "sha256:bd8a3905e9d02361813dd78109066c3b553788252c955b7edff38e974b7468f5",
+        "byteSize": 10317,
+        "digest": "sha256:16d6d6dbeed72aa8976087b2c4340864e4d94563a3d8c1802cec332486c75679",
         "path": "packages/piagent-core/runtime/registration/permission-commands.ts"
       },
       {
@@ -3068,94 +3063,119 @@
         "path": "packages/piagent-webui/contracts/generated/workspace-write-v1.ts"
       },
       {
-        "byteSize": 8697,
-        "digest": "sha256:09c55b92e090bf163e1aa35e79c955cae1dfbfa627d9e5a46a3d9e94cfdac1b2",
-        "path": "packages/piagent-webui/dist/client/assets/ActivityPanel-DoPPqcLQ.js"
+        "byteSize": 8696,
+        "digest": "sha256:fa59ffd41ccf632747262802f7088c4c5bf7c55f936f54e7560bea4d0599fb3a",
+        "path": "packages/piagent-webui/dist/client/assets/ActivityPanel-yES5-G0o.js"
       },
       {
-        "byteSize": 134652,
-        "digest": "sha256:2dbb87786ab2b33e9baa97c59b04e324af84e8cb4d824cc5348e529ba48a4184",
-        "path": "packages/piagent-webui/dist/client/assets/App-DMcqoh7K.js"
+        "byteSize": 133827,
+        "digest": "sha256:bd5a8e66f9877395a4ab13b52db1fa483028c1203e50b0f74f63004b09eecd70",
+        "path": "packages/piagent-webui/dist/client/assets/App-BoZc5dE7.js"
       },
       {
-        "byteSize": 1752,
-        "digest": "sha256:97d3eb17bd878c517ec86c21c29da6dc68c6acadd0086169765f816acf9e1fcf",
-        "path": "packages/piagent-webui/dist/client/assets/bootstrap-CedkNtRG.js"
-      },
-      {
-        "byteSize": 84494,
-        "digest": "sha256:4ed4c1e18462fade67a9743e9f88312107ed79b0fd5e6f5b586406f7cd583daf",
-        "path": "packages/piagent-webui/dist/client/assets/dist-BxoMa9EU.js"
-      },
-      {
-        "byteSize": 44588,
-        "digest": "sha256:1dbc7fcb583be1490b4b31dc84566f3749a45bdddb8eeae04e40cc9db0f4661b",
-        "path": "packages/piagent-webui/dist/client/assets/dist-CwBjgeAZ.js"
+        "byteSize": 2836,
+        "digest": "sha256:cad47879e423a3131e181595d55618e2da2e550d8de6b509092e8bcd70b3cb24",
+        "path": "packages/piagent-webui/dist/client/assets/DashboardPalette-BjyDxK-v.js"
       },
       {
         "byteSize": 44586,
-        "digest": "sha256:8ed21f569cf05d8197e7db30e1a5e35b43236f8e3570190874160120a78a8dee",
-        "path": "packages/piagent-webui/dist/client/assets/dist-Dh9_mTee.js"
-      },
-      {
-        "byteSize": 26782,
-        "digest": "sha256:24ae14e6f296c83260bb21c2044e8171aa442f6cec12106334323e38266081a3",
-        "path": "packages/piagent-webui/dist/client/assets/dist-DRQNjtcl.js"
-      },
-      {
-        "byteSize": 2006,
-        "digest": "sha256:ad56720e91113dc16b4f8fdb506e3209458c453bea3fa861e36933aef9e06cfe",
-        "path": "packages/piagent-webui/dist/client/assets/dist-DsUBAynt.js"
-      },
-      {
-        "byteSize": 8446,
-        "digest": "sha256:380414f0691924a09af91b95fa53b46a0ec6ecbb7a88a0af3acf03f3d77118ab",
-        "path": "packages/piagent-webui/dist/client/assets/dist-DT2SAGLc.js"
-      },
-      {
-        "byteSize": 26906,
-        "digest": "sha256:3f5bdc42c12d1882bad8cdb9280ccf5eac7d5a89b29aa500ecd0c9832cc925b2",
-        "path": "packages/piagent-webui/dist/client/assets/dist-DVtraO57.js"
+        "digest": "sha256:835aeb00010355a729252dedafb59991565589dd9930239dede028a532d236a5",
+        "path": "packages/piagent-webui/dist/client/assets/dist-Bc0rMkgm.js"
       },
       {
         "byteSize": 28386,
-        "digest": "sha256:a381e0ee7a341d03b2eb4b1caaac053145b972329433653ed59476c779b7092a",
-        "path": "packages/piagent-webui/dist/client/assets/dist-HZXiMiWl.js"
+        "digest": "sha256:7cb79b809db19d4d4be89a0caa18a3fdba80c185d42465266809296bac35aa6e",
+        "path": "packages/piagent-webui/dist/client/assets/dist-CAl9Nwds.js"
       },
       {
-        "byteSize": 340408,
-        "digest": "sha256:58665bb9a8265567e9136ea15f82e8ae3f1dfc6d2730011bc2edea11a9e2f927",
-        "path": "packages/piagent-webui/dist/client/assets/GatewayApp-_OO0QEiF.js"
+        "byteSize": 84494,
+        "digest": "sha256:dcc733ef07f15badc1ef96dab6442c4059bea8dc157d5375aea246eba34f86b7",
+        "path": "packages/piagent-webui/dist/client/assets/dist-CpNh3hfA.js"
       },
       {
-        "byteSize": 208542,
-        "digest": "sha256:f477801800408d5610cdbd1ab0bfbb3d24b422c643686632b69600e233b2dc22",
-        "path": "packages/piagent-webui/dist/client/assets/index-0MM-1Eii.js"
+        "byteSize": 26906,
+        "digest": "sha256:63f08c9343d9d33429a2895e506799339640a3b3af17b9629e5cbee24d278860",
+        "path": "packages/piagent-webui/dist/client/assets/dist-Cvc7dxnU.js"
       },
       {
-        "byteSize": 69742,
-        "digest": "sha256:e5dbb4dcdf612a6a0073e7ecaad2a7cfc2ee74af8cd384d751607a161c73639b",
-        "path": "packages/piagent-webui/dist/client/assets/index-De7bIeMc.css"
+        "byteSize": 26782,
+        "digest": "sha256:1cbb8b1585916c8c17feb3a799b8dff02dbdb93895aff3aebaa65a7b62f5ae8e",
+        "path": "packages/piagent-webui/dist/client/assets/dist-DB0xZVEb.js"
       },
       {
-        "byteSize": 4848,
-        "digest": "sha256:5bfb87ce9efb3f60dea5a494f439038cae6c9ffcd1b93642dd0a6120328a9e1a",
-        "path": "packages/piagent-webui/dist/client/assets/InspectionApp-zu5S50Zx.js"
+        "byteSize": 2006,
+        "digest": "sha256:69008169ef969d4d6be432ec7701ac5e34813124e83f7bda1d287280627bfa3d",
+        "path": "packages/piagent-webui/dist/client/assets/dist-DeJUYJeC.js"
       },
       {
-        "byteSize": 55186,
-        "digest": "sha256:05c0d2442b7ccb95de16697c3450d9873503b8757cd09a8d113560b540eeb8ad",
-        "path": "packages/piagent-webui/dist/client/assets/latest-request-CCYxaPRn.js"
+        "byteSize": 8446,
+        "digest": "sha256:42fed74b08a2be654acba4eb81184c8ff4305f6f50bfc50a4b3849dd85e3bb00",
+        "path": "packages/piagent-webui/dist/client/assets/dist-DixBv0Pw.js"
+      },
+      {
+        "byteSize": 44588,
+        "digest": "sha256:ae69d16ca26be1af99105c3d2c1afb438a84684350c77e5fbbe414728a880c75",
+        "path": "packages/piagent-webui/dist/client/assets/dist-qGEf4zq9.js"
+      },
+      {
+        "byteSize": 329628,
+        "digest": "sha256:8bc768b22b7186ca524aeecd0314322d94cc772b646b6c21c9e1fa7698a490ae",
+        "path": "packages/piagent-webui/dist/client/assets/GatewayApp-DbBfBT5a.js"
+      },
+      {
+        "byteSize": 7420,
+        "digest": "sha256:2317fa4bb293c9c0b110e18315d529235c47a0ddd3338cea3d8c7955e927899e",
+        "path": "packages/piagent-webui/dist/client/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2"
+      },
+      {
+        "byteSize": 15084,
+        "digest": "sha256:6894439694946a589d157ece003086960a6a4013d74a813dab7602efdb3d8c09",
+        "path": "packages/piagent-webui/dist/client/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2"
+      },
+      {
+        "byteSize": 16512,
+        "digest": "sha256:824f485b5d26e2f2da3c2b236132ece1bc8e4e43373452950bb0e40548b4313f",
+        "path": "packages/piagent-webui/dist/client/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2"
+      },
+      {
+        "byteSize": 29400,
+        "digest": "sha256:19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1",
+        "path": "packages/piagent-webui/dist/client/assets/geist-latin-wght-normal-BgDaEnEv.woff2"
+      },
+      {
+        "byteSize": 8004,
+        "digest": "sha256:8fa40e5d248247735eb97a0bd593b8852440430600d6ba01364c31fe0abc1fe1",
+        "path": "packages/piagent-webui/dist/client/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2"
+      },
+      {
+        "byteSize": 71073,
+        "digest": "sha256:a5cd330447c0eb22b04cb2e3359db4245350e3f2639e0a0e11e4a828784d1dd0",
+        "path": "packages/piagent-webui/dist/client/assets/index-BgBkaLq4.css"
+      },
+      {
+        "byteSize": 210461,
+        "digest": "sha256:109751c5c59fcca72c356fdaeec2671f9ff92e5a6de5f2f4d825d8fe6b84949b",
+        "path": "packages/piagent-webui/dist/client/assets/index-BMmK19EL.js"
+      },
+      {
+        "byteSize": 4811,
+        "digest": "sha256:bce2844af2fbb487dc2403d9dd643968e65c331f6bd64ce2c293f2d35125e81a",
+        "path": "packages/piagent-webui/dist/client/assets/InspectionApp-DsV0Os35.js"
+      },
+      {
+        "byteSize": 30583,
+        "digest": "sha256:0ced350d23116807d016422d68a873dc0ecf49fe54615f7facc3764a316bf8ef",
+        "path": "packages/piagent-webui/dist/client/assets/latest-request-DWg2FzNg.js"
       },
       {
         "byteSize": 8026,
-        "digest": "sha256:c327dc50eb7ccf275c181e1cc17832a6fc72a22fb24d40ce13324391fc12404e",
-        "path": "packages/piagent-webui/dist/client/assets/LineReview-kHSiE7c9.js"
+        "digest": "sha256:516c441b740c2d7b88e970dcf3ba7ff4914c6405a11989236c89dea39a7d0503",
+        "path": "packages/piagent-webui/dist/client/assets/LineReview-DXIG_0iO.js"
       },
       {
-        "byteSize": 158797,
-        "digest": "sha256:d2b5db90d1d221efc7d0c411bebe2a093530eb2f77e4fc09680c395fdeaf351b",
-        "path": "packages/piagent-webui/dist/client/assets/MarkdownMessage-BSLpvCdy.js"
+        "byteSize": 160262,
+        "digest": "sha256:978de9cc8ce026faab30efd88428016e72c4e76ffac98f927efd1e1cea3cfb87",
+        "path": "packages/piagent-webui/dist/client/assets/MarkdownMessage-BSTy8Dtm.js"
       },
       {
         "byteSize": 726,
@@ -3163,34 +3183,44 @@
         "path": "packages/piagent-webui/dist/client/assets/rolldown-runtime-XKyaHtl9.js"
       },
       {
-        "byteSize": 1020,
-        "digest": "sha256:9883bfcb0c6098d709ede79b5de67b77c44fb9aec84a34a2a6ca54b244b6a18c",
-        "path": "packages/piagent-webui/dist/client/assets/SessionAgentWorkspace-bq3JOuse.js"
+        "byteSize": 1021,
+        "digest": "sha256:0bb9c2e4810164b971be37cd56a6b8f4ffb17fd89f72bb1fdb1c5f896c9b992b",
+        "path": "packages/piagent-webui/dist/client/assets/SessionAgentWorkspace-ukce3HCN.js"
       },
       {
-        "byteSize": 4485,
-        "digest": "sha256:b7b8ca53f3ded66d8d41c448d0faeea9fab2bc9be112271d85cdef0a6b2f1345",
-        "path": "packages/piagent-webui/dist/client/assets/SessionInspectorDrawer-Dd1cjl5F.js"
+        "byteSize": 4561,
+        "digest": "sha256:3b4a29e9124f03c0638534c340054701ed9857c17539a4da038bff6dea475199",
+        "path": "packages/piagent-webui/dist/client/assets/SessionInspectorDrawer-Bht5U9K_.js"
       },
       {
-        "byteSize": 37625,
-        "digest": "sha256:5c14f4b2aaeed656efe22094dbd9ed7a878ff4d0e146969639ce36369f773a8c",
-        "path": "packages/piagent-webui/dist/client/assets/SettingsPage-CNkeMIEV.js"
+        "byteSize": 9383,
+        "digest": "sha256:6f491b3dfdf9493eef3589aade5209a87a8f787c18e2dad6c0c878163b5c8dd4",
+        "path": "packages/piagent-webui/dist/client/assets/SettingsNavigation-D1uBg8zq.js"
+      },
+      {
+        "byteSize": 36793,
+        "digest": "sha256:a7c92026b5cb1cd33e57afc8c1d11f8445d907721e1d5e565cd3cb944952873d",
+        "path": "packages/piagent-webui/dist/client/assets/SettingsPage-BAh9qXFx.js"
+      },
+      {
+        "byteSize": 5306,
+        "digest": "sha256:cca5271528929f69c5ab93db69c11f7581e1ece9609bcfb3bf968173de96304c",
+        "path": "packages/piagent-webui/dist/client/assets/StatusBar-B7Q0ug9z.js"
       },
       {
         "byteSize": 649,
-        "digest": "sha256:77988bd759b22d770df68bdd2b001d79fd3e24a5597f0c24c9bf5eff0663fafa",
-        "path": "packages/piagent-webui/dist/client/assets/tab-close-BMlCQtye.js"
+        "digest": "sha256:2f7ac106dedd04e54aa1dfeb33e586fa692803ac7780c8132e907965bd781fd0",
+        "path": "packages/piagent-webui/dist/client/assets/tab-close-Dun2O8Rn.js"
       },
       {
-        "byteSize": 9353,
-        "digest": "sha256:72214f3f37b6a6a2e3a53023ef0669f3adfac9732f1c65ad88a8ef8f3c38e43d",
-        "path": "packages/piagent-webui/dist/client/assets/TerminalPanel-Dz34f-oc.js"
+        "byteSize": 9397,
+        "digest": "sha256:0fbdd21aa7eefaef7ff295d4c4c24dd22e1186ffbc7cd7dc3809e277e68b66aa",
+        "path": "packages/piagent-webui/dist/client/assets/TerminalPanel-DEj_RO_S.js"
       },
       {
         "byteSize": 291710,
-        "digest": "sha256:81cecbea0d62b8b64645e5b93d9243765ebecb0e78a81b2df9707f0f9c334374",
-        "path": "packages/piagent-webui/dist/client/assets/TerminalView-CTqbrScB.js"
+        "digest": "sha256:45643e691fda57804b6ab6b15ab0a29528bf12d2f873074d3baafeecc9bb0754",
+        "path": "packages/piagent-webui/dist/client/assets/TerminalView-C0bc9x9S.js"
       },
       {
         "byteSize": 2853,
@@ -3198,38 +3228,48 @@
         "path": "packages/piagent-webui/dist/client/assets/TerminalView-kHJ-D0s7.css"
       },
       {
-        "byteSize": 319780,
-        "digest": "sha256:dcf9a0eb8b80baa2b7416aadf6f06b95499aac6b70790a8108f2c93124dddd95",
-        "path": "packages/piagent-webui/dist/client/assets/vendor-B2mG1hvg.js"
+        "byteSize": 28890,
+        "digest": "sha256:46633c3d67d6a9929119eb247b5b79318cd616be56e91fc731834cf4333c5a58",
+        "path": "packages/piagent-webui/dist/client/assets/transcript-view-model-Bjy_d-87.js"
       },
       {
-        "byteSize": 1565,
-        "digest": "sha256:49a02461978e5cf4f07030020d3668bf925a8e7f233ffbc58a6bd117de5c878d",
-        "path": "packages/piagent-webui/dist/client/assets/workspace-api-CFBR73lU.js"
+        "byteSize": 323992,
+        "digest": "sha256:8d98a2a23ae83c6c19847cfedc1e2381422f71f11b0853fde9c903a80e503ae0",
+        "path": "packages/piagent-webui/dist/client/assets/vendor-nJrrbM95.js"
+      },
+      {
+        "byteSize": 1571,
+        "digest": "sha256:d5444af6cb7bba6fae21cc9ae234e3c70f1afa8595dbf946afc2db552e364661",
+        "path": "packages/piagent-webui/dist/client/assets/workspace-api-CO00sMNb.js"
       },
       {
         "byteSize": 269091,
-        "digest": "sha256:7c0ab8833ffb98f7155a176106308dcee29aa9cf56e986c9609285019be27aae",
-        "path": "packages/piagent-webui/dist/client/assets/WorkspaceCodeEditor-DD3B0Wjb.js"
+        "digest": "sha256:4c27e242f7300011e3ea6639e5f215e6c5d572a40cf0f305665c77e6612929d6",
+        "path": "packages/piagent-webui/dist/client/assets/WorkspaceCodeEditor-DqS3tje8.js"
       },
       {
-        "byteSize": 30680,
-        "digest": "sha256:4f224b4bb5dc7c92c4bb24f1776d332bce74567b283475795dbcedc31b852998",
-        "path": "packages/piagent-webui/dist/client/assets/WorkspaceExplorer-DCnQ51JL.js"
+        "byteSize": 30642,
+        "digest": "sha256:bc32236347ad9771ae648fe4eda27ac895c070419e5c8fe857e84702590fcb76",
+        "path": "packages/piagent-webui/dist/client/assets/WorkspaceExplorer-BxT6iBk-.js"
       },
       {
-        "byteSize": 2319,
-        "digest": "sha256:ef051b51e24b38275d9ae42c8be5d55ebf0c977cf18af860e7334a5dfb93b864",
-        "path": "packages/piagent-webui/dist/client/assets/WorkspaceFilePreview-Bqshoa2_.js"
+        "byteSize": 2317,
+        "digest": "sha256:79aac94f2435c3247e65120f3683f8cd844ec2bb40df0b215b37722ed42e36d4",
+        "path": "packages/piagent-webui/dist/client/assets/WorkspaceFilePreview-DNt6Mi6M.js"
       },
       {
-        "byteSize": 1510,
-        "digest": "sha256:735f2fd954e919174126dcb342ab8707594d16c19c55504f7b0557b411b9fc76",
-        "path": "packages/piagent-webui/dist/client/assets/WorkspaceQuickOpen-C2kT7iV7.js"
+        "byteSize": 1513,
+        "digest": "sha256:7edf8e48a463aa14c511b00f8d6a07784c73a1395dfbaa2e4f8a4ee9ea666b4f",
+        "path": "packages/piagent-webui/dist/client/assets/WorkspaceQuickOpen-B13KtFhU.js"
+      },
+      {
+        "byteSize": 4605,
+        "digest": "sha256:3f7fd3fdcf5567271d513b30538e5591cdcd80f007f6112784b0cb92e5f3d79f",
+        "path": "packages/piagent-webui/dist/client/geist-license.json"
       },
       {
         "byteSize": 744,
-        "digest": "sha256:5fad1a3fa1e2a2066f076605ba587b2abdc7b2454f6ac7ca46edcfb9c0d77155",
+        "digest": "sha256:d521294349a9fae2299f79cb24299aa61b73eb421ebeafbd2198fb7d53e2b259",
         "path": "packages/piagent-webui/dist/client/index.html"
       },
       {
@@ -3368,8 +3408,8 @@
         "path": "packages/piagent-webui/gateway/gateway-service.ts"
       },
       {
-        "byteSize": 26918,
-        "digest": "sha256:cb13549f44f6959714cd1ec0ae90f294343a2cac5c845f35b8bcea260b711b23",
+        "byteSize": 27432,
+        "digest": "sha256:39adf571e06227e8b41527fb98a69a48ed24a8fe66e6616df0fb992be672bee7",
         "path": "packages/piagent-webui/gateway/gateway-session-stream.ts"
       },
       {
@@ -4073,8 +4113,8 @@
         "path": "scripts/capability-catalog.mjs"
       },
       {
-        "byteSize": 3776,
-        "digest": "sha256:1b468e6b60d5b9892a0df8471f5762d88305f2e7cfebf30160d5a6c99c0e2399",
+        "byteSize": 2106,
+        "digest": "sha256:e981ec15f9be57b5a3782935bd596dee0c53425ce453b02ccb639da0cdba8a50",
         "path": "scripts/company-commit-ask.mjs"
       },
       {
@@ -4083,8 +4123,8 @@
         "path": "scripts/company-terminal-fit.mjs"
       },
       {
-        "byteSize": 39578,
-        "digest": "sha256:7e43a62c998917ac867abe4401ed031b11ac30d3101e8d18661fbbd1a36685ac",
+        "byteSize": 38972,
+        "digest": "sha256:8f3cbc64b600e59c60e1c81f62cac1c307e50da7254787a4afd7186d87ec46d9",
         "path": "scripts/company-terminal.mjs"
       },
       {

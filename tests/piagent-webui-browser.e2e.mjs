@@ -484,6 +484,8 @@ test("switches and persists English plus the docs-style light theme", async ({ p
   await expect(page.locator("html")).toHaveAttribute("data-piagent-color-mode", "light");
   await page.mouse.move(1, 1); await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
+  // Colours fade from dark to light: measure them once they have settled.
+  await page.waitForFunction(() => document.getAnimations().every((item) => item.effect?.getTiming().iterations === Infinity || item.playState !== "running"));
   const result = await new AxeBuilder({ page }).analyze();
   assert.deepEqual(result.violations.map((violation) => violation.id), [], JSON.stringify(result.violations.map((violation) => ({
     id: violation.id, help: violation.help,

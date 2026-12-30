@@ -136,6 +136,54 @@
       "decided": "2026-12-19",
       "until": "2027-01-18",
       "reason": "Regular expression denial of service when parsing a hostile version range; Pi parses only ranges from its own and installed package manifests. Pinned by Pi host 1.3.0, installed globally, so no Piagent change can update it; Pi host 1.10.0 drops it. Owner decision 2026-12-19 to ship 1.55.2."
+    },
+    {
+      "id": "GHSA-42h4-gpjh-8xhf",
+      "package": "domutils",
+      "node": "node_modules/domutils",
+      "decided": "2026-12-30",
+      "until": "2027-01-18",
+      "reason": "removeSubsets() is slow on many nested nodes: a hostile page can stall one web fetch, no data exposure. Comes through linkedom in pi-web-access 0.17.0; fixed only in domutils 4.1.0, and the newest pi-web-access still uses linkedom 0.16, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.56.0."
+    },
+    {
+      "id": "GHSA-qx47-vpjg-465w",
+      "package": "domutils",
+      "node": "node_modules/domutils",
+      "decided": "2026-12-30",
+      "until": "2027-01-18",
+      "reason": "find() and findAll() are slow on deeply nested pages: a hostile page can stall one web fetch, no data exposure. Comes through linkedom in pi-web-access 0.17.0; fixed only in domutils 4.1.0, and the newest pi-web-access still uses linkedom 0.16, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.56.0."
+    },
+    {
+      "id": "GHSA-f3vc-4w2g-4762",
+      "package": "domutils",
+      "node": "node_modules/domutils",
+      "decided": "2026-12-30",
+      "until": "2027-01-18",
+      "reason": "Text extraction overflows the call stack on deeply nested pages: one web fetch fails, no data exposure. Comes through linkedom in pi-web-access 0.17.0; fixed only in domutils 4.1.0, and the newest pi-web-access still uses linkedom 0.16, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.56.0."
+    },
+    {
+      "id": "GHSA-5pwf-qwq7-cwxj",
+      "package": "domutils",
+      "node": "node_modules/domutils",
+      "decided": "2026-12-30",
+      "until": "2027-01-18",
+      "reason": "findOne(), existsOne() and getElementById() overflow the call stack on deeply nested pages: one web fetch fails, no data exposure. Comes through linkedom in pi-web-access 0.17.0; fixed only in domutils 4.1.0, and the newest pi-web-access still uses linkedom 0.16, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.56.0."
+    },
+    {
+      "id": "GHSA-pvqx-4ghw-x6gp",
+      "package": "domutils",
+      "node": "node_modules/domutils",
+      "decided": "2026-12-30",
+      "until": "2027-01-18",
+      "reason": "Comparing node positions is slow on deeply nested pages: a hostile page can stall one web fetch, no data exposure. Comes through linkedom in pi-web-access 0.17.0; fixed only in domutils 4.1.0, and the newest pi-web-access still uses linkedom 0.16, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.56.0."
+    },
+    {
+      "id": "GHSA-67qx-9g9r-35qr",
+      "package": "domutils",
+      "node": "node_modules/domutils",
+      "decided": "2026-12-30",
+      "until": "2027-01-18",
+      "reason": "getFeed() multiplies media of nested feed items and can exhaust memory; linkedom does not parse feeds with it. Comes through linkedom in pi-web-access 0.17.0; fixed only in domutils 4.1.0, and the newest pi-web-access still uses linkedom 0.16, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.56.0."
     }
   ]
 }
