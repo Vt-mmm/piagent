@@ -548,6 +548,7 @@ Các lệnh này chạy ngoài Pi.
 | `piagent-benchmark --production --retry-delay 60 ...` | Đặt backoff trước infrastructure retry; production mặc định 60 giây. |
 | `bash scripts/verify-local.sh` | Verify repo platform trước khi commit/tag. |
 | `bash scripts/verify-local.sh --offline` | Verify trong CI/máy sạch, bỏ qua local Pi model catalog. |
+| `bash scripts/verify-local.sh --offline --part tests:1/3` | Chỉ chạy một phần test (`tests:K/N` hoặc `browser`); CI chạy các phần song song. |
 | `bash scripts/setup.sh <project> ...` | Preseed setup project; không bắt buộc cho daily flow. |
 | `bash scripts/quality-benchmark.sh ...` | Legacy: ghi tay benchmark cho scenario project-specific. |
 

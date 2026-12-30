@@ -4,17 +4,31 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OFFLINE=false
 KEEP_GOING=false
+PART=""
 failed_commands=()
 
 usage() {
   cat <<'USAGE'
 Usage:
-  scripts/verify-local.sh [--offline] [--keep-going]
+  scripts/verify-local.sh [--offline] [--keep-going] [--part <part>]
 
 Options:
   --offline   Skip checks that require a local Pi login/model catalog.
   --keep-going  Run all build/test groups after a group fails; retain a failing final exit.
+  --part <part>  Run one share of the tests, so CI can run the shares side by side:
+                 tests:K/N (share K of N of the Node tests) or browser (the Web UI
+                 tests and those that need the machine to themselves). Every other check still runs. Without
+                 it, all tests run.
 USAGE
+}
+
+require_value() {
+  local option="$1"
+  local value="${2:-}"
+  if [[ -z "$value" || "$value" == --* ]]; then
+    echo "Missing value for $option" >&2
+    exit 2
+  fi
 }
 
 while [[ $# -gt 0 ]]; do
@@ -26,6 +40,15 @@ while [[ $# -gt 0 ]]; do
     --keep-going)
       KEEP_GOING=true
       shift
+      ;;
+    --part)
+      require_value "$1" "${2:-}"
+      PART="$2"
+      if [[ "$PART" != browser ]] && ! { [[ "$PART" =~ ^tests:([1-9])/([1-9])$ ]] && (( BASH_REMATCH[1] <= BASH_REMATCH[2] )); }; then
+        echo "--part needs tests:K/N or browser, not '$PART'" >&2
+        exit 2
+      fi
+      shift 2
       ;;
     -h|--help)
       usage
@@ -928,17 +951,37 @@ run_quietly "npm run build --workspace @piagent/webui" npm run build --workspace
 managed_browser_tests=(
   "$ROOT/tests/managed-dashboard-relay.test.mjs"
   "$ROOT/tests/managed-inference-error-web.test.mjs"
+  # Aborts a real Pi journey at exact moments: beside benchmark-runner the agent
+  # took nine seconds to start and the deadline passed too early.
+  "$ROOT/tests/benchmark-pi-timeout-accounting-chain.test.mjs"
 )
+# The share of the remaining tests this run takes (--part tests:K/N): files are
+# dealt out in turn, the slowest ones first so no share gets two of the longest.
+slow_tests=(benchmark-runner managed-workflow managed-objections managed-failures managed-doctor managed-compaction)
+share=1 shares=1
+if [[ "${PART:-}" == tests:* ]]; then share="${PART#tests:}"; shares="${share#*/}"; share="${share%/*}"; fi
 other_tests=()
+turn=0
+take_turn() {
+  if (( turn % shares == share - 1 )); then other_tests+=("$1"); fi
+  turn=$((turn + 1))
+}
+for name in "${slow_tests[@]}"; do take_turn "$ROOT/tests/$name.test.mjs"; done
 for test_file in "$ROOT"/tests/*.test.mjs; do
-  case "$test_file" in
-    "${managed_browser_tests[0]}"|"${managed_browser_tests[1]}") ;;
-    *) other_tests+=("$test_file") ;;
+  case " ${managed_browser_tests[*]} ${slow_tests[*]/#/$ROOT/tests/} " in
+    *" $test_file "*|*" ${test_file%.test.mjs} "*) ;;
+    *) take_turn "$test_file" ;;
   esac
 done
-run_quietly "managed browser integration tests" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=1 "${managed_browser_tests[@]}"
-run_quietly "remaining Node tests" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=2 "${other_tests[@]}"
-run_quietly "npm run test:webui:e2e" npm run test:webui:e2e
+if [[ "${PART:-}" != tests:* ]]; then
+  run_quietly "tests that need the machine to themselves" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=1 "${managed_browser_tests[@]}"
+fi
+if [[ "${PART:-}" != browser ]]; then
+  run_quietly "remaining Node tests${PART:+ ($PART)}" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=2 "${other_tests[@]}"
+fi
+if [[ "${PART:-}" != tests:* ]]; then
+  run_quietly "npm run test:webui:e2e" npm run test:webui:e2e
+fi
 if [[ -x "$ROOT/node_modules/.bin/tsc" ]]; then
   run_quietly "npm run typecheck" npm run typecheck
 fi

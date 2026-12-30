@@ -243,7 +243,9 @@ for (const phase of ["partial-stream", "pre-stream"]) test(`actual Pi journey ti
     onProviderAttemptReturned(attempt) { metrics.attemptReturns++; returned = attempt;
       governor.settleAttempt(attempt, { usage: attempt.usage, usageStatus: attempt.usageStatus }); },
     suite, suiteRoot, scenario, surface: "piagent", repeat: 1, orderIndex: 1, runId, runRoot,
-    options: { timeoutSeconds: 8, model: "fixture/fixture", thinking: "off", piagentTreatment: "release-defaults" },
+    // The deadline also covers the first cold load of Pi, which took over eight
+    // seconds on a hosted macOS runner. Both cases must reach their second turn.
+    options: { timeoutSeconds: 24, model: "fixture/fixture", thinking: "off", piagentTreatment: "release-defaults" },
     piCommand: "forbidden-provider", codexCommand: "forbidden-provider", piRuntimeHome: { path: agentDir },
     systemCommands: { node: process.execPath, git: "git", bash: "bash" }, suiteDigest, configurationDigest,
     rootSeed: "public-offline-timeout-chain",

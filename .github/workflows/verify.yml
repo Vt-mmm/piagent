@@ -12,20 +12,26 @@ on:
   workflow_call:
 
 jobs:
-  verify:
-    name: verify (${{ matrix.os }})
+  # The gate in four parts per platform, side by side: together they run every
+  # test exactly once (tests/package-install-rollback.test.mjs checks it). When a
+  # part fails, "Re-run failed jobs" repeats that part only.
+  part:
+    name: ${{ matrix.os }} ${{ matrix.part }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
-    # The v1.7.0 tag hit the 40-minute limit twice during macOS verification,
-    # while the same commit passed the PR matrix. Leave room for slow runners.
-    timeout-minutes: 75
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         os:
           - ubuntu-latest
           - macos-latest
+        part:
+          - tests:1/3
+          - tests:2/3
+          - tests:3/3
+          - browser
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,25 +81,29 @@ jobs:
             npx playwright install chromium
           fi
 
-      # The canonical gate builds assets, runs every policy/runtime test,
-      # checks the browser, and typechecks. Run it once per platform.
+      # The canonical gate builds assets, runs its part of the tests and every
+      # other check, and typechecks.
       - name: Run local verification
-        run: bash scripts/verify-local.sh --offline
+        run: bash scripts/verify-local.sh --offline --part ${{ matrix.part }}
 
       - name: Run redaction benchmark
+        if: matrix.part == 'browser'
         run: npm run benchmark:redaction
 
       - name: Verify release metadata
+        if: matrix.part == 'browser'
         run: npm run release:identity
 
       - name: Dependency audit
+        if: matrix.part == 'browser'
         run: bash scripts/audit-repo.sh
 
       - name: Pi host and pinned add-on dependency audit
+        if: matrix.part == 'browser'
         run: npm run audit:runtime
 
       - name: Verify release tag and commit identity
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: matrix.part == 'browser' && startsWith(github.ref, 'refs/tags/v')
         env:
           RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_COMMIT: ${{ github.sha }}
@@ -103,3 +113,23 @@ jobs:
           test "$(git rev-parse "refs/tags/$RELEASE_TAG^{}")" = "$RELEASE_COMMIT"
           npm run release:identity -- --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT"
           PIAGENT_EXPECTED_RELEASE_COMMIT="$RELEASE_COMMIT" bash scripts/install-global.sh --stable --dry-run --no-model-scope
+
+  # The two names the main branch rule and publish.yml wait for. A part that
+  # failed, was cancelled or never started makes them fail.
+  verify:
+    name: verify (${{ matrix.os }})
+    needs: part
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+    steps:
+      - name: Every part passed
+        env:
+          RESULT: ${{ needs.part.result }}
+        run: test "$RESULT" = success
