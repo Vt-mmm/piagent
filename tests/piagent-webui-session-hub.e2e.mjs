@@ -131,6 +131,12 @@ const catalog = {
   page: { limit: 200, returned: 3, total: 3, nextCursor: null, truncated: false }, reasonCode: null
 };
 
+// A conversation one test creates is not there for the next one.
+const originalCatalog = { sessions: [...catalog.sessions], page: { ...catalog.page } };
+test.afterEach(() => {
+  catalog.sessions.splice(0, catalog.sessions.length, ...originalCatalog.sessions); Object.assign(catalog.page, originalCatalog.page);
+});
+
 test.beforeAll(async () => {
   execFileSync("npm", ["run", "build", "--workspace", "@piagent/webui"], { cwd: root, stdio: "pipe" });
   const capabilities = { schemaVersion: 1, version: "piagent-gateway-capabilities-v1", generatedAt: "2026-08-14T05:00:00.000Z",
