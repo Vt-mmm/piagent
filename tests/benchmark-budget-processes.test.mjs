@@ -110,7 +110,7 @@ test("resolved probe diagnostics do not clear protocol or signal failures", asyn
     const { registry } = fakeRegistry({ groupAlive: () => {
       if (++probes === 1) throw Object.assign(new Error("kill EPERM"), { code: "EPERM" });
       return false;
-    }, ...(kind === "signal" ? { signalGroup: () => { throw Object.assign(new Error("not permitted"), { code: "EPERM" }); } } : {}) });
+    }, ...(kind === "signal" ? { signalGroup: () => { throw Object.assign(new Error("invalid signal"), { code: "EINVAL" }); } } : {}) });
     registry.handleMessage(packet("started"));
     if (kind === "protocol") assert.throws(() => registry.handleMessage(packet("started")), /duplicate/);
     const result = await registry.drain({ termGraceMs: 0, killGraceMs: 0 });
@@ -118,6 +118,25 @@ test("resolved probe diagnostics do not clear protocol or signal failures", asyn
     assert.deepEqual(result.unconfirmedPids, []);
     assert.ok(result.errors.includes(kind === "protocol" ? "duplicate process registration" : "process-group-signal-unconfirmed"));
     assert.equal(result.livenessProbeFailures[0].latestObservation, "absent");
+  }
+});
+
+test("a permission-denied signal is settled only by a later conclusive absence", async () => {
+  const denied = () => { throw Object.assign(new Error("kill EPERM"), { code: "EPERM" }); };
+  const drain = async (groupAlive) => {
+    const { registry } = fakeRegistry({ groupAlive, signalGroup: denied });
+    registry.handleMessage(packet("started"));
+    return registry.drain({ termGraceMs: 10, killGraceMs: 10, pollMs: 5 });
+  };
+  let probes = 0;
+  const exited = await drain(() => { if (++probes <= 2) denied(); return false; });
+  assert.equal(exited.cleanupConfirmed, true);
+  assert.deepEqual(exited.errors, []);
+  for (const groupAlive of [() => true, denied]) {
+    const result = await drain(groupAlive);
+    assert.equal(result.cleanupConfirmed, false);
+    assert.deepEqual(result.unconfirmedPids, [12345]);
+    assert.ok(result.errors.includes("process-group-signal-unconfirmed"));
   }
 });
 

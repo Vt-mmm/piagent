@@ -30,6 +30,7 @@ export function createBenchmarkBudgetProcessRegistry({ stageId, signalGroup = de
   const errors = [];
   const signals = [];
   const livenessProbeFailures = new Map();
+  const deniedSignals = new Set();
   let draining = false;
   let drainPromise;
   const note = code => { if (!errors.includes(code)) errors.push(code); };
@@ -69,7 +70,13 @@ export function createBenchmarkBudgetProcessRegistry({ stageId, signalGroup = de
       if (status !== "active") continue;
       signals.push({ pid, signal });
       try { signalGroup(pid, signal); }
-      catch (error) { if (error.code !== "ESRCH") note("process-group-signal-unconfirmed"); }
+      catch (error) {
+        // macOS answers EPERM for a group that has died but is not reaped yet.
+        // As with probes this proves nothing: drain still needs a conclusive
+        // absent probe, or the denied signal becomes a cleanup error.
+        if (error.code === "EPERM") deniedSignals.add(pid);
+        else if (error.code !== "ESRCH") note("process-group-signal-unconfirmed");
+      }
     }
     return snapshot();
   };
@@ -123,6 +130,7 @@ export function createBenchmarkBudgetProcessRegistry({ stageId, signalGroup = de
           await waitForGroups(killGraceMs, pollMs);
           collectExited();
           if ([...groups.values()].includes("active")) note("process-group-cleanup-unconfirmed");
+          if ([...deniedSignals].some(pid => groups.get(pid) === "active")) note("process-group-signal-unconfirmed");
           if ([...livenessProbeFailures.values()].some(value => value.latestObservation === "unknown")) note("process-group-liveness-unconfirmed");
           return snapshot();
         })();
