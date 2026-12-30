@@ -26,7 +26,8 @@ function clean(value, home = os.homedir()) {
 
 // The runtime's own code when the error starts with one (managed-docker-
 // unreachable, web-search-failed…), else how the command ended.
-export function toolFailureCode(error) {
+export function toolFailureCode(raw) {
+  const error = String(raw).replace(/\n\[Harness\] This exact [^\n]*$/, ''); // loop-guard.mjs
   const named = /^((?:managed|web-search)-[a-z-]{1,56})\b/.exec(error)?.[1];
   if (named) return named.replaceAll('-', '_');
   const exit = /Command exited with code (\d{1,3})\s*$/.exec(error)?.[1];

@@ -182,18 +182,21 @@ export function buildOpenAiCodexWireFingerprint(input: {
   }
   if (typeof payload.instructions !== "string") return unavailable(modelId, "instructions-unavailable");
   if (payload.instructions.length > MAX_INSTRUCTIONS_CHARS) return unavailable(modelId, "instructions-too-large");
-  const tools = payload.tools === undefined ? [] : payload.tools;
-  if (!Array.isArray(tools)) return unavailable(modelId, "tools-invalid");
-  if (tools.length > MAX_TOOLS) return unavailable(modelId, "tools-too-large");
   const requestInput = payload.input === undefined ? [] : payload.input;
   if (!Array.isArray(requestInput)) return unavailable(modelId, "input-invalid");
   if (requestInput.length > MAX_INPUT_ITEMS) return unavailable(modelId, "input-too-large");
+  // Pi 1.12 declares the tools in an additional_tools item at the head of the input, as Codex does.
+  const head = payload.tools === undefined ? record(requestInput[0]) : null;
+  const declared = head?.type === "additional_tools" ? head : null;
+  const tools = declared ? declared.tools : payload.tools === undefined ? [] : payload.tools;
+  if (!Array.isArray(tools)) return unavailable(modelId, "tools-invalid");
+  if (tools.length > MAX_TOOLS) return unavailable(modelId, "tools-too-large");
 
   const deferredBatches: Array<{ inputIndex: number; tools: unknown[] }> = [];
   let deferredToolCount = 0;
-  for (let index = 0; index < requestInput.length; index += 1) {
+  for (let index = declared ? 1 : 0; index < requestInput.length; index += 1) {
     const item = record(requestInput[index]);
-    if (item?.type !== "tool_search_output") continue;
+    if (item?.type !== "tool_search_output" && item?.type !== "additional_tools") continue;
     if (!Array.isArray(item.tools)) return unavailable(modelId, "deferred-tools-invalid");
     deferredToolCount += item.tools.length;
     if (deferredToolCount > MAX_TOOLS) return unavailable(modelId, "deferred-tools-too-large");

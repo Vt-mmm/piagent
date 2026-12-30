@@ -172,7 +172,7 @@
       "additionalProperties": false,
       "required": ["phase"],
       "properties": {
-        "phase": { "enum": ["plan", "verify", "review", "reviewing", "final", "objection", "answer", "claims", "rejudge", "dispute", "continue", "undo"] },
+        "phase": { "enum": ["plan", "verify", "review", "reviewing", "final", "objection", "answer", "claims", "rejudge", "trial", "dispute", "continue", "undo"] },
         "undo": {
           "type": "object",
           "additionalProperties": false,

@@ -46,7 +46,7 @@ test("pinned SDK hook dispatch, real read tool, repeated terminal and cold telem
     },
     hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => ({ auth: { apiKey: "synthetic-fixture" }, env: {} }), getModel: () => model, getModels: () => [model],
-    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {}
   };
   const settingsManager = host.SettingsManager.inMemory({ compaction: { enabled: false, reserveTokens: 1024, keepRecentTokens: 256 } }, { projectTrusted: true });

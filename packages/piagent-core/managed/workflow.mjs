@@ -7,6 +7,7 @@ export { declaredChecks, detectedChecks, repositoryChecks, isCheckCommand, isRea
 import { askCheckScope, asksFullChecks, beforeCheckOrPush, checkScope, suitePart } from './check-questions.mjs';
 import { recordCheck, relevantChecks } from './check-evidence.mjs';
 import { LANE_LIMITS, patchStats, changeLane, lanePolicy } from './risk-lanes.mjs';
+import { expectationsText, isTrial, trialAsk, writeExpectations } from './expectations.mjs';
 import { briefCounts, decisionsText, ledgerGuard, ledgerOf, ledgerWords, reviewFocus, saveLedger, setStatus, settleLedger } from './ledger.mjs';
 import { planPhase, phaseHead, PHASE_PROMPT } from './plan-phase.mjs';
 import { reviewOvertaken } from './review-overtaken.mjs';
@@ -210,6 +211,7 @@ export class RunProcess {
   // `owner`: the conversation the command ran in, for what passed in which repository.
   async afterTool(name, args, ok, digestOf, owner = null) {
     if (['write', 'edit'].includes(name) && ok) this.edited = true;
+    if (ok && isTrial(name, args)) this.tried = true;
     if (name === 'bash' && isCheckCommand(args?.command, this.checks.commands)) {
       const scope = checkScope(args.command, this.checks.commands), digest = await digestOf(), last = this.lastCheck;
       this.checksRun += 1; if (!ok) this.checksFailed += 1;
@@ -322,11 +324,15 @@ export async function completionGate(managed, run, signal) {
         continue;
       }
       if (policy.review === 'require' && !fresh && !run.reviewSettled) {
+        await writeExpectations(managed, run, signal);
+        if (stopped()) { interrupted = true; break; }
+        const trial = await trialAsk(managed, run);
+        if (trial) { await send(trial, { phase: 'trial' }); continue; }
         // After a round of findings the reviewer also reads the agent's answer to them.
         const answer = run.sentAt !== null ? answerSince(run.sentAt) + decisionsText(run, 'review') : '';
         // After a fix the reviewer checks its blocking findings and the files changed since.
         const focus = run.sentAt !== null ? await reviewFocus(managed) : null, previous = (review?.findings ?? []).filter(f => f.severity === 'blocking').map((f, i) => `${i + 1}. ${findingText(f)}`).join('\n');
-        const brief = `Review the current patch against the member's request.\n\nChecks: ${run.partOnlyOn(digest) ? 'only part of the test suite passed on this code' : run.verified ? 'a repository check passed on this code' : 'no check has passed on this code'}.${answer ? `\n\nThe main agent's answer to your previous blocking findings (the code changed after it):\n${answer}` : ''}${focus ? `\n\nSince your last review only these files changed: ${focus.files.join(', ')}. Judge whether each previous blocking finding is fixed (repeat it when it is not) and review the changes in these files; the rest of the patch was reviewed and has not changed.${previous ? `\nYour previous blocking findings:\n${previous}` : ''}` : ''}`;
+        const brief = `Review the current patch against the member's request.\n\nChecks: ${run.partOnlyOn(digest) ? 'only part of the test suite passed on this code' : run.verified ? 'a repository check passed on this code' : 'no check has passed on this code'}.${focus ? '' : expectationsText(run)}${answer ? `\n\nThe main agent's answer to your previous blocking findings (the code changed after it):\n${answer}` : ''}${focus ? `\n\nSince your last review only these files changed: ${focus.files.join(', ')}. Judge whether each previous blocking finding is fixed (repeat it when it is not) and review the changes in these files; the rest of the patch was reviewed and has not changed.${previous ? `\nYour previous blocking findings:\n${previous}` : ''}` : ''}`;
         managed.reviewFocus = focus;
         // The answer so far is not the result yet: the dashboard marks it so.
         // An entry, not a message: the model has nothing to do with it.

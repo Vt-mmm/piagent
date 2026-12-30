@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,7 +27,7 @@ test('the dashboard shows the harness\'s own questions: before a whole suite and
   const response={id:'resp_'+requests.length,object:'response',status:'in_progress',model:body.model,output:[]};emit({type:'response.created',response});
   let item;
   // Another request of the turn (a title) has no tools and takes no step of the script.
-  const said=JSON.stringify(body.input??''),step=!body.tools?.length?null:!said.includes('function_call')?'npm test':!said.includes('git push')?'git push origin main':null;
+  const said=JSON.stringify((body.input??[]).filter(item=>item.type!=='additional_tools')),step=!requestTools(body).length?null:!said.includes('function_call')?'npm test':!said.includes('git push')?'git push origin main':null;
   if(step){
    item=call(step);
    emit({type:'response.output_item.added',output_index:0,item:{...item,arguments:'',status:'in_progress'}});

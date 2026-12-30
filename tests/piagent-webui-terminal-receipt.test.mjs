@@ -104,7 +104,7 @@ async function fixture(t, options = {}) {
   const modelRuntime = { async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }),
     isUsingOAuth: () => false, getAuth: async () => ({ auth: { apiKey: "fixture" }, env: {} }),
     getModel: () => model, getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model],
-    getProviders: () => [], registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {},
+    getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {}, registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {},
     streamSimple() { providerTurns += 1; throw new Error("provider-turn-forbidden"); } };
   const events = new GatewayEventStore(), observed = [];
   events.subscribe((event) => observed.push(event));

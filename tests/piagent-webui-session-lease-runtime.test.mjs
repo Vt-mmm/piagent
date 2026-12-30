@@ -1405,7 +1405,7 @@ watchdog.start((reason) => process.stdout.write(reason));`;
       async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
       getAuth: async () => ({ auth: { apiKey: "fixture" }, env: {} }),
       getModel: (provider, id) => provider === "fixture" && id === "fixture" ? model : undefined,
-      getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+      getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
       registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {},
       stream() { providerTurns += 1; throw new Error("provider-turn-not-allowed"); }
     };
@@ -1514,7 +1514,7 @@ watchdog.start((reason) => process.stdout.write(reason));`;
       async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
       getAuth: async () => ({ auth: { apiKey: "fixture" }, env: {} }),
       getModel: (provider, id) => provider === "fixture" && id === "fixture" ? model : undefined,
-      getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+      getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
       registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {},
       streamSimple() {
         providerTurns += 1;

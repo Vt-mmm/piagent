@@ -1,3 +1,4 @@
+import { requestTools, developerPrompt } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -65,10 +66,10 @@ test('a company turn can search the web through Studio and sees the project inst
     await managed.session.prompt('What is the current Node.js LTS?');
     assert.match(JSON.stringify(managed.session.messages.at(-1).content), /SEARCH_USED_OK/);
     assert.equal(requests.length, 3);
-    const offered = requests[0].body.tools.map((tool) => tool.name).filter(Boolean).sort();
+    const offered = requestTools(requests[0].body).map((tool) => tool.name).filter(Boolean).sort();
     for (const name of ['bash', 'delegate', 'edit', 'fetch_origin', 'find', 'grep', 'ls', 'read', 'run_with_network', 'web_fetch', 'web_search', 'write'])
       assert.ok(offered.includes(name), `${name} offered: ${offered}`);
-    const system = String(requests[0].body.input.find((message) => message.role === 'developer')?.content ?? '');
+    const system = developerPrompt(requests[0].body);
     assert.match(system, /<project_instructions path="[^"]*AGENTS\.md">\n# Shop\nUse pnpm for every package command\./);
     assert.match(system, /use web_search for current information/);
     // The company search pool is asked first, with the run token and role.

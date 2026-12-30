@@ -63,6 +63,15 @@ export async function trustSystemCertificates() {
 
 const downloaded = new Map();
 
+// A copy of ripgrep or fd for the sandbox's own searches. Pi 1.12 passes
+// ripgrep --no-config first, which would drop the list of credential files to
+// skip and fail every search in a project that has one (.env, .npmrc).
+export function installSearchTool(name, source, bin) {
+  const binary = path.join(bin, name === 'rg' ? 'ripgrep' : name);
+  fs.copyFileSync(source, binary); fs.chmodSync(binary, 0o755);
+  if (name === 'rg') fs.writeFileSync(path.join(bin, 'rg'), '#!/bin/sh\n[ "$1" = --no-config ] && shift\nexec "${0%/*}/ripgrep" "$@"\n', { mode: 0o755 });
+}
+
 // ripgrep and fd for Pi's grep/find, on any member machine: an installed copy,
 // else Pi's own downloader run here (outside the sandbox, like personal Pi).
 export function searchToolPath(name, userHome = os.homedir()) {

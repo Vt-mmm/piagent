@@ -1,3 +1,4 @@
+import { requestTools } from './helpers/request-tools.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { memberQuestions, normalizeQuestions, normalizeAnswer, answerText, askTool } from '../packages/piagent-core/managed/member-questions.mjs';
@@ -133,7 +134,7 @@ test('the main agent asks the member and goes on with the answer', { skip: !supp
     const [pending] = await waitFor(() => memberQuestions.pending(sessionId).length && memberQuestions.pending(sessionId));
     assert.equal(pending.questions.length, 2);
     // The model's tools offer ask_user, and the system prompt says when to use it.
-    assert.ok(bodies[0].tools.some(t => t.name === 'ask_user')); assert.match(JSON.stringify(bodies[0].system), /ask the member with ask_user before you act on a guess/);
+    assert.ok(requestTools(bodies[0]).some(t => t.name === 'ask_user')); assert.match(JSON.stringify(bodies[0].system), /ask the member with ask_user before you act on a guess/);
     memberQuestions.answer(sessionId, pending.questionRef, { answers: [{ selected: [0] }, { selected: [0, 2] }] });
     await prompt;
     const result = JSON.stringify(bodies.slice(1).map(b => b.messages));

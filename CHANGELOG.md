@@ -4,6 +4,22 @@ Every release of Pi Agent Platform (`@piagent/platform`), newest first. Versions
 
 This file is generated from `docs-site/releases.json` by `node scripts/build-docs-site.mjs`, which also renders the [Changelog page](https://piagent.io.vn/en/whats-new). Edit the JSON, not this file. When publishing a tag, copy the version's block into the GitHub Release.
 
+## v1.57.0 - 2026-12-30
+
+**Pi 1.12, fewer repeated failures, errors right after an edit.** Company sessions run on Pi 1.12.0, stop repeating a failing call, and check risky work against the original request.
+
+### Added
+
+- An identical failing call is noted at the third time and refused from the sixth, until something changes or five minutes pass. Always bypass only gets the note.
+- Go, Python and Java errors appear right after the agent edits a file, as TypeScript errors do. Files written by a shell command are not covered.
+
+### Improved
+
+- For a risky change, a helper that has not seen the code lists what the request asks for, and the reviewer checks each line.
+- When a risky change touches the interface, the agent is asked once to try it in the running product before the review.
+- Claude conversations are summarised at 400k tokens instead of 300k. Other models keep their limits.
+- Piagent runs on Pi 1.12.0. Updating Piagent updates Pi with it.
+
 ## v1.56.0 - 2026-12-30
 
 **Always bypass fully open, calmer Web UI.** Always bypass no longer stops the work, and the Web UI is quieter and shows answers at a steady pace.

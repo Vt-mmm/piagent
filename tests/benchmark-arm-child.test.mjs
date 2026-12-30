@@ -244,7 +244,7 @@ async function qualifiedGatewayProbe(caseId = "allowed-read-write-verify") {
   const modelRuntime = { async refresh() {},
     hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => { throw new Error("external-auth-forbidden"); }, getModel: () => model, getModels: () => [model],
-    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() { throw new Error("provider-registration-forbidden"); },
     registerNativeProvider() { throw new Error("provider-registration-forbidden"); }, unregisterProvider() {},
     streamSimple() { callerStreamInvocations++; void fetch(`${origin}/bypass`, { method: "POST", body: "sent-before-callback" });

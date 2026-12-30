@@ -105,6 +105,7 @@ const CODES = {
   'managed-session-open-elsewhere': ['new-session', 'this conversation is running in the Piagent WebUI; continue it there or start a new one'],
   'managed-session-lease-unavailable': ['failed', 'Piagent could not record which process runs this conversation'],
   'managed-fast-unavailable': ['policy', "the team's Harness does not allow fast mode"],
+  'managed-repeated-failure': ['tool', 'the same call kept failing the same way with nothing changed in between, so the Harness did not run it again'],
   'managed-plan-required': ['tool', 'for a complex task the Harness asks for a checklist (update_plan) before the first file edit'],
   'managed-plan-invalid': ['tool', 'the checklist was not in the expected form'],
   'managed-request-failed': ['failed', 'the request could not be sent'],

@@ -21,23 +21,24 @@ function addUsage(a, b) {
 // When a long conversation is summarised, per model and its context (owner,
 // 2026-11-15). Pi waits until the window is full but for its 16k reserve. A
 // turn re-reads the whole context, so a full 1M-token window bills about 1M
-// input tokens per step and answers worse: never later than 300k tokens.
+// input tokens per step and answers worse: never later than 300k tokens, or
+// 400k on Claude (owner, 2026-12-30: fewer summaries, more of the work kept).
 // GPT through Codex reports a 272k window but takes about 252k of input (the
 // rest is its own room), and a 300k or a 90% trigger let a GPT conversation
 // overflow before it was summarised; a Claude 1M window is far from it. So
 // the trigger is 85% of what the model really takes, with room left for one
 // large step (a tool result read in the same step lands before Pi checks
-// again): Claude 1M → 300k, GPT 272k → 212k, a 128k vendor model → 88k.
-export const COMPACT_SHARE = 0.85, COMPACT_CEILING_TOKENS = 300_000, CODEX_INPUT_TOKENS = 252_000, STEP_HEADROOM_TOKENS = 40_000;
+// again): Claude 1M → 400k, GPT 272k → 212k, a 128k vendor model → 88k.
+export const COMPACT_SHARE = 0.85, COMPACT_CEILING_TOKENS = 300_000, CLAUDE_CEILING_TOKENS = 400_000, CODEX_INPUT_TOKENS = 252_000, STEP_HEADROOM_TOKENS = 40_000;
 // Pi's own reserve: the trigger keeps it free below the window.
 export const SUMMARY_RESERVE_TOKENS = 16_384;
-// What a summary may write (Pi allows 80% of the reserve it is given, 50% for
-// the start of a split turn), its thinking included. Pi's 16k reserve gave
+// Room kept free in the window for what a summary writes, its thinking
+// included (Pi 1.4 and later let it write up to the model's own limit). Pi's 16k reserve gave
 // 13k: a 300k-token conversation on Claude at xhigh spent it all thinking and
 // stopped at the cap ("generation hit the token cap"), six times in a row on
 // 2026-11-12. The summary thinks at the run's own level (Studio's run grant
 // fixes it: a summary at another level is refused as invalid_run_grant), so
-// it gets room instead: 52k, 32k for a split turn.
+// it gets room instead.
 export const SUMMARY_OUTPUT_RESERVE_TOKENS = 65_536;
 const CODEX_APIS = new Set(['openai-responses', 'openai-codex-responses']);
 // What the model really takes as input: its window, or Codex's input limit for GPT.
@@ -48,7 +49,8 @@ export function usableWindow(model) {
 }
 export function compactionTrigger(model) {
   const usable = typeof model === 'number' ? model : usableWindow(model);
-  return Math.max(8192, Math.min(Math.floor(usable * COMPACT_SHARE), usable - STEP_HEADROOM_TOKENS, usable - SUMMARY_RESERVE_TOKENS, COMPACT_CEILING_TOKENS));
+  const ceiling = model?.api === 'anthropic-messages' ? CLAUDE_CEILING_TOKENS : COMPACT_CEILING_TOKENS;
+  return Math.max(8192, Math.min(Math.floor(usable * COMPACT_SHARE), usable - STEP_HEADROOM_TOKENS, usable - SUMMARY_RESERVE_TOKENS, ceiling));
 }
 // Pi compacts once context > window - reserveTokens: the trigger is set
 // through the reserve, per model (Auto may move a conversation to another
@@ -90,14 +92,18 @@ export function backOffFailedCompaction(session, now = Date.now) {
 // back), and that request is then refused, so the conversation could never
 // shrink again. Such a history is summarised in parts that fit, each part
 // updating the summary of the parts before.
-export async function stageCompaction(session, api, sdk) {
+export async function stageCompaction(session, api, sdk, running = () => []) {
   const whole = session._runDefaultCompaction?.bind(session);
   if (!whole || !session._getSummarizationRequestAuth || !session._summarizationRetryCallbacks) throw Error('managed-sdk-version-unqualified');
   const { computeFileLists, formatFileOperations } = await import(pathToFileURL(path.join(sdk, 'dist/core/compaction/utils.js')));
   // An unfinished plan is kept word for word: the summary would lose its steps.
+  // So are the background processes: without them the agent starts a second
+  // dev server, or never stops the first.
   const withPlan = result => {
-    const plan = currentPlan(session.sessionManager);
-    return unfinished(plan) ? { ...result, summary: `${result.summary}\n\nCurrent plan (kept verbatim; keep it up to date with update_plan):\n${planText(plan)}` } : result;
+    const plan = currentPlan(session.sessionManager), processes = running();
+    const kept = [unfinished(plan) ? `Current plan (kept verbatim; keep it up to date with update_plan):\n${planText(plan)}` : '',
+      processes.length ? `Background processes still running (read one with process_output, end it with stop_process; do not start it again):\n${processes.map(p => `- ${p.id}: ${p.command.slice(0, 200)}`).join('\n')}` : ''].filter(Boolean);
+    return kept.length ? { ...result, summary: [result.summary, ...kept].join('\n\n') } : result;
   };
   // Pi 1.3.0 resolves the request (key, headers, env) inside the call.
   session._runDefaultCompaction = async (preparation, model, instructions, signal, reason) => {

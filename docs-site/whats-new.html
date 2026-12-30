@@ -37,7 +37,7 @@
         <span class="brand-mark"><img src="/assets/piagent-logo.svg" alt="" width="28" height="28" /></span>
         <span class="brand-name"><b>Piagent</b> <span>Platform</span></span>
       </a>
-      <a class="version-badge" href="/whats-new" data-docs-version="v1.56.0" title="v1.56.0 docs · VI"><span class="dot"></span>v1.56.0</a>
+      <a class="version-badge" href="/whats-new" data-docs-version="v1.57.0" title="v1.57.0 docs · VI"><span class="dot"></span>v1.57.0</a>
       <nav class="top-nav" aria-label="Tài liệu">
         <a href="/quickstart">Tài liệu</a>
         <a href="/whats-new" aria-current="page">Changelog</a>
@@ -108,7 +108,22 @@
 <div class="release-filter" role="toolbar" aria-label="Lọc theo loại thay đổi"><button type="button" data-filter-kind="all" aria-pressed="true">Tất cả</button><button type="button" data-filter-kind="new" aria-pressed="false">Mới</button><button type="button" data-filter-kind="improved" aria-pressed="false">Cải thiện</button><button type="button" data-filter-kind="fixed" aria-pressed="false">Sửa lỗi</button><button type="button" data-filter-kind="security" aria-pressed="false">Bảo mật</button></div>
 <section class="section releases" data-releases>
 <h2 id="latest" class="sr-only">Mới nhất</h2>
-<article class="release latest" id="v1-56-0" data-release>
+<article class="release latest" id="v1-57-0" data-release>
+  <div class="release-meta"><a class="release-version" href="#v1-57-0">v1.57.0</a><time class="release-date" datetime="2026-12-30">30/12/2026</time></div>
+  <div class="release-body">
+    <h3 data-toc-skip id="v1-57-0-title">Pi 1.12, bớt lặp lệnh lỗi, báo lỗi ngay sau khi sửa</h3>
+    <p>Session công ty chạy trên Pi 1.12.0, không lặp mãi một lệnh lỗi, và soát việc rủi ro theo đúng yêu cầu ban đầu.</p>
+    <ul class="release-items">
+      <li data-kind="new"><span class="kind kind-new">Mới</span><span>Lệnh lỗi giống hệt nhau được nhắc ở lần 3 và bị từ chối từ lần 6, tới khi có thay đổi hoặc qua 5 phút. Always bypass chỉ nhắc, không từ chối.</span></li>
+      <li data-kind="new"><span class="kind kind-new">Mới</span><span>Lỗi Go, Python và Java hiện ngay sau khi agent sửa file, như TypeScript. Chưa áp dụng cho file được ghi bằng lệnh terminal.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Cải thiện</span><span>Với thay đổi rủi ro, một helper chưa xem code liệt kê điều yêu cầu cần đạt, rồi reviewer soát từng dòng.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Cải thiện</span><span>Khi thay đổi rủi ro có sửa giao diện, agent được nhắc một lần dùng thử trên sản phẩm đang chạy trước khi review.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Cải thiện</span><span>Cuộc trò chuyện dùng Claude tóm tắt ở 400k token thay vì 300k. Model khác giữ mức cũ.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Cải thiện</span><span>Piagent chạy trên Pi 1.12.0. Cập nhật Piagent thì Pi được cập nhật cùng.</span></li>
+    </ul>
+  </div>
+</article>
+<article class="release" id="v1-56-0" data-release>
   <div class="release-meta"><a class="release-version" href="#v1-56-0">v1.56.0</a><time class="release-date" datetime="2026-12-30">30/12/2026</time></div>
   <div class="release-body">
     <h3 data-toc-skip id="v1-56-0-title">Always bypass mở hết, Web UI gọn và mượt hơn</h3>
@@ -397,23 +412,22 @@
     </ul>
   </div>
 </article>
-<article class="release" id="v1-48-5" data-release>
-  <div class="release-meta"><a class="release-version" href="#v1-48-5">v1.48.5</a><time class="release-date" datetime="2026-10-31">31/10/2026</time></div>
-  <div class="release-body">
-    <h3 data-toc-skip id="v1-48-5-title">Task đang chạy vẫn dùng được tool khi Piagent được cập nhật</h3>
-    <p>Cập nhật Piagent khi task công ty đang chạy không còn làm hỏng tool: task chạy xong trên bản đã bắt đầu, rồi Terminal mới nạp bản mới.</p>
-    <ul class="release-items">
-      <li data-kind="fixed"><span class="kind kind-fixed">Sửa lỗi</span><span>Task công ty chạy trong lúc piagent-update không còn bị mọi tool báo managed-runtime-changed: sandbox chạy bản sao riêng, vẫn được kiểm tra, của đúng bản lúc bắt đầu.</span></li>
-      <li data-kind="fixed"><span class="kind kind-fixed">Sửa lỗi</span><span>Lượt không đọc được code không còn bị báo là đã đổi code, trừ khi thật sự có sửa file.</span></li>
-    </ul>
-  </div>
-</article>
 </section>
 <section class="section archive">
   <h2 id="archive">Các bản trước</h2>
   <p class="section-lead">Bản cũ hơn, gom theo tháng. Mở một tháng để xem từng thay đổi.</p>
   <details class="release-archive">
-    <summary><span>Tháng 10/2026</span><span class="archive-count">91</span></summary>
+    <summary><span>Tháng 10/2026</span><span class="archive-count">92</span></summary>
+    <div class="archive-row" id="v1-48-5">
+      <div class="archive-head"><a class="release-version" href="#v1-48-5">v1.48.5</a> <span class="release-date">31/10/2026</span></div>
+      <div class="archive-body">
+        <p><strong>Task đang chạy vẫn dùng được tool khi Piagent được cập nhật</strong> — Cập nhật Piagent khi task công ty đang chạy không còn làm hỏng tool: task chạy xong trên bản đã bắt đầu, rồi Terminal mới nạp bản mới.</p>
+        <ul class="release-items">
+        <li data-kind="fixed"><span class="kind kind-fixed">Sửa lỗi</span><span>Task công ty chạy trong lúc piagent-update không còn bị mọi tool báo managed-runtime-changed: sandbox chạy bản sao riêng, vẫn được kiểm tra, của đúng bản lúc bắt đầu.</span></li>
+        <li data-kind="fixed"><span class="kind kind-fixed">Sửa lỗi</span><span>Lượt không đọc được code không còn bị báo là đã đổi code, trừ khi thật sự có sửa file.</span></li>
+        </ul>
+      </div>
+    </div>
     <div class="archive-row" id="v1-48-4">
       <div class="archive-head"><a class="release-version" href="#v1-48-4">v1.48.4</a> <span class="release-date">30/10/2026</span></div>
       <div class="archive-body">

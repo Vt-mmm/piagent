@@ -224,7 +224,7 @@ test("actual pinned SDK + immutable A factory: final wrapper sees tail replaceme
     async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => { throw new Error("external-auth-forbidden"); },
     getModel: () => model, getModels: () => [model], getAvailable: async () => [model], getAvailableSnapshot: () => [model],
-    getProviders: () => [], registerProvider() { throw new Error("registration-forbidden"); },
+    getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {}, registerProvider() { throw new Error("registration-forbidden"); },
     registerNativeProvider() { throw new Error("registration-forbidden"); }, unregisterProvider() {},
     streamSimple(_model, _context, options) {
       fakeCalls++;
@@ -294,7 +294,7 @@ async function tailFixture(t, factories = []) {
     baseUrl: "", reasoning: false, input: ["text"], cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: 16000, maxTokens: 1000 };
   const modelRuntime = { async refresh() {}, getModel: () => model, getModels: () => [model],
-    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     hasConfiguredAuth: denied("authRetrievals"), checkAuth: denied("authRetrievals"), getAuth: denied("authRetrievals"),
     isUsingOAuth: () => false, registerProvider: denied("providerRegistrations"),
     registerNativeProvider: denied("providerRegistrations"), unregisterProvider() {}, streamSimple: denied("streams") };

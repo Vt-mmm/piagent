@@ -121,9 +121,9 @@ test('a history longer than the new harness model\'s window is summarised in par
   let revision = 'r1', current = broker(authority, 'sonnet');
   const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: current, renewBroker: () => current, bindingRevision: () => revision });
   try {
-    // About 295k tokens on a 1M-token model: under the 300k trigger, nothing to
+    // About 295k tokens on a 1M-token model: under the 400k trigger, nothing to
     // summarise yet. The system prompt and tools take about 8k of it; 26.5k a
-    // turn left a few hundred tokens of room, so any longer prompt crossed 300k.
+    // turn is what the 272k model below can no longer take.
     for (let turn = 1; turn <= 11; turn++) await managed.session.prompt(words(`turn ${turn}`, 26000));
     assert.equal(compactions(managed).length, 0);
     assert.ok(server.requests.at(-1).tokens > 272000);
@@ -192,7 +192,7 @@ test('a body over Studio\'s 4 MiB before a 1M-token window is full: the older pa
   const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
   try {
     await managed.session.prompt(words('first', 250000));
-    assert.equal(compactions(managed).length, 0, 'under the 300k trigger');
+    assert.equal(compactions(managed).length, 0, 'under the 400k trigger');
     await managed.session.prompt(words('second', 850000));
     assert.equal(server.requests[1].refused, 'studio');
     assert.match(answers(managed).at(-1).errorMessage, /\[request_too_large\]/);
@@ -209,10 +209,12 @@ test('an unfinished plan is kept word for word through a summary', { skip: !supp
   const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
   try {
     await managed.session.prompt(words('first', 150000));
+    managed.background = { running: () => [{ id: 'p1', command: 'npm run dev' }], dispose: async () => {} };
     managed.session.sessionManager.appendCustomEntry('agent-watch-plan', { plan: [{ step: 'Migrate the cart schema', status: 'completed' }, { step: 'Backfill old orders', status: 'in_progress' }], explanation: '' });
     await managed.session.prompt(words('second', 110000));
     const [compaction] = compactions(managed);
-    assert.match(compaction.summary, /Current plan \(kept verbatim[^\n]*\n1\. \[x\] Migrate the cart schema\n2\. \[>\] Backfill old orders$/);
+    assert.match(compaction.summary, /Current plan \(kept verbatim[^\n]*\n1\. \[x\] Migrate the cart schema\n2\. \[>\] Backfill old orders\n\nBackground processes still running[^\n]*\n- p1: npm run dev$/);
+    managed.background = null;
     // A finished plan is not added again (an earlier summary may still mention it).
     managed.session.sessionManager.appendCustomEntry('agent-watch-plan', { plan: [{ step: 'Backfill old orders', status: 'completed' }], explanation: '' });
     await managed.session.prompt(words('third', 150000)); await managed.session.prompt(words('fourth', 110000));
@@ -222,21 +224,21 @@ test('an unfinished plan is kept word for word through a summary', { skip: !supp
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a 1M-token window is summarised at 300k, not when nearly full', { skip: !supported, timeout: 120000 }, async () => {
+test('a 1M-token window is summarised at 400k on Claude, not when nearly full', { skip: !supported, timeout: 120000 }, async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'managed-compaction-')), server = await studio(), agent = broker(authorityOf(), 'sonnet');
   const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
   try {
-    await managed.session.prompt(words('first', 200000));
-    assert.equal(compactions(managed).length, 0);
+    await managed.session.prompt(words('first', 300000));
+    assert.equal(compactions(managed).length, 0, 'past 300k and still whole');
     await managed.session.prompt(words('second', 120000));
-    assert.equal(compactions(managed).length, 1, '320k of 1M is past the trigger');
+    assert.equal(compactions(managed).length, 1, '420k of 1M is past the trigger');
     await managed.session.prompt('third');
     assert.ok(server.requests.at(-1).tokens < 150000, 'the older part is now a summary');
     assert.equal(answers(managed).at(-1).stopReason, 'stop');
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('a summary of a conversation at xhigh keeps its run\'s level and may write four times what Pi allows', { skip: !supported, timeout: 120000 }, async () => {
+test('a summary of a conversation at xhigh keeps its run\'s level and may write as much as the model can', { skip: !supported, timeout: 120000 }, async () => {
   // 2026-11-12: Claude at xhigh spent the 13k summary budget thinking and
   // stopped at the cap, six summaries in a row; a summary at medium was then
   // refused by Studio, whose run grant fixes the level.
@@ -244,14 +246,15 @@ test('a summary of a conversation at xhigh keeps its run\'s level and may write 
   const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
   try {
     await managed.session.prompt(words('first', 200000));
-    await managed.session.prompt(words('second', 120000));
+    await managed.session.prompt(words('second', 230000));
     assert.equal(compactions(managed).length, 1);
     assert.ok(server.requests.every(request => !request.refused), 'Studio admits every request');
     const [summary] = server.requests.filter(request => request.summary);
     assert.ok(server.requests.every(request => request.xhigh), 'the summary thinks at the grant\'s level');
-    // Pi writes a history summary in 80% of the reserve and the start of a
-    // split turn (this one: a single long message) in 50%; both were 16k-based.
-    assert.ok([0.8, 0.5].map(share => Math.floor(share * SUMMARY_OUTPUT_RESERVE_TOKENS)).includes(summary.cap), String(summary.cap));
+    // Pi 1.4 and later write a summary within the model's own output limit
+    // (Sonnet 5.5: 128k); before, it was a share of a 16k reserve.
+    assert.equal(summary.cap, 128000);
+    assert.ok(summary.cap >= SUMMARY_OUTPUT_RESERVE_TOKENS);
     assert.equal(managed.session.thinkingLevel, 'xhigh');
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
@@ -276,10 +279,11 @@ test('/compact between turns opens a run of its own and closes it', { skip: !sup
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('the trigger follows the model: 85% of what it really takes, room for one large step, never past 300k', () => {
+test('the trigger follows the model: 85% of what it really takes, room for one large step, never past 300k, or 400k on Claude', () => {
   assert.equal(compactionTrigger({ contextWindow: 272000, api: 'openai-responses' }), 212000, 'GPT through Codex takes about 252k');
   assert.equal(compactionTrigger({ contextWindow: 500000, api: 'openai-codex-responses' }), 212000, 'a larger reported GPT window changes nothing');
-  assert.equal(compactionTrigger({ contextWindow: 1000000, api: 'anthropic-messages' }), 300000);
+  assert.equal(compactionTrigger({ contextWindow: 1000000, api: 'anthropic-messages' }), 400000);
+  assert.equal(compactionTrigger({ contextWindow: 1000000, api: 'openai-completions' }), 300000, 'another vendor\'s long window keeps 300k');
   assert.equal(compactionTrigger({ contextWindow: 200000, api: 'anthropic-messages' }), 160000);
   assert.equal(compactionTrigger(128000), 88000);
   const settings = { getCompactionSettings: () => ({ enabled: true, reserveTokens: 16384, keepRecentTokens: 20000 }) };

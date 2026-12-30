@@ -3,6 +3,8 @@
 // A helper whose company model account is out of usage, or resting after a
 // refusal, starts once more: Studio then gives the new helper the next model
 // of its role that serves (an auto role's list).
+import { guardLoops } from './loop-guard.mjs';
+import { EXPECT_PROMPT } from './expectations.mjs';
 import { fenced, HELPER_UNTRUSTED_RULE } from './untrusted.mjs';
 import { jobTitle } from './call-purpose.mjs';
 import { ManagedToolBoundary } from './tool-boundary.mjs';
@@ -51,8 +53,8 @@ async function reviewSnapshot(managed, harness, since) {
   return branch ? Object.assign(await readPatchSnapshot(managed.boundary, null, branch.base), { from: { kind: 'branch', ref: branch.ref, base: branch.base } }) : snapshot;
 }
 
-export async function runHelper(managed, role, task, signal, harness, { verifyGrant, patiently, title, since, fan = null }) {
-  const snapshot = role === 'review' ? await reviewSnapshot(managed, harness, since) : null;
+export async function runHelper(managed, role, task, signal, harness, { verifyGrant, patiently, title, since, fan = null, blind = false }) {
+  const snapshot = role === 'review' && !blind ? await reviewSnapshot(managed, harness, since) : null;
   // The harness's re-review after a fix reads only the parts holding a file changed since (reviewFocus).
   const parts = snapshot ? focusParts(reviewParts(snapshot), harness && !since ? managed.reviewFocus : null) : null;
   // A helper whose company model account is out of usage, or resting after
@@ -60,7 +62,7 @@ export async function runHelper(managed, role, task, signal, harness, { verifyGr
   // model of its role that serves (an auto role's list). Helpers read and
   // run checks only, so starting over repeats no change.
   for (let attempt = 1; ; attempt += 1) {
-    try { return await helperAttempt(managed, role, task, signal, harness, snapshot, parts, { verifyGrant, patiently, title, fan }); }
+    try { return await helperAttempt(managed, role, task, signal, harness, snapshot, parts, { verifyGrant, patiently, title, fan, blind }); }
     catch (error) {
       if (attempt >= HELPER_ATTEMPTS || signal?.aborted || !HELPER_SWITCH.has(failureCode(error?.message)) || (managed.helperCalls.get(role) ?? 0) >= HELPER_CALLS) throw error;
     }
@@ -80,8 +82,8 @@ export async function closeRole(managed, key) {
 // side on the role's one grant, where Studio takes their requests in turn.
 const slotsReady = managed => (managed.manifest?.broker_features ?? []).includes('helper-slots');
 
-async function helperAttempt(managed, role, task, signal, harness, snapshot, parts, { verifyGrant, patiently, title, fan }) {
-  const setup = HELPER_SETUP[role], opts = { verifyGrant, patiently, title };
+async function helperAttempt(managed, role, task, signal, harness, snapshot, parts, { verifyGrant, patiently, title, fan, blind }) {
+  const setup = HELPER_SETUP[role], opts = { verifyGrant, patiently, title, blind };
   let result;
   if (!fan) result = await answerUnder(managed, role, task, signal, harness, snapshot, parts, opts, ['']);
   else if (!slotsReady(managed)) result = await answerUnder(managed, role, task, signal, harness, snapshot, parts, opts, Array.from({ length: fan.n }, (_, i) => copyNote(role, i, fan)));
@@ -127,7 +129,7 @@ async function helperAttempt(managed, role, task, signal, harness, snapshot, par
 // sessions that answer under it, one per note (a copy's place among the
 // helpers the member asked for). Its settlement goes to Studio and the grant
 // closes before the answer is used.
-async function answerUnder(managed, key, task, signal, harness, snapshot, parts, { verifyGrant, patiently, title }, notes) {
+async function answerUnder(managed, key, task, signal, harness, snapshot, parts, { verifyGrant, patiently, title, blind }, notes) {
   const role = baseRole(key);
   if (managed.unclosed?.has(key)) await closeRole(managed, key);
   // A long local tool step may outlive the main lease. Refresh authority
@@ -155,7 +157,8 @@ async function answerUnder(managed, key, task, signal, harness, snapshot, parts,
     const model = managed.installModel(runtime, grant); managed.wrapStreams(runtime, key);
     // Studio's logs name the job by its title (the brief's first line without one).
     (managed.jobTitles ??= new WeakMap()).set(runtime, jobTitle(task, title));
-    const setup = HELPER_SETUP[role], memory = helperMemoryTools(managed, () => grant, renew);
+    // `blind`: the review role writes down what the request asks for, without tools (expectations.mjs).
+    const setup = blind ? { ...HELPER_SETUP[role], prompt: EXPECT_PROMPT } : HELPER_SETUP[role], memory = blind ? [] : helperMemoryTools(managed, () => grant, renew);
     // General writes, but only in its own clone of the project (general-clone.mjs); the others read the project.
     if (setup.writes) { clone = await cloneProject(managed); (managed.liveClones ??= new Set()).add(liveRoot = clone.root); recordGeneral(managed, clone, 'running'); }
     const cwd = clone?.dir ?? managed.cwd;
@@ -166,11 +169,12 @@ async function answerUnder(managed, key, task, signal, harness, snapshot, parts,
     // review in parts); its reply and tokens. A helper runs at its role's
     // level from Studio (fixed by the Harness, or its main agent's).
     const ask = async (extra, note = '', who = key) => {
+      const loops = {}; // each helper session counts its own repeated failures
       const { session } = await managed.api.createAgentSession({ cwd, model, modelRuntime: runtime, thinkingLevel: grant.effort || 'off',
         settingsManager: compactEarly(managed.api.SettingsManager.inMemory({ retry: { enabled: false, provider: { maxRetries: 0 } }, cacheWarming: 'off' })), // summarised at the main agent's trigger (compaction.mjs)
-        sessionManager: managed.api.SessionManager.inMemory(cwd), noTools: 'builtin', tools: [...(setup.writes ? WRITE_TOOLS : READ_TOOLS), ...(setup.web ? ['web_search', 'web_fetch'] : []), ...memory.map(tool => tool.name)],
-        customTools: [...(setup.writes ? boundary.tools(managed.api).filter(tool => WRITE_TOOLS.includes(tool.name)) : limitImages(role, unsandboxedBash(managed, boundary.tools(managed.api)).filter(tool => READ_TOOLS.includes(tool.name)), imageReads)),
-          ...(setup.web ? managed.webTools(runtime, key) : []), ...memory], resourceLoader: managedResourceLoader(managed.api, { systemPrompt: setup.prompt + HELPER_UNTRUSTED_RULE }) });
+        sessionManager: managed.api.SessionManager.inMemory(cwd), noTools: 'builtin', tools: blind ? [] : [...(setup.writes ? WRITE_TOOLS : READ_TOOLS), ...(setup.web ? ['web_search', 'web_fetch'] : []), ...memory.map(tool => tool.name)],
+        customTools: blind ? [] : guardLoops(managed, [...(setup.writes ? boundary.tools(managed.api).filter(tool => WRITE_TOOLS.includes(tool.name)) : limitImages(role, unsandboxedBash(managed, boundary.tools(managed.api)).filter(tool => READ_TOOLS.includes(tool.name)), imageReads)),
+          ...(setup.web ? managed.webTools(runtime, key) : []), ...memory], () => loops), resourceLoader: managedResourceLoader(managed.api, { systemPrompt: setup.prompt + HELPER_UNTRUSTED_RULE }) });
       try { backOffFailedCompaction(session); } catch { /* an older host: Pi's own pace */ }
       sessions.add(session); trackToolFailures(managed, session, role); watched.add(who); watchHelper(managed, who, session, task, title);
       const abort = () => void session.abort(); signal?.addEventListener('abort', abort, { once: true });

@@ -41,7 +41,7 @@ test('personal member saves, tests in terminal, reviews SDK edits and restores t
   let calls = 0;
   const runtime = { async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => { throw Error('real-auth-forbidden'); }, getModel: () => model, getModels: () => [model],
-    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {},
     streamSimple() { const response = script[calls++]; assert.ok(response, 'no unexpected provider call');
       const stream = ai.createAssistantMessageEventStream(); stream.push({ type: 'done', reason: response.stopReason, message: response }); return stream; } };

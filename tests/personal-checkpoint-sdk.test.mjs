@@ -40,7 +40,7 @@ test('actual guard and SDK write/bash turns persist checkpoints and personal und
   const runtime = {
     async refresh() {}, hasConfiguredAuth: () => true, checkAuth: async () => ({ configured: true }), isUsingOAuth: () => false,
     getAuth: async () => { throw Error('real-auth-forbidden'); }, getModel: () => model, getModels: () => [model],
-    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [],
+    getAvailable: async () => [model], getAvailableSnapshot: () => [model], getProviders: () => [], getError: () => undefined, settleCredentialWrites: async () => {},
     registerProvider() {}, registerNativeProvider() {}, unregisterProvider() {},
     streamSimple() {
       const content = script[calls++]; assert.ok(content, 'no unexpected provider call');
