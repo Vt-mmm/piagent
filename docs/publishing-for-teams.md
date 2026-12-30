@@ -41,7 +41,8 @@ pi install /path/to/piagent
 
 ## Versioning
 
-- `1.57.0`: chạy trên Pi 1.12.0 (cài đè sẽ cập nhật Pi cùng lúc); lệnh lỗi giống hệt nhau 3 lần thì nhắc agent đổi cách, từ lần thứ 6 thì từ chối cho tới khi có gì thay đổi (Always bypass chỉ nhắc); báo lỗi Go, Python, Java ngay sau khi sửa file; thay đổi rủi ro được đối chiếu với danh sách viết từ yêu cầu gốc, và agent được nhắc dùng thử khi sửa giao diện; Claude tóm tắt ở 400k token thay cho 300k. Advisory `minimatch` (treo CPU khi dựng mẫu tìm file) đi kèm Pi 1.12.0 được chấp nhận tới 2027-01-18.
+- `1.57.1`: chạy trên Pi 1.12.0 (cài đè sẽ cập nhật Pi cùng lúc); lệnh lỗi giống hệt nhau 3 lần thì nhắc agent đổi cách, từ lần thứ 6 thì từ chối cho tới khi có gì thay đổi (Always bypass chỉ nhắc); báo lỗi Go, Python, Java ngay sau khi sửa file; thay đổi rủi ro được đối chiếu với danh sách viết từ yêu cầu gốc, và agent được nhắc dùng thử khi sửa giao diện; Claude tóm tắt ở 400k token thay cho 300k. Advisory `minimatch` (treo CPU khi dựng mẫu tìm file) đi kèm Pi 1.12.0 được chấp nhận tới 2027-01-18.
+- `1.57.0`: (tag, chưa publish do mỗi thư mục agent mới lại tải `fd` từ GitHub, kiểm tra release quá giờ) cùng nội dung 1.57.1.
 - `1.56.0`: Always bypass mở hết: commit, push, merge chạy không hỏi, kiểm tra và review của Harness chỉ là gợi ý, chỉ còn hỏi trước khi xoá đường dẫn quan trọng (`/commit-ask on` để hỏi lại); bỏ `/autopilot`. Web UI gọn hơn, thêm theme Gọn, chữ trả lời hiện đều từng từ.
 - `1.55.3`: session cá nhân và công ty biết Claude Opus 5.6 và Sonnet 5.6 (cửa sổ 1M, giá niêm yết); session công ty cần bản Agent Studio có phục vụ 5.6.
 - `1.55.2`: session công ty chạy GPT-6.3 Astra qua Studio 0.60.0 (cửa sổ 272k, giá niêm yết, Fast mode); ws 8.23.4 và Vite 8.2.6 đóng advisory; tạm chấp nhận advisory của Pi host 1.3.0 tới 2027-01-18.

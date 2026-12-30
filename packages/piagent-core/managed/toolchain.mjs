@@ -82,6 +82,15 @@ export function searchToolPath(name, userHome = os.homedir()) {
   }
   return null;
 }
+// Renamed into place: conversations starting together never see half a file.
+function copyTool(source, target) {
+  const partial = `${target}.${process.pid}.${Date.now()}.tmp`;
+  try {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(source, partial); fs.chmodSync(partial, 0o755); fs.renameSync(partial, target);
+    return true;
+  } catch { fs.rmSync(partial, { force: true }); return false; }
+}
 export async function ensureSearchTools(sdkRoot, userHome = os.homedir(), timeoutMs = 60_000) {
   let manager;
   try { manager = await import(pathToFileURL(path.join(sdkRoot, 'dist/utils/tools-manager.js')).href); } catch { return; }
@@ -90,7 +99,13 @@ export async function ensureSearchTools(sdkRoot, userHome = os.homedir(), timeou
   // @ file completion shows nothing, even with fd under /opt/homebrew/bin.
   const missing = ['rg', 'fd'].filter(name => !searchToolPath(name, userHome) || !manager.getToolPath?.(name));
   if (!missing.length) return;
+  // Pi 1.12 looks in the bin folder of the current agent home, so a copy this
+  // machine already has goes there: a new home must not wait on GitHub.
+  let bin = null;
+  try { bin = (await import(pathToFileURL(path.join(sdkRoot, 'dist/config.js')).href)).getBinDir(); } catch { /* download below */ }
   await Promise.all(missing.map(async name => {
+    const own = bin && searchToolPath(name, userHome);
+    if (own && copyTool(own, path.join(bin, name)) && manager.getToolPath?.(name)) return;
     try {
       // Pi 1.3 takes a status callback here; the former `silent` flag (true) made it throw before downloading.
       const found = await Promise.race([manager.ensureTool(name), new Promise(resolve => setTimeout(resolve, timeoutMs).unref())]);

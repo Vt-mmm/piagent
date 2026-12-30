@@ -32,6 +32,8 @@ export async function ensureTool(tool, onStatus) {
   return bin + "/" + tool;
 }
 `);
+  // Pi 1.12 looks in the bin folder of the current agent home.
+  fs.writeFileSync(path.join(root, "dist", "config.js"), `export const getBinDir = () => ${JSON.stringify(bin)};\n`);
   return { root, bin };
 }
 
@@ -45,10 +47,30 @@ it("downloads fd with Pi's current tools-manager signature", async () => {
   assert.equal(searchToolPath("fd", home), path.join(bin, "fd"));
 });
 
-it("fetches fd for Pi when only a copy Pi cannot see is installed", async (t) => {
-  if (!fs.existsSync("/opt/homebrew/bin/rg")) return t.skip("needs a Homebrew ripgrep");
-  const { root } = fakeSdk();
-  await ensureSearchTools(root, os.homedir(), 5_000);
+it("copies a tool the machine already has into a new agent home instead of downloading it again", async () => {
+  const { root, bin } = fakeSdk({ visible: ["rg"] });
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "piagent-home-")));
+  cleanup.add(home);
+  const own = path.join(home, ".pi", "agent", "bin");
+  fs.mkdirSync(own, { recursive: true });
+  fs.writeFileSync(path.join(own, "fd"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  await Promise.all([ensureSearchTools(root, home, 5_000), ensureSearchTools(root, home, 5_000)]);
   const manager = await import(path.join(root, "dist", "utils", "tools-manager.js"));
-  assert.ok(manager.calls.includes("rg"), "a Homebrew copy outside Pi's PATH does not count for the terminal");
+  assert.deepEqual(manager.calls, [], "nothing is downloaded");
+  assert.ok(manager.getToolPath("fd"), "Pi finds the copy");
+  assert.ok(fs.statSync(path.join(bin, "fd")).mode & 0o111, "the copy runs");
+  assert.deepEqual(fs.readdirSync(bin), ["fd"], "no partial file stays behind");
+});
+
+it("downloads when the machine's copy cannot be placed in Pi's bin folder", async () => {
+  const { root } = fakeSdk({ visible: ["rg"] });
+  fs.rmSync(path.join(root, "dist", "config.js"));
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "piagent-home-")));
+  cleanup.add(home);
+  const own = path.join(home, ".pi", "agent", "bin");
+  fs.mkdirSync(own, { recursive: true });
+  fs.writeFileSync(path.join(own, "fd"), "#!/bin/sh\n", { mode: 0o755 });
+  await ensureSearchTools(root, home, 5_000);
+  const manager = await import(path.join(root, "dist", "utils", "tools-manager.js"));
+  assert.ok(manager.calls.includes("fd"));
 });

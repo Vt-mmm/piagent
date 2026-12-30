@@ -27,7 +27,7 @@ export async function memberEditorAndTests(page, project) {
   }
   await page.getByRole('button', { name: 'Terminal', exact: true }).click();
   await page.getByRole('button', { name: 'checkpoint.txt', exact: true }).click();
-  await expect(editor).toContainText('before');
+  await expect(editor).toContainText('before', { timeout: 30000 });
   assert.equal(fs.readFileSync(path.join(project, 'member.txt'), 'utf8'), 'member saved\n');
 }
 
