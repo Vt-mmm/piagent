@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SessionRow } from "../../contracts/generated/session-catalog-v1.ts";
 import { attentionEvents, attentionState, sessionNeed, type AttentionEvent, type AttentionState } from "./attention-view-model.ts";
 import type { LiveConversation } from "./live-state-view-model.ts";
+import { showDesktopNotice } from "./desktop-notice.ts";
 import { localize, type UiLocale } from "./ui-preferences.tsx";
 
 // Several conversations at once: what ended and what waits for the member,
@@ -22,7 +23,7 @@ const TONE: Record<AttentionEvent["kind"], string> = { done: "success", failed: 
 
 export function useAttention({ sessions, live, selectedRef, onOpen, locale }: { sessions: readonly SessionRow[]; live: Readonly<Record<string, LiveConversation | undefined>>;
   selectedRef?: string; onOpen(sessionRef: string): void; locale: UiLocale }) {
-  const before = useRef<AttentionState | null>(null);
+  const before = useRef<AttentionState | null>(null), openRef = useRef(onOpen); openRef.current = onOpen;
   const [toasts, setToasts] = useState<AttentionEvent[]>([]);
   // Conversations whose turn ended while the member looked elsewhere: marked
   // in the sidebar until opened.
@@ -33,6 +34,10 @@ export function useAttention({ sessions, live, selectedRef, onOpen, locale }: { 
       const front = document.visibilityState === "visible";
       const events = attentionEvents(before.current, after, sessions, live).filter((event) => !(front && event.sessionRef === selectedRef));
       if (events.length) {
+        for (const event of events) {
+          const [title, titleEn, body, bodyEn] = TEXT[event.kind];
+          showDesktopNotice({ tag: event.sessionRef, title: `${localize(locale, title, titleEn)} · ${event.title}`, body: localize(locale, body, bodyEn) }, () => openRef.current(event.sessionRef));
+        }
         setToasts((current) => [...events, ...current.filter((item) => !events.some((event) => event.sessionRef === item.sessionRef))].slice(0, 12));
         const ended = events.filter((event) => ["done", "failed", "stopped"].includes(event.kind)).map((event) => event.sessionRef);
         if (ended.length) setUnseen((current) => new Set([...current, ...ended]));
@@ -60,7 +65,7 @@ export function useAttention({ sessions, live, selectedRef, onOpen, locale }: { 
   const close = (id: string) => setToasts((current) => current.filter((item) => item.id !== id));
   const view = <AttentionToasts toasts={toasts.slice(0, MAX_SHOWN)} more={Math.max(0, toasts.length - MAX_SHOWN)} locale={locale} onClose={close}
     onOpen={(event) => { close(event.id); onOpen(event.sessionRef); }} />;
-  return { unseen, view };
+  return { unseen, view, waiting };
 }
 
 function AttentionToasts({ toasts, more, locale, onClose, onOpen }: { toasts: AttentionEvent[]; more: number; locale: UiLocale;

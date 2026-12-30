@@ -12,6 +12,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Drawer from "@mui/material/Drawer";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
+import { LoadingBlock } from "./LoadingBlock.tsx";
 import { localize, useUiPreferences } from "./ui-preferences.tsx";
 const QuickOpen = lazy(() => import("./WorkspaceQuickOpen.tsx"));
 const TerminalPanel = lazy(() => import("./TerminalPanel.tsx"));
@@ -66,8 +67,8 @@ export function SessionEditorLayout({ sessionRef, children, navigationHost, side
   }, [sessionRef]);
   useEffect(() => { if (sidebarMode !== "sessions") setOpen(true); }, [sidebarMode]);
   const hideFiles = () => { setOpen(false); onSection("sessions"); };
-  const explorer = <Suspense fallback={<CircularProgress size={24} />}><Explorer sessionRef={sessionRef} target={target} navigationHost={wide ? navigationHost : null} sidebarMode={sidebarMode} onHide={hideFiles} fill={wide} /></Suspense>;
-  const terminal = <Suspense fallback={<CircularProgress size={24} />}><TerminalPanel sessionRef={sessionRef} onHide={() => setTerminalOpen(false)} /></Suspense>;
+  const explorer = <Suspense fallback={<LoadingBlock label={localize(locale, "Đang mở", "Opening")} />}><Explorer sessionRef={sessionRef} target={target} navigationHost={wide ? navigationHost : null} sidebarMode={sidebarMode} onHide={hideFiles} fill={wide} /></Suspense>;
+  const terminal = <Suspense fallback={<LoadingBlock label={localize(locale, "Đang mở", "Opening")} />}><TerminalPanel sessionRef={sessionRef} onHide={() => setTerminalOpen(false)} /></Suspense>;
   return <>
     {quick && <Suspense fallback={<CircularProgress size={20} />}><QuickOpen sessionRef={sessionRef} onClose={() => setQuick(false)}
       onOpen={path => { setQuick(false); setOpen(true); onSection("files"); setTarget({ path }); }} /></Suspense>}

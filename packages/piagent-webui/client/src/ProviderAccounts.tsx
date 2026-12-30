@@ -72,7 +72,7 @@ export function ProviderAccounts({ catalog, refresh }: { catalog?: ProviderAuthC
             <Typography>{localize(locale, "Đã kết nối", "Connected")}</Typography></Stack>}
           {latestEvents.map((event) => <Box key={event.sequence}>
             {event.message && <Typography variant="body2" color="text.secondary">{event.message}</Typography>}
-            {event.userCode && <Typography sx={{ my: 1, fontFamily: "monospace", fontSize: "1.35rem", fontWeight: 650, letterSpacing: ".12em" }}>{event.userCode}</Typography>}
+            {event.userCode && <Typography sx={{ my: 1, fontFamily: "var(--mono)", fontSize: "1.35rem", fontWeight: 650, letterSpacing: ".12em" }}>{event.userCode}</Typography>}
             {event.url && <Button component="a" href={event.url} target="_blank" rel="noopener noreferrer" variant="outlined" size="small" endIcon={<LaunchRounded />}>
               {localize(locale, "Mở trang xác thực", "Open authentication")}</Button>}
             {event.links.map((link) => <Button key={link.url} component="a" href={link.url} target="_blank" rel="noopener noreferrer" size="small">

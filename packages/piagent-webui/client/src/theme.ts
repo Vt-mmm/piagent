@@ -1,14 +1,14 @@
 import { alpha, createTheme } from "@mui/material/styles";
 import { isGonTheme, type ThemePreset } from "./theme-presets.ts";
 
-// One design scale for the whole dashboard: controls 6–8px, cards and menus
-// 10px, dialogs 14px; 14px text; 32–36px rows; motion 120–200ms. Colours come
+// One design scale for the whole dashboard: controls 8px, cards and menus
+// 12px, dialogs 16px; 14px text; 32–36px rows; motion 120–200ms. Colours come
 // from the preset, so every theme reaches every component.
 export function createPiagentTheme(preset: ThemePreset) {
   const dark = preset.mode === "dark", mode = preset.mode;
   const { primary, secondary, background, paper, text, muted, divider } = preset;
   const gon = isGonTheme(preset);
-  const controlRadius = gon ? 6 : 8, surfaceRadius = gon ? 8 : 10;
+  const controlRadius = 8, surfaceRadius = 12;
   const surfaceBorder = gon ? { border: `1px solid ${divider}` } : {};
   const systemFont = 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif';
   const raised = gon ? `0 2px 8px ${alpha("#000", dark ? 0.28 : 0.1)}` : dark ? `0 16px 48px -12px ${alpha("#000", 0.7)}, 0 0 0 1px ${alpha(text, 0.06)}`
@@ -84,9 +84,8 @@ export function createPiagentTheme(preset: ThemePreset) {
     },
     MuiChip: {
       styleOverrides: {
-        root: { height: 24, borderRadius: gon ? 6 : 999, fontWeight: 500, fontSize: "0.75rem" },
+        root: { height: 24, borderRadius: 999, fontWeight: 500, fontSize: "0.75rem" },
         outlined: { borderColor: gon ? divider : alpha(text, 0.14) },
-        ...(gon ? { colorSuccess: { borderRadius: 999 }, colorWarning: { borderRadius: 999 }, colorError: { borderRadius: 999 } } : {}),
         label: { paddingInline: 9 }
       }
     },
@@ -147,7 +146,7 @@ export function createPiagentTheme(preset: ThemePreset) {
       }
     },
     MuiDialog: {
-      styleOverrides: { paper: { ...surfaceBorder, borderRadius: gon ? 12 : 14, boxShadow: raised, backgroundImage: "none" } }
+      styleOverrides: { paper: { ...surfaceBorder, borderRadius: 16, boxShadow: raised, backgroundImage: "none" } }
     },
     MuiBackdrop: {
       styleOverrides: { root: { backgroundColor: alpha("#000", dark ? 0.6 : 0.32), backdropFilter: "blur(2px)" } }

@@ -135,7 +135,7 @@ export function useComposerSuggestions({ projectRef, value, onChange, locale, bu
             bgcolor: index === active ? "action.selected" : "transparent" }}>
           {icon(item.icon)}
           <Typography noWrap sx={{ flexShrink: 0, maxWidth: "55%", fontSize: 12, fontWeight: 600, px: .75, py: .25, borderRadius: 1, bgcolor: "action.hover" }}>{item.label}</Typography>
-          {item.hint && <Typography noWrap variant="caption" sx={{ flexShrink: 0, maxWidth: "25%", fontFamily: "monospace" }}>{item.hint}</Typography>}
+          {item.hint && <Typography noWrap variant="caption" sx={{ flexShrink: 0, maxWidth: "25%", fontFamily: "var(--mono)" }}>{item.hint}</Typography>}
           <Typography noWrap variant="caption" color="text.secondary" sx={{ minWidth: 0 }}>{item.detail}</Typography>
         </Box>)}
       </Box> : <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, pb: 1.25 }}>

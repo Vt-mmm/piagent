@@ -8,7 +8,6 @@ import TerminalRounded from "@mui/icons-material/TerminalRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
@@ -21,6 +20,7 @@ import { useTheme } from "@mui/material/styles";
 
 import type { PiagentWebUICanonicalSnapshotV1 } from "../../contracts/generated/snapshot-v1.ts";
 import type { SessionWorkspaceId } from "./SessionAgentWorkspace.tsx";
+import { LoadingBlock } from "./LoadingBlock.tsx";
 import { AsyncSurface } from "./AsyncSurface.tsx";
 import type { ReviewFinding } from "./line-review.ts";
 import { localize, useUiPreferences } from "./ui-preferences.tsx";
@@ -59,8 +59,7 @@ export function SessionInspectorDrawer({ open, active, snapshot, state, sessionR
         <Tab value="activity" icon={<TerminalRounded />} iconPosition="start" label={`${localize(locale, "Activity", "Activity")}${activityRunningCount ? ` · ${activityRunningCount}` : ""}`} />
       </Tabs>
     </Box>
-    <AsyncSurface key={sessionRef} locale={locale}>{state === "loading" ? <Stack sx={{ alignItems: "center", py: 12 }} spacing={1.5}><CircularProgress size={25} /><Typography color="text.secondary">
-      {localize(locale, "Đang dựng Inspector từ session và Git…", "Building the Inspector from the session and Git…")}</Typography></Stack>
+    <AsyncSurface key={sessionRef} locale={locale}>{state === "loading" ? <LoadingBlock label={localize(locale, "Đang dựng Inspector từ session và Git", "Building the Inspector from the session and Git")} rows={6} />
       : (state === "error" || !snapshot) && sessionRef && active === "activity" && terminalActivities?.length
         ? <Box sx={{ p: { xs: 1.5, sm: 2.5, xl: 3 }, maxWidth: 1500, mx: "auto", width: "100%" }}>
           <ActivityPanel sessionRef={sessionRef} terminalActivities={terminalActivities} liveActivities={liveActivities} /></Box>

@@ -13,6 +13,7 @@ import Typography from "@mui/material/Typography";
 
 import type { ApprovalSummary } from "../../contracts/generated/snapshot-v1.ts";
 import type { PiagentWebUIBoundedTranscriptProjectionV1 } from "../../contracts/generated/transcript-v1.ts";
+import { RunClock } from "./RunClock.tsx";
 import { DecisionQueue } from "./DecisionQueue.tsx";
 import { waitingQuestion } from "./attention-view-model.ts";
 import { readSessionTranscript } from "./api.ts";
@@ -46,7 +47,7 @@ function RunningStatus({ live, locale, helpers, onOpenActivity }: { live: LiveCo
     <Box sx={{ width: 18, display: "grid", placeItems: "center", flexShrink: 0 }}>{busyElsewhere
       ? <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main", opacity: .7 }} />
       : <MoreHorizRounded sx={{ fontSize: 16 }} />}</Box>
-    <Box sx={{ minWidth: 0 }}><Typography variant="body2" className={busyElsewhere ? undefined : "chat-shimmer"} sx={{ fontWeight: 600 }}>{status.label}</Typography>
+    <Box sx={{ minWidth: 0 }}><Typography variant="body2" className={busyElsewhere ? undefined : "chat-shimmer"} sx={{ fontWeight: 600 }}><span>{status.label}</span><RunClock startedAt={live.startedAt} before=" · " /></Typography>
       <Typography variant="caption" color="text.disabled">{status.detail}{rate !== null && ` · ≈ ${rate} tok/s`}</Typography></Box>
     {onOpenActivity && <Button size="small" variant="text" onClick={onOpenActivity} sx={{ ml: "auto !important" }}>
       {localize(locale, "Xem Activity", "View Activity")}</Button>}

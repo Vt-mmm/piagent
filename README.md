@@ -108,7 +108,7 @@ Credentials, trust decisions, sessions, todos and project memory are never remov
 | Area | What you get |
 |---|---|
 | Guard | Protected and read-only paths, permission profiles, stale-read and large-file checks, secret redaction on tool output, confirmation for external and destructive actions |
-| Dashboard | Conversations, folder tree, editor, terminals, hunk-by-hunk review, Timeline restore and `/undo`, Documents, 13 colour themes, ⌘K command palette |
+| Dashboard | Conversations, folder tree, editor, terminals, hunk-by-hunk review, Timeline restore and `/undo`, Documents, 15 colour themes, ⌘K command palette |
 | Company harness | Plan · check · review per turn, decision queue one card at a time, team memory with `memory_ask`, wrong-project warnings, long-task resilience |
 | Context Engine | Local incremental index, hybrid search, token-budgeted packs, semantic compaction — `/context` |
 | MCP | `pi-mcp-adapter` with pinned presets, four config scopes, approval gate for repository servers — `piagent-mcp` |

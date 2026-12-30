@@ -24,7 +24,8 @@ export type ConversationCommand = { name: string; argumentHint: string | null; d
 
 // The keyboard shortcuts /help lists; the palette shows them too.
 export const SHORTCUTS = [["⌘K", "Mở bảng lệnh", "Open the command palette"], ["⌘⇧O", "Cuộc trò chuyện mới", "New chat"],
-  ["⌘,", "Cài đặt", "Settings"], ["⌘/", "Phím tắt và lệnh /", "Shortcuts and / commands"], ["Esc", "Dừng lượt đang chạy (trong ô nhập)", "Stop the running turn (in the composer)"]] as const;
+  ["⌘,", "Cài đặt", "Settings"], ["⌘/", "Phím tắt và lệnh /", "Shortcuts and / commands"], ["⌥J / ⌥K", "Cuộc trò chuyện kế tiếp / trước đó", "Next / previous conversation"], ["⌥A", "Cuộc trò chuyện đang chờ bạn", "The conversation waiting for you"],
+  ["⌘↵ / ⌘⌫", "Cho phép 1 lần / từ chối yêu cầu duyệt", "Allow once / deny the approval"], ["Esc", "Dừng lượt đang chạy (trong ô nhập)", "Stop the running turn (in the composer)"]] as const;
 
 // `/name` or `/name argument` exactly; anything else is a message.
 export function matchConversationCommand(text: string, commands: readonly ConversationCommand[]): { command: ConversationCommand; argument: string } | null {

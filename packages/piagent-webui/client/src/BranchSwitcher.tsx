@@ -140,7 +140,7 @@ export function BranchSwitcher({ projectRef, projectLabel, branch, repositories,
         `${repository.changedFiles} file đang sửa dở sẽ đi theo sang nhánh mới; Git từ chối nếu chúng bị ghi đè.`,
         `${repository.changedFiles} changed file(s) come along to the new branch; Git refuses if they would be overwritten.`)}</Typography>}
       {error && <Alert severity="error" sx={{ py: 0, fontSize: 12.5 }}>{localize(locale, ...(ERRORS[error.code] ?? ["Không chuyển được nhánh.", "The branch could not be switched."]))}
-        {error.detail && <Box component="pre" sx={{ m: 0, mt: .5, whiteSpace: "pre-wrap", font: "11px ui-monospace, monospace", opacity: .85 }}>{error.detail}</Box>}</Alert>}
+        {error.detail && <Box component="pre" sx={{ m: 0, mt: .5, whiteSpace: "pre-wrap", font: "11px var(--mono)", opacity: .85 }}>{error.detail}</Box>}</Alert>}
       {!(list && !list.repository) && <TextField inputRef={input} size="small" value={query} onChange={(event) => setQuery(event.target.value)} disabled={!repository || Boolean(busy)}
         placeholder={localize(locale, "Tìm hoặc đặt tên nhánh mới", "Find a branch or name a new one")}
         slotProps={{ htmlInput: { maxLength: 200, "aria-label": localize(locale, "Tìm nhánh", "Find a branch") } }}

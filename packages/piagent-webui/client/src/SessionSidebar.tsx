@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useMemo, useRef, useState } from "react";
 import { BrandMark } from "./BrandMark.tsx";
 import AddRounded from "@mui/icons-material/AddRounded";
 import ArchiveRounded from "@mui/icons-material/ArchiveRounded";
@@ -37,6 +37,8 @@ import { toneText } from "./tone.ts";
 import { outcomeTone } from "./ProcessNote.tsx";
 import { turnEndLabel, turnEndTone } from "./TurnEndNote.tsx";
 import { sessionNeed } from "./attention-view-model.ts";
+import { RunClock } from "./RunClock.tsx";
+import { sessionActivity, sessionSections } from "./session-order.ts";
 import { modifierKey } from "./StatusBar.tsx";
 
 export type SessionMenuAction = "rename" | "pin" | "archive" | "unarchive" | "fork";
@@ -49,24 +51,14 @@ export function relativeTime(value: string, locale: UiLocale): string {
   const days = Math.floor(hours / 24); return localize(locale, `${days} ngày`, `${days}d`);
 }
 
-// running · needs a decision · needs recovery · failed last turn · idle
-export function sessionActivity(session: SessionRow, live?: LiveConversation): "running" | "elsewhere" | "attention" | "recovery" | "failed" | "idle" {
-  if (sessionNeed(session, live)) return "attention";
-  if (live && !live.complete) return "running";
-  if (session.state === "terminal-owned") return "elsewhere";
-  if (session.state === "recovery-required") return "recovery";
-  if (session.needsAttention) return "attention";
-  if (live?.complete && live.error) return "failed";
-  return session.liveState === "running" ? "running" : "idle";
-}
-
-// The open conversation shows its own progress, so its dot stays still.
+// Drawn before the title, read after it. The open conversation shows its own
+// progress, so its dot stays still.
 function StateDot({ activity, locale, fresh = false, question = false, calm = false }: { activity: ReturnType<typeof sessionActivity>; locale: UiLocale; fresh?: boolean; question?: boolean; calm?: boolean }) {
   const color = { running: "primary.main", elsewhere: "info.main", attention: "warning.main", recovery: "error.main", failed: "error.main", idle: fresh ? "success.main" : "transparent" }[activity];
   const title = { running: localize(locale, "Đang chạy", "Running"), elsewhere: localize(locale, "Đang chạy ở Terminal hoặc tiến trình khác", "Running in Terminal or another process"), attention: question ? localize(locale, "Cần bạn trả lời", "Needs your answer") : localize(locale, "Cần duyệt", "Needs approval"),
     recovery: localize(locale, "Cần khôi phục", "Needs recovery"), failed: localize(locale, "Lượt cuối lỗi", "Last turn failed"), idle: fresh ? localize(locale, "Xong, chưa xem", "Done, not seen") : "" }[activity];
   return <Box role={activity === "idle" && !fresh ? undefined : "img"} aria-label={title || undefined} title={title}
-    sx={{ width: 8, height: 8, mt: .9, ml: .75, flexShrink: 0, borderRadius: "50%", bgcolor: color,
+    sx={{ order: -1, width: 7, height: 7, flexShrink: 0, borderRadius: "50%", bgcolor: color,
       animation: !calm && (activity === "running" || activity === "elsewhere" || activity === "attention") ? "piagent-pulse 1.4s ease-in-out infinite" : "none" }} />;
 }
 
@@ -82,7 +74,7 @@ type SessionItemProps = { session: SessionRow; live?: LiveConversation; selected
 // Its handlers reach the sidebar's current ones (SessionSidebar keeps them).
 const rowUnchanged = (a: SessionItemProps, b: SessionItemProps) => a.session === b.session && a.selected === b.selected && a.locale === b.locale
   && a.showProject === b.showProject && a.fresh === b.fresh && sessionActivity(a.session, a.live) === sessionActivity(b.session, b.live)
-  && sessionNeed(a.session, a.live) === sessionNeed(b.session, b.live);
+  && sessionNeed(a.session, a.live) === sessionNeed(b.session, b.live) && a.live?.startedAt === b.live?.startedAt;
 const SessionItem = memo(SessionItemView, rowUnchanged);
 function SessionItemView({ session, live, selected, locale, onSelect, onAction, showProject = false, fresh = false }: SessionItemProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -96,18 +88,18 @@ function SessionItemView({ session, live, selected, locale, onSelect, onAction, 
   // than the code process of its last round; neither while it runs.
   const end = company && !fresh && activity !== "running" && activity !== "elsewhere" ? session.managedTurnEnd ?? null : null;
   const outcome = !end && company && session.managedProcess && session.managedProcess.outcome !== "no_change" ? session.managedProcess.outcome : null;
-  return <Box sx={{ display: "flex", alignItems: "center", pr: .5, "@media (hover: hover)": { "& .session-item-menu": { opacity: anchor || selected ? 1 : 0, transition: "opacity .12s" },
+  return <Box sx={{ display: "flex", alignItems: "center", position: "relative", "@media (hover: hover)": { "& .session-item-menu": { opacity: anchor || selected ? 1 : 0, transition: "opacity .12s" },
     "&:hover .session-item-menu, & .session-item-menu:focus-visible": { opacity: 1 } } }} className={activity === "attention" ? "session-item attention" : fresh ? "session-item fresh" : "session-item"}><ListItemButton selected={selected} onClick={onSelect}
-    sx={{ minWidth: 0, alignItems: "flex-start", py: .7, px: 1.25 }}>
-    <ListItemText primary={<>{session.pinned && <PushPinOutlined sx={{ fontSize: 13, mr: .5, verticalAlign: "-2px", color: "text.disabled" }} />}{session.title}</>}
+    sx={{ minWidth: 0, m: 0, py: .7, pl: 1, pr: 4.5, gap: 1 }}>
+    <ListItemText sx={{ my: .25 }} primary={<>{session.pinned && <PushPinOutlined sx={{ fontSize: 13, mr: .5, verticalAlign: "-2px", color: "text.disabled" }} />}{session.title}</>}
       secondary={<>{company && <Box component="span" sx={{ fontWeight: 650, color: "primary.main" }}>{localize(locale, "Công ty", "Company")}<span> · </span></Box>}
-        {status ?? relativeTime(session.updatedAt, locale)}
+        {status ?? relativeTime(session.updatedAt, locale)}{activity === "running" && <RunClock startedAt={live?.startedAt} before=" " />}
         {showProject && <span> · {session.projectLabel}</span>}
         {end && <Box component="span" sx={toneText(turnEndTone(end))}> · {turnEndLabel(end, locale)}</Box>}
         {outcome && <Box component="span" sx={toneText(outcomeTone(outcome))}> · {localize(locale, ...OUTCOME_SHORT[outcome])}</Box>}</>}
       slotProps={{ primary: { noWrap: true, sx: { fontSize: 13.25, fontWeight: selected ? 600 : 500 } },
         secondary: { noWrap: true, sx: { mt: .25, fontSize: 11.25, ...(activity === "attention" ? { color: "warning.main", fontWeight: 650 } : fresh ? { color: activity === "failed" ? "error.main" : "success.main", fontWeight: 650 } : {}) } } }} /><StateDot activity={activity} locale={locale} fresh={fresh} calm={selected} question={sessionNeed(session, live) === "question"} /></ListItemButton>
-    <IconButton size="small" className="session-item-menu" aria-label={localize(locale, "Tùy chọn cuộc trò chuyện", "Chat options")}
+    <IconButton size="small" className="session-item-menu" sx={{ position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)" }} aria-label={localize(locale, "Tùy chọn cuộc trò chuyện", "Chat options")}
       onClick={(event) => setAnchor(event.currentTarget)}><MoreHorizRounded fontSize="small" /></IconButton>
     <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} onClick={(event) => event.stopPropagation()}>
       {!session.archived && <MenuItem onClick={() => choose("rename")}>{localize(locale, "Đổi tên", "Rename")}</MenuItem>}
@@ -127,9 +119,6 @@ function readSet(key: string): Set<string> {
 function writeSet(key: string, value: Set<string>) { try { window.localStorage.setItem(key, JSON.stringify([...value].slice(0, 500))); } catch { /* storage may be blocked */ } }
 
 const EMPTY: ReadonlySet<string> = new Set();
-// What needs the member first in the "running · needs attention" list: a
-// decision, then a turn that ended unseen, then work still running.
-const ACTIVE_ORDER: Record<string, number> = { attention: 0, recovery: 1, failed: 2, idle: 3, running: 4, elsewhere: 5 };
 export function SessionSidebar({ locale, canCreate, query, onQuery, groups, count, selectedRef, showArchived, archivedCount, settingsOpen, connection,
   live, unseen = EMPTY, onNew, onSelect, onAction, onToggleArchived, onSettings, updateDot = false }: { locale: UiLocale; updateDot?: boolean; canCreate: boolean; query: string; onQuery(value: string): void;
   unseen?: ReadonlySet<string>;
@@ -151,18 +140,18 @@ export function SessionSidebar({ locale, canCreate, query, onQuery, groups, coun
   const visible = useMemo(() => groups.map((group) => ({ ...group, sessions: group.sessions.filter((session) => kind === "all" || (kind === "company") === isCompany(session)) }))
     .filter((group) => group.sessions.length > 0), [groups, kind]);
   const shown = visible.reduce((sum, group) => sum + group.sessions.length, 0);
-  const active = showArchived ? [] : visible.flatMap((group) => group.sessions)
-    .filter((session) => sessionActivity(session, live[session.sessionRef]) !== "idle" || unseen.has(session.sessionRef))
-    .sort((left, right) => ACTIVE_ORDER[sessionActivity(left, live[left.sessionRef])] - ACTIVE_ORDER[sessionActivity(right, live[right.sessionRef])]);
+  const sections = useMemo(() => showArchived ? { waiting: [], running: [], groups: visible } : sessionSections(visible, live, unseen), [visible, live, unseen, showArchived]);
   const toggle = (set: (update: (value: Set<string>) => Set<string>) => void, ref: string, persist: boolean) => set((value) => {
     const next = new Set(value); if (next.has(ref)) next.delete(ref); else next.add(ref);
     if (persist) writeSet(COLLAPSED_KEY, next);
     return next;
   });
   void count;
-  return <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "background.paper" }}>
-    <Toolbar sx={{ minHeight: "52px !important", px: "16px !important", gap: 1.1 }}><BrandMark size={28} /><Box sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 650, fontSize: 14.5, letterSpacing: "-0.01em", lineHeight: 1.2 }}>Piagent</Typography><Typography variant="caption" color="text.disabled" sx={{ lineHeight: 1.2 }}>{localize(locale, "Coding agent", "Coding agent")}</Typography></Box></Toolbar>
+  const row = (session: SessionRow, showProject = false) => <SessionItem key={session.sessionRef} session={session} live={live[session.sessionRef]} showProject={showProject} fresh={unseen.has(session.sessionRef)}
+    selected={selectedRef === session.sessionRef} locale={locale} onSelect={() => handlers.current.onSelect(session.sessionRef)} onAction={(action) => handlers.current.onAction(session, action)} />;
+  return <Box sx={{ flex: "1 1 auto", minHeight: 0, height: "100%", display: "flex", flexDirection: "column", bgcolor: "background.paper" }}>
+    <Toolbar sx={{ flexShrink: 0, minHeight: "52px !important", px: "16px !important", gap: 1.1 }}><BrandMark size={28} /><Box sx={{ minWidth: 0 }}>
+      <Typography sx={{ fontWeight: 650, fontSize: 14.5, letterSpacing: "-0.01em", lineHeight: 1.2 }}>Piagent</Typography><Typography variant="caption" color="text.disabled" sx={{ display: "block", lineHeight: 1.3 }}>{localize(locale, "Coding agent", "Coding agent")}</Typography></Box></Toolbar>
     <Box sx={{ px: 1.25 }}><Tooltip title={canCreate ? localize(locale, "Tạo cuộc trò chuyện mới", "Create a new chat")
       : localize(locale, "Gateway hiện chưa cho phép tạo cuộc trò chuyện", "The Gateway cannot create chats right now")}><span><Button fullWidth disabled={!canCreate}
       variant="outlined" onClick={onNew} startIcon={<AddRounded />} sx={{ justifyContent: "flex-start", minHeight: 36, color: "text.primary" }}>
@@ -179,17 +168,18 @@ export function SessionSidebar({ locale, canCreate, query, onQuery, groups, coun
         label={value === "all" ? localize(locale, "Tất cả", "All") : value === "company" ? localize(locale, `Công ty · ${kinds.company}`, `Company · ${kinds.company}`)
           : localize(locale, `Cá nhân · ${kinds.personal}`, `Personal · ${kinds.personal}`)} />)}</Stack>}
     <List component="div" sx={{ flex: 1, minHeight: 0, overflowY: "auto", py: .25 }}>
-      {active.length > 0 && <Box component="section" aria-label={localize(locale, "Đang chạy hoặc cần chú ý", "Running or needing attention")} sx={{ mt: .5 }}>
-        <Typography component="div" variant="caption" color="text.secondary" sx={{ px: 2, py: .55, fontWeight: 600 }}>{localize(locale, "Đang chạy · cần chú ý", "Running · needs attention")}</Typography>
-        {active.map((session) => <SessionItem key={session.sessionRef} session={session} live={live[session.sessionRef]} showProject fresh={unseen.has(session.sessionRef)}
-          selected={selectedRef === session.sessionRef} locale={locale} onSelect={() => handlers.current.onSelect(session.sessionRef)} onAction={(action) => handlers.current.onAction(session, action)} />)}
+      {sections.waiting.length + sections.running.length > 0 && <Box component="section" aria-label={localize(locale, "Đang chạy hoặc cần chú ý", "Running or needing attention")} sx={{ mt: .5 }}>
+        {([["waiting", localize(locale, "Cần bạn xem", "Waiting for you")], ["running", localize(locale, "Đang chạy", "Running")]] as const).map(([key, title]) => sections[key].length > 0 && <Fragment key={key}>
+          <Typography component="div" variant="caption" color={key === "waiting" ? "warning.main" : "text.secondary"} sx={{ display: "flex", justifyContent: "space-between", px: 2, py: .55, fontWeight: 600 }}>
+            <span>{title}</span><span>{sections[key].length}</span></Typography>
+          {sections[key].map((session) => row(session, true))}</Fragment>)}
         <Divider sx={{ mx: 2, mt: .75 }} /></Box>}
-      {visible.map((group) => { const holdsSelected = group.sessions.some((session) => session.sessionRef === selectedRef);
+      {sections.groups.map((group) => { const holdsSelected = group.sessions.some((session) => session.sessionRef === selectedRef);
         const open = searching || holdsSelected || !collapsed.has(group.projectRef), all = searching || expanded.has(group.projectRef);
         // The open conversation always stays in view.
         const items = all ? group.sessions : group.sessions.filter((session, index) => index < PER_GROUP || session.sessionRef === selectedRef);
         return <Box key={group.projectRef} component="section" aria-label={group.label} sx={{ mt: .5 }}>
-          <ButtonBase onClick={() => toggle(setCollapsed, group.projectRef, true)} aria-expanded={open} sx={{ width: "100%", justifyContent: "flex-start", gap: .7, px: 2, py: .55, borderRadius: 1 }}>
+          <ButtonBase onClick={() => toggle(setCollapsed, group.projectRef, true)} aria-expanded={open} sx={{ width: "calc(100% - 16px)", justifyContent: "flex-start", gap: .7, mx: 1, px: 1, py: .55, borderRadius: 1 }}>
             <ExpandMoreRounded sx={{ fontSize: 16, color: "text.disabled", transform: open ? "none" : "rotate(-90deg)", transition: "transform .15s" }} />
             <FolderOpenOutlined sx={{ fontSize: 15, color: "text.disabled" }} /><Typography component="div" variant="caption" color="text.secondary"
               noWrap sx={{ flexShrink: 1, minWidth: 0, fontWeight: 600, textAlign: "left" }}>{group.label}</Typography>
@@ -199,8 +189,7 @@ export function SessionSidebar({ locale, canCreate, query, onQuery, groups, coun
                   sx={{ display: "inline-flex", alignItems: "center", gap: .4, whiteSpace: "nowrap" }}>
                   <GitBranchIcon sx={{ fontSize: "1.1em" }} />{localize(locale, `${group.gitRepositories.length} repo`, `${group.gitRepositories.length} repos`)}</Box> : null}</Typography>
             <Typography variant="caption" color="text.disabled">{group.sessions.length}</Typography></ButtonBase>
-          {open && items.map((session) => <SessionItem key={session.sessionRef} session={session} live={live[session.sessionRef]} fresh={unseen.has(session.sessionRef)}
-            selected={selectedRef === session.sessionRef} locale={locale} onSelect={() => handlers.current.onSelect(session.sessionRef)} onAction={(action) => handlers.current.onAction(session, action)} />)}
+          {open && items.map((session) => row(session))}
           {open && !searching && group.sessions.length > PER_GROUP && <Button size="small" onClick={() => toggle(setExpanded, group.projectRef, false)}
             sx={{ ml: 1.5, mb: .25, fontSize: 12 }}>{all ? localize(locale, "Thu gọn", "Show less") : localize(locale, `Xem thêm ${group.sessions.length - PER_GROUP}`, `Show ${group.sessions.length - PER_GROUP} more`)}</Button>}
         </Box>; })}

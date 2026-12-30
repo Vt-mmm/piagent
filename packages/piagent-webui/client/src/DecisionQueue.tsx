@@ -30,11 +30,13 @@ export function DecisionQueue({ sessionRef, waiting, running, approvalRefs }: { 
   // opens) is brought into view: the queue is the end of the page, so the
   // page goes to its end, where the composer does not cover it.
   const shown = current?.key ?? null;
+  // An approval grows when its request arrives; the page follows it then too.
+  const ready = Boolean(current && (current.kind === "question" || approvals.states[current.key]?.request));
   useLayoutEffect(() => {
     if (!shown) return;
     const frame = requestAnimationFrame(() => window.scrollTo({ top: document.documentElement.scrollHeight - window.innerHeight, behavior: "smooth" }));
     return () => cancelAnimationFrame(frame);
-  }, [shown]);
+  }, [shown, ready]);
   if (!current) return null;
   const index = items.indexOf(current);
   return <section className="decision-queue" aria-label={localize(locale, "Việc đang chờ bạn quyết định", "Decisions waiting for you")} aria-live="polite">
@@ -51,7 +53,7 @@ export function DecisionQueue({ sessionRef, waiting, running, approvalRefs }: { 
     {current.kind === "question"
       ? <QuestionCard key={current.key} sessionRef={sessionRef} locale={locale} onDone={() => questions.done(current.key)}
           pending={questions.pending.find((item) => item.questionRef === current.key)!} />
-      : <ApprovalCard key={current.key} state={approvals.states[current.key] ?? {}} locale={locale} asker={askerLabel(current.role, locale)}
+      : <ApprovalCard key={current.key} state={approvals.states[current.key] ?? {}} locale={locale} asker={askerLabel(current.role, locale)} shortcuts
           setState={(value) => approvals.set(current.key, value)} />}
   </section>;
 }

@@ -1116,10 +1116,14 @@ test("keeps many conversations readable: running first, filter by kind, folding 
     await expect(page.getByRole("button", { name: "Công ty · 8", exact: true })).toBeVisible();
     const running = page.getByRole("region", { name: "Đang chạy hoặc cần chú ý" });
     await expect(running.getByText("Kịch bản 1")).toBeVisible(); await expect(running.getByText("harness-edge-cases", { exact: false })).toBeVisible();
+    // The running conversation is listed once, above its project.
     const group = page.getByRole("region", { name: "harness-edge-cases" });
+    await expect(group.getByText("Kịch bản 1", { exact: true })).toHaveCount(0);
     await expect(group.getByText(/^Kịch bản \d$/)).toHaveCount(5);
+    // Settings stays in view under a long list.
+    await expect(page.getByRole("button", { name: "Cài đặt", exact: true })).toBeInViewport({ ratio: 1 });
     await expect(group.getByText("Còn lỗi blocking", { exact: false })).toBeVisible(); await expect(group.getByText("Đủ bước", { exact: false })).toBeVisible();
-    await group.getByRole("button", { name: "Xem thêm 3" }).click(); await expect(group.getByText(/^Kịch bản \d$/)).toHaveCount(8);
+    await group.getByRole("button", { name: "Xem thêm 2" }).click(); await expect(group.getByText(/^Kịch bản \d$/)).toHaveCount(7);
     await group.getByRole("button", { name: "Thu gọn" }).click(); await expect(group.getByText(/^Kịch bản \d$/)).toHaveCount(5);
     // A folded group stays folded after a reload.
     await group.getByRole("button", { name: /harness-edge-cases/ }).click(); await expect(group.getByText(/^Kịch bản \d$/)).toHaveCount(0);
@@ -2939,5 +2943,111 @@ test("shows the agent's edits while it runs, so a run going wrong can be reviewe
   } finally {
     protocol.events.publish("operation.settled", { sessionRef: "session_release_prep", operationRef,
       messageRef: "message_live_changes", sessionRevision: "revision_session_release_prep", settlement: "completed", reasonCode: null });
+  }
+});
+
+// One approval waiting in the open conversation, served by the page's routes.
+async function withApproval(page, riskClass, run) {
+  const target = catalog.sessions.find((item) => item.sessionRef === "session_release_prep"), saved = { ...target }, approvals = inspectionSnapshot.approvals;
+  const approval = JSON.parse(fs.readFileSync(path.join(root, "evals/fixtures/piagent-webui/approval-v1.valid.json"), "utf8"));
+  Object.assign(approval, { requestedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 290_000).toISOString() });
+  approval.action.riskClass = riskClass;
+  const decisions = [];
+  await page.route(/\/approvals\/[^/]+$/, (route) => route.fulfill({ json: approval }));
+  await page.route(/\/approvals\/[^/]+\/decision$/, (route) => { decisions.push(route.request().postDataJSON().decision); return route.fulfill({ status: 409, json: {} }); });
+  inspectionSnapshot.approvals = { ...approvals, state: "ready", pending: [{ approvalRef: approval.approvalRef, toolCallId: approval.toolCallId, riskClass, expiresAt: approval.expiresAt }] };
+  Object.assign(target, { liveState: "waiting-approval", sessionRevision: "revision_session_release_prep_approval" });
+  try {
+    await page.goto(server.issueLaunchUrl());
+    await expect(page.getByRole("button", { name: "Cho phép đúng 1 lần" })).toBeVisible();
+    await run(decisions);
+  } finally {
+    inspectionSnapshot.approvals = approvals;
+    for (const key of Object.keys(target)) if (!(key in saved)) delete target[key];
+    Object.assign(target, saved);
+  }
+}
+
+test("an approval is answered from the keyboard, except where the risk is high or a message is being written", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "vi-VN", colorScheme: "dark", reducedMotion: "reduce" });
+  try {
+    const low = await context.newPage();
+    await withApproval(low, "medium", async (decisions) => {
+      await low.keyboard.press("Control+Enter"); assert.deepEqual(decisions, [], "a card that just came up is not answered by a key already on its way");
+      await low.waitForTimeout(1_000);
+      const composer = low.getByPlaceholder("Nhắn cho Piagent…");
+      if (await composer.isEnabled()) { await composer.fill("ghi chú"); await low.keyboard.press("Control+Backspace"); assert.deepEqual(decisions, []); await composer.fill(""); }
+      await low.keyboard.press("Control+Enter");
+      await expect.poll(() => decisions.length).toBe(1);
+    });
+    const high = await context.newPage();
+    await withApproval(high, "high", async (decisions) => {
+      await high.waitForTimeout(1_000);
+      await high.keyboard.press("Control+Enter"); await high.waitForTimeout(300); assert.deepEqual(decisions, []);
+      await high.keyboard.press("Control+Backspace"); await expect.poll(() => decisions.length).toBe(1);
+    });
+  } finally { await context.close(); }
+});
+
+test("on a phone the approval is whole above the composer, and the header counts what waits", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "vi-VN", colorScheme: "light", reducedMotion: "reduce" });
+  try {
+    await withApproval(page, "high", async () => {
+      const card = page.locator(".approval-card"), prompt = page.locator(".prompt-input");
+      await expect.poll(async () => { const [a, b] = [await card.boundingBox(), await prompt.boundingBox()]; return a && b ? a.y + a.height <= b.y : false; }).toBe(true);
+      await expect(page.getByRole("button", { name: /^Mở điều hướng, \d+ cuộc trò chuyện chờ bạn$/ })).toBeVisible();
+      assert.ok(await page.locator("body").evaluate((body) => body.scrollWidth <= window.innerWidth));
+    });
+  } finally { await page.close(); }
+});
+
+test("Alt+J and Alt+K walk the conversations, Alt+A goes to the one that waits", async ({ browser }) => {
+  const target = catalog.sessions.find((item) => item.sessionRef === "session_source_review"), saved = { ...target };
+  Object.assign(target, { liveState: "waiting-approval", sessionRevision: "revision_session_source_review_waiting" });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "vi-VN", colorScheme: "dark", reducedMotion: "reduce" });
+  try {
+    await page.goto(server.issueLaunchUrl());
+    const title = page.getByRole("heading", { level: 1 }).first();
+    await expect(title).toHaveText("Release preparation");
+    await page.keyboard.press("Alt+a"); await expect(title).toHaveText("Review source changes");
+    await page.keyboard.press("Alt+j"); await expect(title).not.toHaveText("Review source changes");
+    await page.keyboard.press("Alt+k"); await expect(title).toHaveText("Review source changes");
+  } finally {
+    await page.close();
+    for (const key of Object.keys(target)) if (!(key in saved)) delete target[key];
+    Object.assign(target, saved);
+  }
+});
+
+test("a desktop notification is opt-in, only while the page is out of sight, and opens its conversation", async ({ browser }) => {
+  const target = catalog.sessions.find((item) => item.sessionRef === "session_source_review"), saved = { ...target };
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "vi-VN", colorScheme: "dark", reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    window.notices = [];
+    window.Notification = class { static permission = "default"; static async requestPermission() { return (this.permission = "granted"); }
+      constructor(title, options) { window.notices.push({ title, tag: options.tag, open: () => this.onclick() }); } close() {} };
+    Object.defineProperty(document, "visibilityState", { get: () => window.pageHidden ? "hidden" : "visible" });
+  });
+  const ask = async (step) => {
+    Object.assign(target, saved, { sessionRevision: `revision_notice_idle_${step}` }); await page.getByRole("button", { name: "Làm mới" }).click(); await page.waitForTimeout(300);
+    Object.assign(target, { liveState: "waiting-approval", sessionRevision: `revision_notice_asks_${step}` }); await page.getByRole("button", { name: "Làm mới" }).click(); await page.waitForTimeout(300);
+    return page.evaluate(() => window.notices.map((notice) => notice.tag));
+  };
+  try {
+    await page.goto(server.issueLaunchUrl());
+    await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText("Release preparation");
+    await page.evaluate(() => { window.pageHidden = true; });
+    assert.deepEqual(await ask(1), [], "off until the member turns it on");
+    await page.keyboard.press("Control+,"); await page.getByRole("switch", { name: "Thông báo trên máy" }).click();
+    await expect(page.getByRole("switch", { name: "Thông báo trên máy" })).toBeChecked(); await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.evaluate(() => { window.pageHidden = false; }); assert.deepEqual(await ask(2), [], "in front, the toast says it");
+    await page.evaluate(() => { window.pageHidden = true; }); assert.deepEqual(await ask(3), ["session_source_review"]);
+    await page.evaluate(() => window.notices[0].open());
+    await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText("Review source changes");
+  } finally {
+    await page.close();
+    for (const key of Object.keys(target)) if (!(key in saved)) delete target[key];
+    Object.assign(target, saved);
   }
 });

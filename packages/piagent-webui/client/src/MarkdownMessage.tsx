@@ -1,4 +1,5 @@
 import { fileLink, WorkspaceFileLink, WorkspaceMentions } from "./workspace-navigation.tsx";
+import { CodeBlock } from "./CodeBlock.tsx";
 import { SentFile } from "./SentFile.tsx";
 import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
@@ -41,8 +42,7 @@ export function MarkdownMessage({ children }: { children: string }) {
           fontSize: ".88em", bgcolor: "action.hover", borderRadius: .8, px: .55, py: .15 }}>{value}</Box></WorkspaceFileLink>
         : <Box component="code" sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
         fontSize: ".88em", bgcolor: "action.hover", borderRadius: .8, px: .55, py: .15 }}>{value}</Box>,
-      pre: ({ children: value }) => <Box component="pre" sx={{ my: 1.4, p: 1.5, overflowX: "auto", borderRadius: 1,
-        bgcolor: "action.hover", border: 1, borderColor: "divider", whiteSpace: "pre", "& code": { bgcolor: "transparent", p: 0 } }}>{value}</Box>,
+      pre: ({ children: value }) => <CodeBlock>{value}</CodeBlock>,
       a: ({ href, children: value }) => href && fileLink(href) ? <WorkspaceFileLink link={fileLink(href)!}>{value}</WorkspaceFileLink> : href ? <Link href={href} target={href.startsWith("#") ? undefined : "_blank"}
         rel={href.startsWith("#") ? undefined : "noopener noreferrer"} underline="hover">{value}</Link> : <>{value}</>,
       img: ({ src, alt }) => typeof src === "string" && fileLink(src) ? <SentFile link={fileLink(src)!} alt={alt} />

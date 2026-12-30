@@ -108,7 +108,7 @@ Credential, trust, session, todo và memory của project không bao giờ bị 
 | Phần | Bạn có |
 |---|---|
 | Guard | Protected và read-only path, profile quyền, kiểm tra bản đọc cũ và file lớn, che secret trong output, hỏi trước việc bên ngoài và việc phá huỷ |
-| Dashboard | Cuộc trò chuyện, cây thư mục, editor, terminal, review từng hunk, Timeline khôi phục và `/undo`, Tài liệu, 13 theme màu, bảng lệnh ⌘K |
+| Dashboard | Cuộc trò chuyện, cây thư mục, editor, terminal, review từng hunk, Timeline khôi phục và `/undo`, Tài liệu, 15 theme màu, bảng lệnh ⌘K |
 | Harness công ty | Plan · check · review mỗi lượt, câu hỏi hiện từng cái một, team memory với `memory_ask`, cảnh báo sai project, chạy bền cho task dài |
 | Context Engine | Index local tăng dần, tìm kiếm lai, pack theo ngân sách token, compaction theo ngữ nghĩa — `/context` |
 | MCP | `pi-mcp-adapter` với preset đã pin, bốn scope cấu hình, approval gate cho server đến từ repo — `piagent-mcp` |

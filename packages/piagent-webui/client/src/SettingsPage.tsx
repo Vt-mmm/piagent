@@ -5,6 +5,7 @@ import DarkModeRounded from "@mui/icons-material/DarkModeRounded";
 import ImageRounded from "@mui/icons-material/ImageRounded";
 import LanguageRounded from "@mui/icons-material/LanguageRounded";
 import LightModeRounded from "@mui/icons-material/LightModeRounded";
+import NotificationsNoneRounded from "@mui/icons-material/NotificationsNoneRounded";
 import SecurityRounded from "@mui/icons-material/SecurityRounded";
 import TravelExploreRounded from "@mui/icons-material/TravelExploreRounded";
 import Box from "@mui/material/Box";
@@ -16,6 +17,7 @@ import Paper from "@mui/material/Paper";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Stack from "@mui/material/Stack";
+import Switch from "@mui/material/Switch";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
@@ -36,6 +38,7 @@ import { RuntimeControlsPanel } from "./RuntimeControlsPanel.tsx";
 export type { SettingsSection } from "./SettingsNavigation.tsx";
 import { SettingsNavigation, ShortcutSettings, type SettingsSection } from "./SettingsNavigation.tsx";
 import { UpdateSettings } from "./UpdateSettings.tsx";
+import { desktopNoticeState, setDesktopNotice } from "./desktop-notice.ts";
 
 function number(value: number | null | undefined, locale: UiLocale): string {
   return value === null || value === undefined ? "—" : new Intl.NumberFormat(locale === "vi" ? "vi-VN" : "en-US").format(value);
@@ -51,9 +54,20 @@ function SettingRow({ icon, title, detail, action }: { icon: React.ReactNode; ti
       {detail && <Typography variant="body2" color="text.secondary">{detail}</Typography>}</Box></Stack>{action}</Stack>;
 }
 
+// Hidden where the browser has no desktop notifications.
+function DesktopNoticeRow({ locale }: { locale: UiLocale }) {
+  const [state, setState] = useState(desktopNoticeState), title = localize(locale, "Thông báo trên máy", "Desktop notifications");
+  if (state === "unsupported") return null;
+  return <><Divider /><SettingRow icon={<NotificationsNoneRounded color="primary" />} title={title}
+    detail={state === "blocked" ? localize(locale, "Trình duyệt đang chặn. Mở lại quyền thông báo cho trang này rồi tải lại.", "The browser blocks them. Allow notifications for this page, then reload.")
+      : localize(locale, "Báo khi agent xong hoặc cần bạn duyệt, lúc bạn đang ở cửa sổ khác.", "Tells you when an agent finishes or needs you while you are in another window.")}
+    action={<Switch checked={state === "on"} disabled={state === "blocked"} slotProps={{ input: { "aria-label": title } }}
+      onChange={(_, on) => void setDesktopNotice(on).then(setState)} />} /></>;
+}
+
 function GeneralSettings() {
   const { locale, colorMode, themeId, setLocale, setColorMode, setThemeId } = useUiPreferences();
-  return <><Title>{localize(locale, "Giao diện", "Appearance")}</Title><Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden" }}>
+  return <><Title>{localize(locale, "Giao diện", "Appearance")}</Title><Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
     <SettingRow icon={<LanguageRounded color="primary" />} title={localize(locale, "Ngôn ngữ", "Language")}
       detail={localize(locale, "Ngôn ngữ của giao diện. Agent trả lời theo ngôn ngữ bạn nhắn.", "The interface language. The agent answers in the language you write.")}
       action={<ToggleButtonGroup exclusive size="small" value={locale} onChange={(_, value) => value && setLocale(value)}>
@@ -62,14 +76,15 @@ function GeneralSettings() {
       title={localize(locale, "Chủ đề", "Theme")} detail={localize(locale, "Sáng hoặc tối, lưu trên trình duyệt này.", "Light or dark, kept in this browser.")} action={<ToggleButtonGroup exclusive size="small" value={colorMode}
         onChange={(_, value) => value && setColorMode(value)}><ToggleButton value="light">{localize(locale, "Sáng", "Light")}</ToggleButton>
         <ToggleButton value="dark">{localize(locale, "Tối", "Dark")}</ToggleButton></ToggleButtonGroup>} />
+    <DesktopNoticeRow locale={locale} />
     <Divider /><Box sx={{ p: 2 }}><Typography sx={{ fontWeight: 600 }}>{localize(locale, "Chủ đề màu", "Color theme")}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{localize(locale, "Đổi màu giao diện, editor và terminal.", "Colours for the interface, the editor and the terminal.")}</Typography>
       <Box role="radiogroup" aria-label={localize(locale, "Chủ đề màu", "Color theme")} sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
         {THEME_PRESETS.map(preset => <Box key={preset.id} component="button" type="button" role="radio" aria-checked={preset.id === themeId} onClick={() => setThemeId(preset.id)}
-          sx={{ textAlign: "left", p: 1, cursor: "pointer", font: "inherit", color: preset.text, bgcolor: preset.paper, borderRadius: "2px",
+          sx={{ textAlign: "left", p: 1, cursor: "pointer", font: "inherit", color: preset.text, bgcolor: preset.paper, borderRadius: 2,
             border: 2, borderColor: preset.id === themeId ? "primary.main" : preset.divider, outlineOffset: 2 }}>
           <Box sx={{ display: "flex", gap: .5, mb: .75 }}>{[preset.background, preset.primary, preset.secondary, preset.syntax.keyword, preset.syntax.string, preset.warning].map((color, index) =>
-            <Box key={index} aria-hidden sx={{ width: 14, height: 14, bgcolor: color, border: 1, borderColor: preset.divider }} />)}</Box>
+            <Box key={index} aria-hidden sx={{ width: 14, height: 14, borderRadius: "50%", bgcolor: color, border: 1, borderColor: preset.divider }} />)}</Box>
           <Box component="span" sx={{ fontSize: 13, fontWeight: 500 }}>{preset.label}</Box>
         </Box>)}
       </Box></Box>
@@ -223,7 +238,7 @@ function PermissionSettings({ snapshot, session, onSetPermission }: { snapshot?:
   return <><Title>{localize(locale, "Quyền truy cập", "Access")}</Title><Typography variant="h2" sx={{ mb: .5 }}>
     {localize(locale, "Hồ sơ quyền", "Permission profile")}</Typography><Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
       {localize(locale, "Áp dụng cho session hiện tại.", "Applies to the current session.")}</Typography>
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden" }}>{choices.map((choice, index) => <Box key={choice.mode}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>{choices.map((choice, index) => <Box key={choice.mode}>
       <SettingRow icon={<SecurityRounded color={choice.mode === "bypass" || choice.mode === "always-bypass" ? "error" : choice.mode === "trusted-full-access" ? "warning" : "primary"} />}
         title={label(choice.mode, locale)} detail={choice.detail}
         action={<Button size="small" variant={value === choice.mode ? "contained" : "outlined"}
@@ -260,7 +275,7 @@ function AboutSettings({ capabilities, connection }: { capabilities?: PiagentGat
   const { locale } = useUiPreferences();
   const rows = [["Gateway", connection], ["Mode", capabilities?.mode ?? "unknown"], ["Protocol", capabilities?.protocol.selected ?? "—"],
     [localize(locale, "Runtime", "Runtime"), capabilities?.capabilities.sessionRuntime.status ?? "unknown"]];
-  return <><Title>Piagent</Title><Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden" }}>{rows.map(([name, value], index) => <Box key={String(name)}>
+  return <><Title>Piagent</Title><Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>{rows.map(([name, value], index) => <Box key={String(name)}>
     <Stack direction="row" sx={{ px: 2.25, py: 1.6, justifyContent: "space-between", gap: 2 }}><Typography color="text.secondary">{name}</Typography>
       <Typography sx={{ fontWeight: 650 }}>{String(value)}</Typography></Stack>{index < rows.length - 1 && <Divider />}</Box>)}</Paper></>;
 }

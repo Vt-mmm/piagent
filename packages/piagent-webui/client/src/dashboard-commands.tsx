@@ -11,11 +11,13 @@ export function dashboardCommands(input: {
   locale: UiLocale; colorMode: UiColorMode; themeId?: string; canCreate: boolean; hasSelection: boolean; sessions: readonly SessionRow[];
   update: { available: boolean; latest: string | null };
   actions: { newChat(): void; togglePanel(): void; openChanges(): void; refresh(): void; settings(section: SettingsSection): void;
-    checkUpdates(): void; setColorMode(mode: UiColorMode): void; setTheme?(id: string): void; setLocale(locale: UiLocale): void; openSession(sessionRef: string): void };
+    checkUpdates(): void; setColorMode(mode: UiColorMode): void; setTheme?(id: string): void; setLocale(locale: UiLocale): void; openSession(sessionRef: string): void; openWaiting?(): void };
 }): PaletteCommand[] {
   const { locale, actions } = input, group = localize(locale, "Lệnh", "Commands"), mod = modifierKey();
   const commands: PaletteCommand[] = [];
   if (input.canCreate) commands.push({ id: "new-chat", group, label: localize(locale, "Cuộc trò chuyện mới", "New chat"), hint: `${mod} ⇧ O`, keywords: "new create tạo", run: actions.newChat });
+  if (actions.openWaiting) commands.push({ id: "open-waiting", group, label: localize(locale, "Tới cuộc trò chuyện đang chờ bạn", "Go to the conversation waiting for you"),
+    hint: `${mod === "⌘" ? "⌥" : "Alt"} A`, keywords: "waiting approval question duyệt hỏi chờ", run: actions.openWaiting });
   if (input.update.available && input.update.latest) commands.push({ id: "update-now", group, label: localize(locale, `Cập nhật Piagent ${input.update.latest}`, `Update Piagent ${input.update.latest}`),
     keywords: "update upgrade nâng cấp phiên bản version", run: () => actions.settings("updates") });
   commands.push({ id: "check-updates", group, label: localize(locale, "Kiểm tra cập nhật", "Check for updates"), keywords: "update version phiên bản pi piagent", run: actions.checkUpdates });

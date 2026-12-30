@@ -59,7 +59,7 @@ export function SettingsNavigation({ section, onSection, onBack }: { section: Se
   const entries = useMemo(() => matchSettings(settingsEntries(locale), query), [locale, query]);
   const updateDot = Boolean(status?.updateAvailable && status.installable);
   let previousGroup = "";
-  return <Box component="nav" aria-label={localize(locale, "Mục cài đặt", "Settings sections")} sx={{ borderRight: { sm: 1 }, borderBottom: { xs: 1, sm: 0 },
+  return <Box component="nav" aria-label={localize(locale, "Mục cài đặt", "Settings sections")} sx={{ borderStyle: "solid", borderWidth: { xs: "0 0 1px", sm: "0 1px 0 0" },
     borderColor: "divider", bgcolor: "background.paper", p: 1.25, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
     <Stack direction="row" sx={{ minHeight: 48, alignItems: "center", justifyContent: "space-between", px: 1 }}>
       <Typography id="piagent-settings-title" sx={{ fontWeight: 650 }}>{localize(locale, "Cài đặt", "Settings")}</Typography>
@@ -90,16 +90,20 @@ export function SettingsNavigation({ section, onSection, onBack }: { section: Se
 }
 
 export function ShortcutSettings() {
-  const { locale } = useUiPreferences(), mod = modifierKey();
+  const { locale } = useUiPreferences(), mod = modifierKey(), alt = mod === "⌘" ? "⌥" : "Alt";
   const rows: [string, string][] = [
     [`${mod} K`, localize(locale, "Mở bảng lệnh: mọi thao tác và cuộc trò chuyện theo tên", "Open the command palette: every action and conversation by name")],
     [`${mod} ,`, localize(locale, "Mở Cài đặt", "Open Settings")],
+    [`${mod} ⇧ O`, localize(locale, "Cuộc trò chuyện mới", "New chat")],
+    [`${alt} J · ${alt} K`, localize(locale, "Cuộc trò chuyện kế tiếp, trước đó", "Next and previous conversation")],
+    [`${alt} A`, localize(locale, "Tới cuộc trò chuyện đang chờ bạn", "Go to the conversation waiting for you")],
+    [`${mod} ↵ · ${mod} ⌫`, localize(locale, "Cho phép 1 lần, từ chối yêu cầu duyệt đang hiện (lệnh rủi ro cao phải bấm nút)", "Allow once, deny the approval on screen (a high-risk command needs the button)")],
     ["Enter", localize(locale, "Gửi tin nhắn", "Send the message")],
     ["Shift Enter", localize(locale, "Xuống dòng trong tin nhắn", "New line in the message")],
     ["1 – 5", localize(locale, "Chọn đáp án khi main agent hỏi; Enter để gửi câu trả lời", "Pick an answer when the main agent asks; Enter sends it")],
     ["Esc", localize(locale, "Đóng hộp thoại hoặc bảng lệnh", "Close a dialog or the palette")]];
   return <><Typography component="h1" variant="h1" sx={{ mb: 3 }}>{localize(locale, "Phím tắt", "Shortcuts")}</Typography>
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden" }}>{rows.map(([keys, text], index) => <Stack key={keys} direction="row"
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>{rows.map(([keys, text], index) => <Stack key={keys} direction="row"
       sx={{ px: 2.25, py: 1.5, gap: 2, alignItems: "center", justifyContent: "space-between", borderTop: index ? 1 : 0, borderColor: "divider" }}>
       <Typography>{text}</Typography><Box component="kbd" sx={{ px: .9, py: .2, border: 1, borderColor: "divider", borderRadius: 1, fontSize: 12, fontFamily: "inherit",
         whiteSpace: "nowrap", bgcolor: "action.hover" }}>{keys}</Box></Stack>)}</Paper></>;

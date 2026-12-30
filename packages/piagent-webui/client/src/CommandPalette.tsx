@@ -28,21 +28,6 @@ export function matchCommands(commands: PaletteCommand[], query: string, limit =
   return commands.filter((command) => matchesWords(`${command.label} ${command.keywords ?? ""} ${command.group}`, query)).slice(0, limit);
 }
 
-// ⌘K opens the palette, ⌘, opens Settings and ⌘⇧O a new chat, from anywhere in the page.
-export function useDashboardShortcuts(actions: { palette(): void; settings(): void; newChat?(): void }) {
-  const latest = useRef(actions); latest.current = actions;
-  useEffect(() => {
-    const listener = (event: globalThis.KeyboardEvent) => {
-      if (event.isComposing || !(event.metaKey || event.ctrlKey) || event.altKey) return;
-      if (event.shiftKey) { if (event.key.toLowerCase() === "o" && latest.current.newChat) { event.preventDefault(); latest.current.newChat(); } return; }
-      if (event.key.toLowerCase() === "k") { event.preventDefault(); latest.current.palette(); }
-      else if (event.key === ",") { event.preventDefault(); latest.current.settings(); }
-    };
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
-  }, []);
-}
-
 export function CommandPalette({ open, onClose, commands, locale }: { open: boolean; onClose(): void; commands: PaletteCommand[]; locale: UiLocale }) {
   const [query, setQuery] = useState(""), [active, setActive] = useState(0);
   const shown = useMemo(() => matchCommands(commands, query), [commands, query]);
@@ -60,7 +45,7 @@ export function CommandPalette({ open, onClose, commands, locale }: { open: bool
   let previousGroup = "";
   return <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm"
     slotProps={{ paper: { "aria-label": localize(locale, "Bảng lệnh", "Command palette"),
-      sx: { alignSelf: "flex-start", mt: { xs: 2, sm: "12vh" }, borderRadius: 1, overflow: "hidden" } } }}>
+      sx: { alignSelf: "flex-start", mt: { xs: 2, sm: "12vh" }, borderRadius: 2, overflow: "hidden" } } }}>
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1.25, borderBottom: 1, borderColor: "divider" }}>
       <SearchRounded fontSize="small" color="action" />
       <InputBase autoFocus fullWidth value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={keys}
