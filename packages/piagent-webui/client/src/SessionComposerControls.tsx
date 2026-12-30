@@ -26,7 +26,7 @@ import { alpha, type Theme } from "@mui/material/styles";
 
 import type { PiagentWebUICanonicalSnapshotV1 } from "../../contracts/generated/snapshot-v1.ts";
 import type { SessionRow } from "../../contracts/generated/session-catalog-v1.ts";
-import { readSessionCreationOptions, type SessionConnections, type SessionCreationOptions } from "./api.ts";
+import { type SessionConnections, type SessionCreationOptions } from "./api.ts";
 import { ServiceIcon } from "./ServiceIcon.tsx";
 import { McpConnectionActions, mcpConnectionSubtitle } from "./McpConnectionActions.tsx";
 import { ActionConfirmationDialog } from "./ActionConfirmationDialog.tsx";
@@ -52,37 +52,32 @@ export const fastOnSx = { borderColor: "warning.main", color: "warning.main", fo
 
 // `compact` (a narrow header beside the inspector) keeps the icon and the
 // tooltip and drops the text.
-function ComposerControl({ title, label: fullLabel, icon, active, badge, tone, onClick, compact = false }: { title: string; label?: string; compact?: boolean;
+function ComposerControl({ title, label: fullLabel, icon, active, badge, tone, onClick, compact = false, showLabelOnMobile = false }: { title: string; label?: string; compact?: boolean; showLabelOnMobile?: boolean;
   icon: React.ReactNode; active: boolean; badge?: number; tone?: "warning"; onClick(event: React.MouseEvent<HTMLElement>): void }) {
   const controlLabel = compact ? undefined : fullLabel;
   const shared = { border: 1, borderColor: active ? (theme: Theme) => alpha(theme.palette.primary.main, .45) : "transparent",
     bgcolor: active ? (theme: Theme) => alpha(theme.palette.primary.main, .12) : "action.hover",
-    color: active ? "primary.main" : "text.secondary", borderRadius: 999, fontWeight: 500, "&:hover": { bgcolor: "action.selected", color: "text.primary" },
+    color: active ? "primary.main" : "text.secondary", borderRadius: 1, fontWeight: 500, "&:hover": { bgcolor: "action.selected", color: "text.primary" },
     ...(active && tone === "warning" ? fastOnSx : {}) };
   const button = controlLabel ? <Button size="small" aria-label={title} onClick={onClick} startIcon={icon} sx={{ ...shared, minHeight: 30,
-    minWidth: {xs:30,md:64}, maxWidth: 260, px: {xs:.75,md:1.15}, "& .MuiButton-startIcon": { mr: {xs:0,md:.65}, ml:0 }, "& .MuiButton-startIcon svg": { fontSize: 16 } }}>
-    <Box component="span" sx={{ display: { xs: "none", md: "inline" }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{controlLabel}</Box>
+    minWidth: 30, maxWidth: 260, px: {xs:.75,md:1.15}, "& .MuiButton-startIcon": { mr: {xs:0,md:.65}, ml:0 }, "& .MuiButton-startIcon svg": { fontSize: 16 } }}>
+    <Box component="span" sx={{ display: showLabelOnMobile ? "inline" : { xs: "none", md: "inline" }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{controlLabel}</Box>
   </Button> : <IconButton size="small" aria-label={title} onClick={onClick} sx={{ ...shared, width: 30, height: 30 }}>{icon}</IconButton>;
   return <Tooltip title={title}>{!badge ? button : <Badge badgeContent={badge} color="primary" max={9999}
     sx={{ "& .MuiBadge-badge": { height: 16, minWidth: 16, px: .4, fontSize: 9, fontWeight: 650 } }}>{button}</Badge>}</Tooltip>;
 }
 
-export function SessionComposerControls({ session, snapshot, connections, locale, onOpenChanges, canSetModel, canSetThinking, canSetPermission, onSetModel, onSetThinking, onSetPermission, onSetFast,
-  onConnectionsChanged, placement = "composer", compact = false }: { session: SessionRow; compact?: boolean;
-  snapshot?: PiagentWebUICanonicalSnapshotV1; connections?: SessionConnections; locale: UiLocale; onOpenChanges(): void;
+export function SessionComposerControls({ session, snapshot, options, connections, locale, onOpenChanges, canSetModel, canSetThinking, canSetPermission, onSetModel, onSetThinking, onSetPermission, onSetFast,
+  onConnectionsChanged, placement = "composer", compact = false, toolsOpen = false }: { session: SessionRow; compact?: boolean; toolsOpen?: boolean;
+  snapshot?: PiagentWebUICanonicalSnapshotV1; options?: SessionCreationOptions; connections?: SessionConnections; locale: UiLocale; onOpenChanges(): void;
   canSetModel?: boolean; canSetThinking?: boolean; canSetPermission?: boolean; onSetModel?(modelRef: string): Promise<unknown>;
   onSetThinking?(thinking: string): Promise<unknown>; onSetPermission?(mode: "read-only" | "workspace-write" | "trusted-full-access" | "bypass" | "always-bypass"): Promise<unknown>; onSetFast?(fast: boolean): Promise<unknown>;
   onConnectionsChanged?(value?: SessionConnections): void; placement?: "header" | "composer" }) {
   const [panel, setPanel] = useState<Panel>(null), [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [options, setOptions] = useState<SessionCreationOptions>(), [optionBusy, setOptionBusy] = useState(false), [optionError, setOptionError] = useState<string | null>(null);
+  const [optionBusy, setOptionBusy] = useState(false), [optionError, setOptionError] = useState<string | null>(null);
   const [pendingPermission, setPendingPermission] = useState<"trusted-full-access" | "bypass" | "always-bypass" | null>(null);
   // What became of an access change, shown outside the panel (Bypass closes it for its confirmation).
   const [permissionNotice, setPermissionNotice] = useState<{ tone: "success" | "info" | "error"; text: string } | null>(null);
-  useEffect(() => {
-    if (placement !== "header") return;
-    const controller = new AbortController(); void readSessionCreationOptions(controller.signal).then(setOptions).catch(() => undefined);
-    return () => controller.abort();
-  }, [placement]);
   const open = (value: Exclude<Panel, null>) => (event: React.MouseEvent<HTMLElement>) => { setPanel(value); setAnchor(event.currentTarget); };
   const close = () => { setPanel(null); setAnchor(null); };
   const source = snapshot?.sourceChanges;
@@ -100,7 +95,7 @@ export function SessionComposerControls({ session, snapshot, connections, locale
   const contextWindow = contextKnown ? snapshotContext.contextWindow : session.contextUsage.contextWindow;
   const contextPercentValue = contextKnown ? snapshotContext.percent
     : session.contextUsage.ratio === null ? null : session.contextUsage.ratio * 100;
-  const contextPercent = contextPercentValue === null || contextPercentValue === undefined ? "—" : `${Math.round(contextPercentValue)}%`;
+  const contextPercent = typeof contextPercentValue === "number" && Number.isFinite(contextPercentValue) ? `${Math.round(contextPercentValue)}%` : null;
   const activeModelRef = snapshot?.session.model.state === "known" && snapshot.session.model.value ? snapshot.session.model.value.modelRef : "";
   const activeModel = options?.models.find((model) => model.modelRef === activeModelRef) ?? (options?.models.length===1 ? options.models[0] : undefined);
   const managed = session.modelLabel === 'agent-watch-auto' || options?.models.length === 1 && options.models[0].provider === 'agent_watch_managed';
@@ -156,12 +151,12 @@ export function SessionComposerControls({ session, snapshot, connections, locale
     : panel === "connections" ? localize(locale, "MCP & kết nối", "MCP & connections") : panel === "permission" ? localize(locale, "Quyền", "Access")
       : localize(locale, "Source Changes", "Source Changes");
   return <>
-    <Box sx={{ display: "flex", gap: .65, mb: placement === "composer" ? .8 : 0, px: .1, flexWrap: placement === "header" ? "nowrap" : "wrap", flexShrink:0, alignItems: "center",
+    <Box sx={{ display: "flex", gap: .65, px: .1, flexWrap: placement === "header" ? "nowrap" : "wrap", minWidth: 0, alignItems: "center",
       justifyContent: placement === "header" ? "flex-end" : "flex-start" }}>
       {placement === "header" && managed && (session.managedHelpers?.maximum ?? 2) > 0 && <Typography variant="caption" color="text.secondary" title={localize(locale,
         "Subagent đang chạy trong phiên này; Studio giới hạn tổng số theo thành viên.", "Subagents running in this session; Studio caps the total per member.")}
         sx={{ whiteSpace: "nowrap", display: { xs: "none", sm: "block" }, mr: .5 }}>{localize(locale, "Subagent", "Subagents")} {session.managedHelpers?.active ?? 0}/{session.managedHelpers?.maximum ?? 2}</Typography>}
-      {placement === "header" && <ComposerControl compact={compact} active={panel === "model"} onClick={open("model")} icon={<ModelTrainingOutlined fontSize="small" />}
+      {placement === "composer" && <ComposerControl compact={compact} active={panel === "model"} onClick={open("model")} icon={<ModelTrainingOutlined fontSize="small" />}
         label={`${(managed ? "agent-watch-auto" : session.modelLabel) ?? localize(locale, "Model session", "Session model")} · ${
           session.thinkingLevel === "unknown" || thinkingLevels.length > 0 && !thinkingLevels.includes(session.thinkingLevel) ? "—" : label(session.thinkingLevel, locale)}`}
         title={managed ? 'agent-watch-auto · Thinking' : localize(locale, "Đổi model và mức suy luận", "Change model and thinking level")} />}
@@ -172,18 +167,22 @@ export function SessionComposerControls({ session, snapshot, connections, locale
         label={fastLabel(fastOn, locale)}
         title={fastOn ? localize(locale, "Fast đang bật: bấm để tắt (về tốc độ thường). Token tính vào quota gấp 2,5 lần.", "Fast is on: click to turn it off (standard speed). Tokens count 2.5 times toward the quota.")
           : localize(locale, "Bật Fast: trả lời nhanh hơn, token tính vào quota gấp 2,5 lần", "Turn Fast on: faster answers, tokens count 2.5 times toward the quota")} />}
-      {placement === "composer" && <ComposerControl active={panel === "context"} onClick={open("context")} icon={<DataUsageRounded fontSize="small" />}
-        title={`Context · ${contextPercent}`} />}
-      {placement === "composer" && <ComposerControl active={panel === "connections"} onClick={open("connections")} icon={<HubRounded fontSize="small" />}
-        badge={connections?.summary.configured ?? 0} title={(connections?.summary.configured ?? 0) > 0
-          ? localize(locale, `MCP & kết nối · ${connections?.summary.configured}`, `MCP & connections · ${connections?.summary.configured}`)
-          : localize(locale, "MCP & kết nối", "MCP & connections")} />}
-      {placement === "composer" && <ComposerControl active={panel === "changes"} onClick={open("changes")} icon={<DifferenceRounded fontSize="small" />}
-        badge={sourceCount} title={`Source Changes${sourceCount ? ` · ${sourceCount}` : ""}`} />}
+      {placement === "composer" && contextPercent && <ComposerControl active={panel === "context"} onClick={open("context")} icon={<DataUsageRounded fontSize="small" />}
+        showLabelOnMobile label={contextPercent} title={`Context · ${contextPercent}`} />}
+      {placement === "composer" && <Box id="piagent-message-options" hidden={!toolsOpen}
+        sx={{ display: toolsOpen ? "flex" : "none", alignItems: "center", gap: .65 }}>
+        {!contextPercent && <ComposerControl active={panel === "context"} onClick={open("context")} icon={<DataUsageRounded fontSize="small" />} title="Context" />}
+        <ComposerControl active={panel === "connections"} onClick={open("connections")} icon={<HubRounded fontSize="small" />}
+          badge={connections?.summary.configured ?? 0} title={(connections?.summary.configured ?? 0) > 0
+            ? localize(locale, `MCP & kết nối · ${connections?.summary.configured}`, `MCP & connections · ${connections?.summary.configured}`)
+            : localize(locale, "MCP & kết nối", "MCP & connections")} />
+        <ComposerControl active={panel === "changes"} onClick={open("changes")} icon={<DifferenceRounded fontSize="small" />}
+          badge={sourceCount} title={`Source Changes${sourceCount ? ` · ${sourceCount}` : ""}`} />
+      </Box>}
     </Box>
     <Popover open={panel !== null} anchorEl={anchor} onClose={close} anchorOrigin={{ vertical: placement === "header" ? "bottom" : "top", horizontal: "left" }}
       transformOrigin={{ vertical: placement === "header" ? "top" : "bottom", horizontal: "left" }}
-      slotProps={{ paper: { sx: { width: 330, maxWidth: "calc(100vw - 24px)", borderRadius: 1, p: 1.5,
+      slotProps={{ paper: { sx: { width: 330, maxWidth: "calc(100vw - 24px)", p: 1.5,
         mt: placement === "header" ? 1 : 0 } } }}>
       <Typography sx={{ px: .5, pb: 1, fontWeight: 600 }}>{panelTitle}</Typography><Divider />
       {panel === "model" && <Stack sx={{ px: .5, pt: 1 }} spacing={1.25}>
@@ -195,7 +194,7 @@ export function SessionComposerControls({ session, snapshot, connections, locale
           {thinkingLevels.map((value) => <MenuItem key={value} value={value}>{label(value, locale)}</MenuItem>)}</Select></Box>
         {optionError && <Typography role="status" color="error" variant="caption">{optionError}</Typography>}
       </Stack>}
-      {panel === "context" && <Box sx={{ px: .5, pt: .75 }}><Stat name={localize(locale, "Đã dùng", "Used")} value={contextPercent} />
+      {panel === "context" && <Box sx={{ px: .5, pt: .75 }}><Stat name={localize(locale, "Đã dùng", "Used")} value={contextPercent ?? "—"} />
         <Stat name="Tokens" value={contextTokens === null ? "—" : new Intl.NumberFormat().format(contextTokens)} />
         <Stat name="Window" value={contextWindow === null ? "—" : new Intl.NumberFormat().format(contextWindow)} /></Box>}
       {panel === "connections" && <List dense disablePadding sx={{ pt: .5 }}>{(connections?.connections ?? []).map((connection) => <ListItem key={connection.connectionRef}

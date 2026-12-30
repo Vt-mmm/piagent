@@ -10,6 +10,7 @@ import { createPiagentTheme } from "./theme.ts";
 import { DEFAULT_THEME, THEME_PRESETS, themePreset } from "./theme-presets.ts";
 import { preferredLocale } from "./locale-preference.ts";
 import { UiPreferencesProvider, type UiColorMode, type UiLocale } from "./ui-preferences.tsx";
+import "@fontsource-variable/geist";
 import "./styles.css";
 
 const root = document.getElementById("root");

@@ -209,11 +209,8 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
             "Say what you need in plain language. The guard checks every tool call; risky actions wait for you.")}
         </Typography>
       </Stack>
-      <Box sx={{ position: "relative", width: "100%", maxWidth: 820, border: 1, borderColor: dragging ? "primary.main" : "divider",
-        borderStyle: dragging ? "dashed" : "solid", borderRadius: 2.5, bgcolor: "background.paper",
-        p: 1.5, boxShadow: "0 24px 60px -24px rgba(0,0,0,.55)", transition: "border-color .16s, box-shadow .16s",
-        "&:focus-within": { borderColor: "rgba(var(--piagent-palette-primary-mainChannel) / .55)",
-          boxShadow: "0 0 0 4px rgba(var(--piagent-palette-primary-mainChannel) / .12), 0 24px 60px -24px rgba(0,0,0,.55)" } }}
+      <Box className="prompt-input" sx={{ position: "relative", width: "100%", maxWidth: 820, p: 1.5,
+        borderStyle: dragging ? "dashed" : undefined, borderColor: dragging ? "primary.main" : undefined }}
       onDragEnter={(event) => { if (dragCarriesFiles(event.dataTransfer)) { dragDepth.current += 1; setDragging(true); } }}
       onDragOver={(event) => { if (dragCarriesFiles(event.dataTransfer)) { event.preventDefault(); event.dataTransfer.dropEffect = canAttach ? "copy" : "none"; } }}
       onDragLeave={(event) => { if (dragCarriesFiles(event.dataTransfer)) { dragDepth.current -= 1; if (dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false); } } }}

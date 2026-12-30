@@ -38,7 +38,7 @@ export function ApprovalCard({ state, setState, refreshSnapshot, locale, asker }
     <footer><button type="button" className="secondary-action" disabled={Boolean(state.deciding)} title={localize(locale, "Từ chối và kết thúc lượt này, agent không thử lại", "Deny and end this turn so the agent does not retry")} onClick={() => void submit("stop")}>{localize(locale, "Từ chối và dừng", "Deny and stop")}</button>
       <button type="button" className="secondary-action" disabled={Boolean(state.deciding)} onClick={() => void submit("deny")}>{localize(locale, "Từ chối", "Deny")}</button>
       {sessionGrantable(request) && <button type="button" className="secondary-action" disabled={Boolean(state.deciding)} title={localize(locale, "Lệnh giống hệt sẽ chạy không hỏi lại cho tới hết session", "The same exact command runs without asking until the session ends")} onClick={() => void submit("session")}>{localize(locale, "Cho cả session", "Allow for session")}</button>}
-      <button type="button" className="danger-action" disabled={Boolean(state.deciding)} onClick={() => void submit("allow")}>
+      <button type="button" className="approve-action" disabled={Boolean(state.deciding)} onClick={() => void submit("allow")}>
         {state.deciding === "allow" || state.deciding === "session" ? localize(locale, "Đang kiểm tra lại…", "Rechecking…") : localize(locale, "Cho phép đúng 1 lần", "Allow once")}</button></footer>
   </article>;
 }

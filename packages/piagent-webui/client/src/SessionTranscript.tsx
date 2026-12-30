@@ -1,10 +1,12 @@
+import { SessionPlan } from "./PlanChecklist.tsx";
+import type { SessionRow } from "../../contracts/generated/session-catalog-v1.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ErrorOutlineRounded from "@mui/icons-material/ErrorOutlineRounded";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import CircularProgress from "@mui/material/CircularProgress";
+import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -38,14 +40,13 @@ function RunningStatus({ live, locale, helpers, onOpenActivity }: { live: LiveCo
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 10_000); return () => window.clearInterval(timer); }, []);
   const status = liveProgressStatus(live, locale, now, helpers), rate = useLiveRate(live.assistant ?? "");
-  // One moving indicator per turn: a running step carries its own spinner and
-  // streaming text its caret, so this line only spins while the agent thinks.
+  // Tools and streamed answers already carry a progress indicator.
   const busyElsewhere = live.activities.some((activity) => activity.state === "running" && !activity.agent) || Boolean(live.assistant);
   return <Stack direction="row" spacing={1.25} role="status" aria-live="polite" sx={{ alignItems: "center", color: "text.secondary", py: .5, minHeight: 36 }}>
     <Box sx={{ width: 18, display: "grid", placeItems: "center", flexShrink: 0 }}>{busyElsewhere
       ? <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main", opacity: .7 }} />
-      : <CircularProgress size={16} thickness={4.5} />}</Box>
-    <Box sx={{ minWidth: 0 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{status.label}</Typography>
+      : <MoreHorizRounded sx={{ fontSize: 16 }} />}</Box>
+    <Box sx={{ minWidth: 0 }}><Typography variant="body2" className={busyElsewhere ? undefined : "chat-shimmer"} sx={{ fontWeight: 600 }}>{status.label}</Typography>
       <Typography variant="caption" color="text.disabled">{status.detail}{rate !== null && ` · ≈ ${rate} tok/s`}</Typography></Box>
     {onOpenActivity && <Button size="small" variant="text" onClick={onOpenActivity} sx={{ ml: "auto !important" }}>
       {localize(locale, "Xem Activity", "View Activity")}</Button>}
@@ -144,8 +145,8 @@ function TranscriptSkeleton({ turns = 2, label }: { turns?: number; label: strin
 // sends "tiếp tục" for the last turn when it failed or has no answer.
 // `reload` (a counter) reads the history again in place: what is shown stays
 // until the new page arrives, so the page never collapses and scrolls.
-export function SessionTranscript({ sessionRef, sessionRevision, live, helpers, approvals, locale, onOpenActivity, onContinue, reload = 0 }: { sessionRef: string; sessionRevision: string;
-  live?: LiveConversation; helpers?: RunningHelpers; approvals?: ApprovalSummary; locale: UiLocale; onOpenActivity?: () => void; onContinue?: () => void; reload?: number }) {
+export function SessionTranscript({ sessionRef, sessionRevision, live, helpers, approvals, plan, locale, onOpenActivity, onContinue, reload = 0 }: { sessionRef: string; sessionRevision: string;
+  live?: LiveConversation; helpers?: RunningHelpers; approvals?: ApprovalSummary; plan?: SessionRow["managedPlan"]; locale: UiLocale; onOpenActivity?: () => void; onContinue?: () => void; reload?: number }) {
   const [transcript, setTranscript] = useState<PiagentWebUIBoundedTranscriptProjectionV1>();
   const [loading, setLoading] = useState(true), [loadingOlder, setLoadingOlder] = useState(false);
   const [latestLoad, setLatestLoad] = useState(0), [trimmedNewest, setTrimmedNewest] = useState(false);
@@ -260,6 +261,7 @@ export function SessionTranscript({ sessionRef, sessionRevision, live, helpers, 
       failure={live.complete && live.error && LIVE_FAILURES.has(live.error) ? live.error : null} locale={locale}
       status={<RunningStatus live={live} locale={locale} helpers={helpers} onOpenActivity={onOpenActivity} />} />}
     {stillRunning && live && <AgentBlock><RunningStatus live={live} locale={locale} helpers={helpers} onOpenActivity={onOpenActivity} /></AgentBlock>}
+    {plan && <SessionPlan plan={plan} locale={locale} />}
     {/* Last, right above the composer: opening a conversation that waits on
         the member lands on its question, however long the running turn. */}
     <DecisionQueue sessionRef={sessionRef} waiting={waitingQuestion(live)} running={!!live && !live.complete} approvalRefs={approvals?.pending.map((item) => item.approvalRef) ?? []} />

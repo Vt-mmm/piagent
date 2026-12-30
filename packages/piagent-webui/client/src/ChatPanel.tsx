@@ -197,13 +197,13 @@ export function ChatPanel({ snapshot, events, refreshSnapshot }: { snapshot: Pia
         ))}
         {live.assistants.map((assistant) => (
           <article className="chat-message chat-assistant chat-streaming" key={assistant.messageRef}>
-            <div><strong>Pi</strong><span className="stream-indicator">{localize(locale, "Đang trả lời", "Responding")}</span></div>
+            <div><strong>Pi</strong><span className="stream-indicator chat-shimmer">{localize(locale, "Đang trả lời", "Responding")}</span></div>
             <p>{assistant.text || (assistant.thinking ? localize(locale, "Đang suy nghĩ…", "Thinking…") : localize(locale, "Đang chuẩn bị câu trả lời…", "Preparing a response…"))}</p>
             {assistant.truncated && <small>{localize(locale, "Live preview đã đạt giới hạn", "Live preview limit reached")}</small>}
           </article>
         ))}
         {live.tools.filter((tool) => ["started", "progress"].includes(tool.state)).map((tool) => (
-          <article className="chat-tool-live" key={tool.toolCallId}><span className="tool-spinner" aria-hidden="true" /><strong>{tool.toolName}</strong><span>{label(tool.state, locale)}</span></article>
+          <article className="chat-tool-live" key={tool.toolCallId}><strong className="chat-shimmer">{tool.toolName}</strong><span>{label(tool.state, locale)}</span></article>
         ))}
       </div>
       {queue?.state === "ready" && queue.items.length > 0 && <section className="held-queue" aria-label={localize(locale, "Tin nhắn đang giữ", "Held messages")}>
@@ -228,7 +228,7 @@ export function ChatPanel({ snapshot, events, refreshSnapshot }: { snapshot: Pia
           {(item.redacted || item.truncated || item.state === "quarantined") && <small>{item.state === "quarantined" ? localize(locale, "Lần gửi trước chưa xác định; không tự gửi lại", "The previous dispatch is uncertain; it will not be resent automatically") : item.redacted ? localize(locale, "Preview đã che dữ liệu nhạy cảm", "Sensitive data is redacted in the preview") : localize(locale, "Preview đã rút gọn", "Preview truncated")}</small>}
         </li>)}</ol>
       </section>}
-      <footer className="chat-composer-preview">
+      <footer className="chat-composer-preview prompt-input">
         {attachments.length > 0 && <ul className="attachment-list" aria-label={localize(locale, "File sẽ gửi cùng message", "Files to send with the message")}>
           {attachments.map((item) => <li key={item.attachmentRef} data-kind={item.kind}>{item.kind === "image" && stagedPreviewUrl(item.attachmentRef) && <ImageThumb url={stagedPreviewUrl(item.attachmentRef)!} name={item.displayName} locale={locale} />}<span><strong>{item.displayName}</strong><small>{attachmentDetail(item, locale)}</small></span>
             <button type="button" disabled={sending || uploading} aria-label={`${localize(locale, "Bỏ", "Remove")} ${item.displayName}`} onClick={() => void removeAttachment(item.attachmentRef)}>{localize(locale, "Bỏ", "Remove")}</button></li>)}
@@ -243,6 +243,12 @@ export function ChatPanel({ snapshot, events, refreshSnapshot }: { snapshot: Pia
             event.preventDefault();
             if (canAttach) void selectFiles(event.clipboardData.files);
           }} />
+        <label className={`attachment-picker ${canAttach ? "" : "disabled"}`}
+          title={localize(locale, "Chọn file, hoặc kéo thả / dán thẳng vào khung chat", "Pick a file, or drag and drop / paste straight into the chat")}>
+          <input type="file" multiple disabled={!canAttach} accept={acceptTypes || undefined}
+            onChange={(event) => { void selectFiles(event.target.files); event.currentTarget.value = ""; }} />
+          {uploading ? localize(locale, "Đang đọc tài liệu…", "Reading documents…") : `${localize(locale, "Đính kèm hoặc kéo thả", "Attach or drop")} (${attachments.length}/4)`}
+        </label>
         <div className="composer-actions">
           <button type="button" disabled={!composerAvailable || sending || !draft.trim()}
             onClick={() => void submit(compoundAvailable ? "resume-and-continue" : running ? "follow-up" : "new-operation")}>
@@ -255,12 +261,6 @@ export function ChatPanel({ snapshot, events, refreshSnapshot }: { snapshot: Pia
             || !chatActions?.interruptAndSend.available}
             onClick={() => void submit("steer")}>{localize(locale, "Ngắt & gửi", "Interrupt & send")}</button>}
         </div>
-        <label className={`attachment-picker ${canAttach ? "" : "disabled"}`}
-          title={localize(locale, "Chọn file, hoặc kéo thả / dán thẳng vào khung chat", "Pick a file, or drag and drop / paste straight into the chat")}>
-          <input type="file" multiple disabled={!canAttach} accept={acceptTypes || undefined}
-            onChange={(event) => { void selectFiles(event.target.files); event.currentTarget.value = ""; }} />
-          {uploading ? localize(locale, "Đang đọc tài liệu…", "Reading documents…") : `${localize(locale, "Đính kèm hoặc kéo thả", "Attach or drop")} (${attachments.length}/4)`}
-        </label>
         {sendState && <small role="status">{sendState}</small>}
       </footer>
     </section>

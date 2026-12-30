@@ -17,7 +17,7 @@ const Checkpoints = createContext<Context | null>(null);
 export function TurnCheckpointButton({ turnRef }: { turnRef: string }) {
   const context = useContext(Checkpoints), point = context?.state?.points.find(point => point.turnRef === turnRef);
   if (!context || !point) return null;
-  return <Button size="small" disabled={context.busy || context.state?.agentRunning} onClick={() => context.open(point.id)} sx={{ alignSelf: 'flex-start' }}>
+  return <Button size="small" disabled={context.busy || context.state?.agentRunning} onClick={() => context.open(point.id)} sx={{ alignSelf: "flex-start", color: "text.secondary", fontSize: ".75rem" }}>
     {localize(context.locale, 'Khôi phục về trước lượt này', 'Restore before this turn')}
   </Button>;
 }

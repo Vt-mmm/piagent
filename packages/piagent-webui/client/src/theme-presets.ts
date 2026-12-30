@@ -5,7 +5,7 @@ export type ThemeMode = "light" | "dark";
 export type ThemePreset = {
   id: string; label: string; mode: ThemeMode;
   background: string; paper: string; text: string; muted: string; divider: string;
-  primary: string; onPrimary: string; secondary: string; warning: string; error: string;
+  primary: string; onPrimary: string; secondary: string; success?: string; warning: string; error: string;
   syntax: { keyword: string; string: string; number: string; comment: string; function: string; type: string; property: string; operator: string; heading: string; link: string };
   // black, red, green, yellow, blue, magenta, cyan, white, then the bright eight.
   ansi: readonly string[];
@@ -22,6 +22,14 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     primary: "#627400", onPrimary: "#ffffff", secondary: "#14775f", warning: "#9a5b00", error: "#c22f3a",
     syntax: { keyword: "#5a6b00", string: "#14775f", number: "#9a5b00", comment: "#7a8072", function: "#1f5fbf", type: "#8a3fa0", property: "#1c2018", operator: "#4a4f45", heading: "#5a6b00", link: "#14775f" },
     ansi: ["#1c2018", "#c22f3a", "#4d7a00", "#9a5b00", "#1f5fbf", "#8a3fa0", "#14775f", "#d6d8d0", "#62685c", "#e04a55", "#627400", "#b87a12", "#3a7be0", "#a85ac0", "#1f9a7c", "#f5f6f0"] }),
+  preset({ id: "gon-dark", label: "Gọn tối", mode: "dark", background: "#09090b", paper: "#18181b", text: "#fafafa", muted: "#a1a1aa", divider: "#27272a",
+    primary: "#fafafa", onPrimary: "#09090b", secondary: "#a1a1aa", success: "#86efac", warning: "#fcd34d", error: "#fca5a5",
+    syntax: { keyword: "#d8b4fe", string: "#a7d5b8", number: "#fdba74", comment: "#a1a1aa", function: "#93c5fd", type: "#99d8e0", property: "#e4e4e7", operator: "#d4d4d8", heading: "#fafafa", link: "#93c5fd" },
+    ansi: ["#a1a1aa", "#fca5a5", "#86efac", "#fcd34d", "#93c5fd", "#d8b4fe", "#99d8e0", "#e4e4e7", "#b4b4bc", "#fecaca", "#bbf7d0", "#fde68a", "#bfdbfe", "#e9d5ff", "#a5f3fc", "#fafafa"] }),
+  preset({ id: "gon-light", label: "Gọn sáng", mode: "light", background: "#ffffff", paper: "#ffffff", text: "#09090b", muted: "#71717a", divider: "#e4e4e7",
+    primary: "#09090b", onPrimary: "#ffffff", secondary: "#71717a", success: "#166534", warning: "#854d0e", error: "#b91c1c",
+    syntax: { keyword: "#6b21a8", string: "#166534", number: "#9a3412", comment: "#71717a", function: "#1e40af", type: "#155e75", property: "#27272a", operator: "#3f3f46", heading: "#18181b", link: "#1e40af" },
+    ansi: ["#27272a", "#991b1b", "#166534", "#854d0e", "#1e40af", "#6b21a8", "#155e75", "#52525b", "#71717a", "#b91c1c", "#15803d", "#92520e", "#1d4ed8", "#7e22ce", "#0e7490", "#3f3f46"] }),
   preset({ id: "dracula", label: "Dracula", mode: "dark", background: "#21222c", paper: "#282a36", text: "#f8f8f2", muted: "#b6b8c8", divider: "#3a3d4d",
     primary: "#bd93f9", onPrimary: "#1e1f29", secondary: "#50fa7b", warning: "#ffb86c", error: "#ff5555",
     syntax: { keyword: "#ff79c6", string: "#f1fa8c", number: "#bd93f9", comment: "#7f8bbd", function: "#50fa7b", type: "#8be9fd", property: "#f8f8f2", operator: "#ff79c6", heading: "#bd93f9", link: "#8be9fd" },
@@ -70,3 +78,5 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
 
 export const DEFAULT_THEME: Record<ThemeMode, string> = { dark: "piagent-dark", light: "piagent-light" };
 export const themePreset = (id: string | null | undefined) => THEME_PRESETS.find(item => item.id === id);
+
+export const isGonTheme = (preset: ThemePreset) => preset.id === "gon-dark" || preset.id === "gon-light";

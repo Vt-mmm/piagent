@@ -22,14 +22,14 @@ function safeLink(value: string): string {
 }
 
 export function MarkdownMessage({ children }: { children: string }) {
-  return <Box className="markdown-message" sx={{ overflowWrap: "anywhere", lineHeight: 1.75,
+  return <Box className="markdown-message" sx={{ overflowWrap: "anywhere", maxWidth: "70ch", fontSize: "0.9375rem", lineHeight: 1.7,
     "& > :first-of-type": { mt: 0 }, "& > :last-child": { mb: 0 } }}>
     <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={safeLink} components={{
       h1: ({ children: value }) => <Typography component="h2" variant="h5" sx={{ mt: 2.5, mb: 1, fontWeight: 650 }}>{value}</Typography>,
       h2: ({ children: value }) => <Typography component="h3" variant="h6" sx={{ mt: 2.25, mb: .8, fontWeight: 650 }}>{value}</Typography>,
       h3: ({ children: value }) => <Typography component="h4" sx={{ mt: 2, mb: .65, fontWeight: 650 }}>{value}</Typography>,
       h4: ({ children: value }) => <Typography component="h5" variant="body1" sx={{ mt: 1.75, mb: .5, fontWeight: 650 }}>{value}</Typography>,
-      p: ({ children: value }) => <Typography component="p" sx={{ my: 1, lineHeight: 1.75 }}><WorkspaceMentions>{value}</WorkspaceMentions></Typography>,
+      p: ({ children: value }) => <Typography component="p" sx={{ my: 1, fontSize: "inherit", lineHeight: "inherit" }}><WorkspaceMentions>{value}</WorkspaceMentions></Typography>,
       ul: ({ children: value }) => <Box component="ul" sx={{ my: 1, pl: 3.25, "& > li": { mb: .45 } }}>{value}</Box>,
       ol: ({ children: value }) => <Box component="ol" sx={{ my: 1, pl: 3.25, "& > li": { mb: .45 } }}>{value}</Box>,
       li: ({ children: value }) => <Box component="li" sx={{ pl: .25 }}>{value}</Box>,

@@ -20,7 +20,6 @@ import Button from "@mui/material/Button";
 import Avatar from "@mui/material/Avatar";
 import Chip from "@mui/material/Chip";
 import CircularProgress from "@mui/material/CircularProgress";
-import Collapse from "@mui/material/Collapse";
 import Dialog from "@mui/material/Dialog";
 import Drawer from "@mui/material/Drawer";
 import IconButton from "@mui/material/IconButton";
@@ -36,7 +35,7 @@ import type { PiagentWebUICanonicalSnapshotV1 } from "../../contracts/generated/
 import type { Catalog, SessionRow } from "../../contracts/generated/session-catalog-v1.ts";
 import type { PermissionMode, Receipt, Workflow } from "../../contracts/generated/session-command-v1.ts";
 import type { PiagentGatewayCapabilityHandshakeV1 } from "../../contracts/generated/gateway-capabilities-v1.ts";
-import { readSessionConnections, readSessionCreationOptions, readSessionInspectionSnapshot, stageSessionAttachment,
+import { readSessionConnections, readSessionCreationOptions, type SessionCreationOptions, readSessionInspectionSnapshot, stageSessionAttachment,
   type SessionConnections } from "./api.ts";
 import type { Attachment } from "../../contracts/generated/attachment-v1.ts";
 import { ImageThumb } from "./AttachmentImage.tsx";
@@ -105,8 +104,8 @@ function WorkStatus({ session, live, locale }: { session: SessionRow; live?: Liv
 
 type KeptComposer = { attachments: Attachment[]; messageRequestId: string; sendUnconfirmed: boolean };
 
-function Conversation({ session, snapshot, locale, live, canSend, canCompose, canRestart, send, abort, restart, onInspector, commandActions }: { session: SessionRow;
-  snapshot?: PiagentWebUICanonicalSnapshotV1; locale: UiLocale; live?: LiveConversation; canSend: boolean; canCompose: boolean;
+function Conversation({ session, snapshot, options, locale, live, canSend, canCompose, canRestart, canSetModel, canSetThinking, send, abort, restart, onInspector, commandActions }: { session: SessionRow;
+  snapshot?: PiagentWebUICanonicalSnapshotV1; options?: SessionCreationOptions; locale: UiLocale; live?: LiveConversation; canSend: boolean; canCompose: boolean; canSetModel?: boolean; canSetThinking?: boolean;
   commandActions: Omit<ConversationCommandContext["actions"], "stop">;
   send(message: string, attachment?: { messageRequestId: string; attachmentRefs: string[]; attachments?: Attachment[]; workflow?: Workflow }): Promise<SessionSendResult>;
   abort(): Promise<unknown>; restart(): Promise<unknown>; canRestart: boolean; onInspector(value: SessionWorkspaceId): void }) {
@@ -295,11 +294,11 @@ function Conversation({ session, snapshot, locale, live, canSend, canCompose, ca
       display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       {!canSend && session.modelLabel === "agent-watch-auto" && <CompanyReconnect key={session.sessionRef} locale={locale} onConnected={() => setTranscriptLoad((value) => value + 1)} />}
       <Box sx={{ width: "100%" }}><SessionTranscript key={session.sessionRef} reload={transcriptLoad} sessionRef={session.sessionRef} sessionRevision={session.sessionRevision}
-        live={live} helpers={session.managedHelpers ?? undefined} approvals={snapshot?.approvals} locale={locale} onOpenActivity={() => onInspector("activity")}
+        live={live} helpers={session.managedHelpers ?? undefined} approvals={snapshot?.approvals} plan={session.managedPlan} locale={locale} onOpenActivity={() => onInspector("activity")}
         onContinue={canSend && !submitting && !sendUnconfirmed && session.liveState !== "running" && (!live || live.complete) ? () => void continueTask() : undefined} /></Box>
     </Box>
     <Box sx={{ position: "sticky", bottom: "var(--piagent-status-bar, 0px)", px: { xs: 1.5, sm: 2.5 }, pb: 2.5,
-      background: "linear-gradient(transparent, var(--piagent-palette-background-default) 25%)" }}>
+      bgcolor: "background.default" }}>
       <ProjectWarning session={session} locale={locale} />
       {session.state === "terminal-owned" && <Alert severity="info" role="status" sx={{ maxWidth: 820, mx: "auto", mb: 1 }}>
         {localize(locale, "Cuộc trò chuyện này đang chạy trong Terminal hoặc một tiến trình Piagent khác. Trang này tự cập nhật để bạn theo dõi; gửi tin nhắn khi nó chạy xong.",
@@ -326,11 +325,8 @@ function Conversation({ session, snapshot, locale, live, canSend, canCompose, ca
               ? localize(locale, "Runtime vừa được cập nhật. Piagent đang khởi động lại session an toàn sau lượt hiện tại.", "The runtime was updated. Piagent is safely restarting the session after the current turn.")
               : localize(locale, "Phát hiện runtime mới. Piagent sẽ giữ câu trả lời hiện tại rồi tự khởi động lại session.", "A new runtime was detected. Piagent will preserve the current response and restart the session automatically.")}
       </Alert>}
-      <Box sx={{ position: "relative", maxWidth: 860, mx: "auto", border: 1, borderColor: dragging ? "primary.main" : "divider",
-        borderStyle: dragging ? "dashed" : "solid", borderRadius: 2, bgcolor: "background.paper", px: 1.5, pt: 1.25, pb: 1,
-        boxShadow: "0 12px 40px -18px rgba(0,0,0,.5)", transition: "border-color .16s, box-shadow .16s",
-        "&:focus-within": { borderColor: "rgba(var(--piagent-palette-primary-mainChannel) / .55)",
-          boxShadow: "0 0 0 3px rgba(var(--piagent-palette-primary-mainChannel) / .14), 0 12px 40px -18px rgba(0,0,0,.5)" } }}
+      <Box className="prompt-input" sx={{ position: "relative", maxWidth: 860, mx: "auto", px: 1.5, pt: 1.25, pb: 1,
+        borderStyle: dragging ? "dashed" : undefined, borderColor: dragging ? "primary.main" : undefined }}
       onDragEnter={(event) => { if (dragCarriesFiles(event.dataTransfer)) { dragDepth.current += 1; setDragging(true); } }}
       onDragOver={(event) => { if (dragCarriesFiles(event.dataTransfer)) { event.preventDefault(); event.dataTransfer.dropEffect = canAttach ? "copy" : "none"; } }}
       onDragLeave={(event) => { if (dragCarriesFiles(event.dataTransfer)) { dragDepth.current -= 1; if (dragDepth.current <= 0) { dragDepth.current = 0; setDragging(false); } } }}
@@ -376,32 +372,32 @@ function Conversation({ session, snapshot, locale, live, canSend, canCompose, ca
         <ActionConfirmationDialog open={pendingCommand !== null} title={pendingCommand?.title ?? ""} description={pendingCommand?.description ?? ""}
           confirmLabel={pendingCommand?.confirmLabel ?? ""} cancelLabel={localize(locale, "Huỷ", "Cancel")} onCancel={() => setPendingCommand(null)}
           onConfirm={() => { const command = pendingCommand; setPendingCommand(null); if (command) void command.run().then(setCommandNotice); }} />
-        <Collapse in={advancedOpen} id="piagent-message-options">
-          <Box sx={{ mt: .65, p: .85, borderRadius: 1, bgcolor: "action.hover" }}>
-            <SessionComposerControls session={session} snapshot={snapshot} connections={connections} locale={locale}
-              onOpenChanges={() => onInspector("source")} onConnectionsChanged={refreshConnections} />
-            <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: .75, flexWrap: "wrap" }}>
-              {attachmentsCapability?.status === "available" && <Tooltip title={localize(locale,
-                "Chọn file, hoặc kéo thả / dán thẳng vào khung chat", "Pick a file, or drag and drop / paste straight into the chat")}>
-                <Button component="label" size="small" color="inherit" startIcon={<AttachFileRounded />} disabled={!canAttach}
-                  aria-label={`${localize(locale, "Đính kèm", "Attach")} (${attachments.length}/${MAX_ATTACHMENTS})`}>
-                  {localize(locale, "Đính kèm", "Attach")}
-                  <input type="file" multiple hidden disabled={!canAttach} accept={acceptTypes || undefined}
-                    onChange={(event) => { void takeFiles(event.target.files); event.currentTarget.value = ""; }} />
-                </Button></Tooltip>}
-            </Stack>
-
-          </Box>
-        </Collapse>
-        <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mt: .5, gap: 1 }}>
-          <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: 1 }}>
-            <Tooltip title={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "File và công cụ", "Files and tools")}>
+        <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-end", mt: .75, gap: 1 }}>
+          <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: .5, flexWrap: "wrap" }}>
+            {attachmentsCapability?.status === "available" && <Tooltip title={localize(locale,
+              "Chọn file, hoặc kéo thả / dán thẳng vào khung chat", "Pick a file, or drag and drop / paste straight into the chat")}>
+              <IconButton component="label" size="small" disabled={!canAttach}
+                aria-label={`${localize(locale, "Đính kèm", "Attach")} (${attachments.length}/${MAX_ATTACHMENTS})`}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+                  event.preventDefault();
+                  event.currentTarget.querySelector("input")?.click();
+                }}>
+                <AttachFileRounded fontSize="small" />
+                <input type="file" multiple hidden disabled={!canAttach} accept={acceptTypes || undefined}
+                  onChange={(event) => { void takeFiles(event.target.files); event.currentTarget.value = ""; }} />
+              </IconButton>
+            </Tooltip>}
+            <Tooltip title={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Công cụ", "Tools")}>
               <IconButton size="small" aria-label={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Thêm tùy chọn", "More options")}
                 aria-expanded={advancedOpen} aria-controls="piagent-message-options" onClick={() => setAdvancedOpen((value) => !value)}
                 sx={{ bgcolor: advancedOpen ? "action.selected" : "transparent" }}>
                 <AddRounded fontSize="small" sx={{ transition: "transform .16s ease", transform: advancedOpen ? "rotate(45deg)" : "none" }} />
               </IconButton>
             </Tooltip>
+            <SessionComposerControls session={session} snapshot={snapshot} connections={connections} locale={locale} toolsOpen={advancedOpen}
+              options={options} canSetModel={canSetModel} canSetThinking={canSetThinking} onSetModel={commandActions.setModel} onSetThinking={commandActions.setThinking}
+              onOpenChanges={() => onInspector("source")} onConnectionsChanged={refreshConnections} />
             <Typography variant="caption" color={attachError || sendNotice?.tone === "error" ? "error"
               : sendNotice ? "warning.main" : "text.disabled"} noWrap={!sendNotice}
               sx={{ display: { xs: attachError || sendNotice || uploading ? "block" : "none", sm: "block" } }}>
@@ -415,7 +411,7 @@ function Conversation({ session, snapshot, locale, live, canSend, canCompose, ca
           {live?.operationRef && !live.complete && live.abortable !== false
             ? <Button color="error" variant="outlined" size="small" startIcon={<StopCircleRounded />} onClick={() => void abort()} sx={{ borderRadius: 999 }}>{localize(locale, "Dừng", "Stop")}</Button>
             : <IconButton aria-label={localize(locale, "Gửi", "Send")} disabled={!canSend || submitting || sendUnconfirmed || !draft.trim()} color="primary" onClick={() => void submit()}
-              sx={{ width: 32, height: 32, borderRadius: 999, bgcolor: "primary.main", color: "primary.contrastText", transition: "transform .12s, background-color .16s",
+              sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: 1, bgcolor: "primary.main", color: "primary.contrastText", transition: "transform .12s, background-color .16s",
                 "&:hover": { bgcolor: "primary.main", color: "primary.contrastText", transform: "translateY(-1px)" }, "&.Mui-disabled": { bgcolor: "action.disabledBackground" } }}><ArrowUpwardRounded fontSize="small" /></IconButton>}
         </Stack>
       </Box>
@@ -689,6 +685,14 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
     finally { setActionBusy(false); }
   };
 
+  const [conversationOptions, setConversationOptions] = useState<SessionCreationOptions>();
+  const hasConversation = view === "chat" && Boolean(selected);
+  useEffect(() => {
+    if (!hasConversation) return;
+    const controller = new AbortController();
+    void readSessionCreationOptions(controller.signal).then(setConversationOptions).catch(() => undefined);
+    return () => controller.abort();
+  }, [hasConversation]);
   const sidebar = <SessionSidebar locale={locale} canCreate={canCreate} query={query} onQuery={setQuery} groups={projectGroups}
     count={sessions.length} selectedRef={view === "chat" ? selected?.sessionRef : undefined} showArchived={showArchived} archivedCount={archivedCount}
     settingsOpen={settingsOpen} connection={connection} live={live} unseen={attention.unseen} onSelect={choose} onAction={beginSessionAction}
@@ -720,12 +724,9 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
           <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3, minWidth: 24 }}>{selected.projectLabel}</Box>
           {(selected.gitBranch || Boolean(selected.gitRepositories?.length)) && <><Box component="span" aria-hidden sx={{ color: "text.disabled" }}>·</Box><BranchSwitcher projectRef={selected.projectRef} projectLabel={selected.projectLabel} branch={selected.gitBranch} repositories={selected.gitRepositories} locale={locale} maxWidth="45%"
             onSwitched={() => void refresh()} /></>}</Typography>}</Box>
-      {view === "chat" && selected && <><SessionComposerControls placement="header" compact={inspectorOpen} session={selected} snapshot={currentInspection} locale={locale}
+      {view === "chat" && selected && <><SessionComposerControls placement="header" compact={inspectorOpen} options={conversationOptions} session={selected} snapshot={currentInspection} locale={locale}
         onOpenChanges={() => openInspector("source")}
-        canSetModel={connection === "connected" && capabilities?.capabilities.sessionActions.setModel.status === "available"}
-        canSetThinking={connection === "connected" && capabilities?.capabilities.sessionActions.setThinking.status === "available"}
         canSetPermission={connection === "connected" && capabilities?.capabilities.sessionActions.setPermission.status === "available"}
-        onSetModel={(modelRef) => setModel(selected, modelRef)} onSetThinking={(value) => setThinking(selected, value)}
         onSetPermission={(value) => setPermission(selected, value)} onSetFast={(value) => setFast(selected, value)} />
         <Box sx={{ display: { xs: "none", sm: inspectorOpen ? "none" : "block" } }}><WorkStatus session={selected} live={selectedLive} locale={locale} /></Box>
         <Box aria-hidden="true" sx={{ width: "1px", height: 20, bgcolor: "divider", mx: .5, display: { xs: "none", sm: "block" } }} /><Tooltip title="Source Changes"><IconButton aria-label={localize(locale, "Mở Source Changes Inspector", "Open Source Changes Inspector")}
@@ -746,11 +747,13 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
       pt: `${HEADER_HEIGHT}px`, transition: "margin-right .2s ease" }}>
       {view === "new" ? <NewSessionPage active defaultProjectRef={launchProject ?? selected?.projectRef} busy={creatingSession} error={createError} onCancel={() => setView("chat")}
         onCreate={(value) => createNewSession(value)} />
-        : selected ? <SessionEditorLayout key={selected.sessionRef} sessionRef={selected.sessionRef} navigationHost={workspaceNavigationHost} sidebarMode={workspaceSidebarMode} onSection={setWorkspaceSidebarMode}><Conversation key={selected.sessionRef} session={selected} snapshot={currentInspection} locale={locale} live={live[selected.sessionRef]}
+        : selected ? <SessionEditorLayout key={selected.sessionRef} sessionRef={selected.sessionRef} navigationHost={workspaceNavigationHost} sidebarMode={workspaceSidebarMode} onSection={setWorkspaceSidebarMode}><Conversation key={selected.sessionRef} options={conversationOptions} session={selected} snapshot={currentInspection} locale={locale} live={live[selected.sessionRef]}
             commandActions={{ setModel: (modelRef) => setModel(selected, modelRef), setThinking: (level) => setThinking(selected, level), setFast: (on) => setFast(selected, on),
               setPermission: (value) => setPermission(selected, value), rename: (title) => rename(selected, title), fork: () => fork(selected, null), pin: (on) => pin(selected, on),
               archive: () => archive(selected), newChat: () => { setCreateError(null); setView("new"); }, openChanges: () => openInspector("source"), openSettings: () => openSettings("general") }}
             canSend={canCompose && !ownTurnRuns && selected.composerAvailable} canCompose={canCompose}
+            canSetModel={connection === "connected" && capabilities?.capabilities.sessionActions.setModel.status === "available"}
+            canSetThinking={connection === "connected" && capabilities?.capabilities.sessionActions.setThinking.status === "available"}
             canRestart={connection === "connected" && capabilities?.capabilities.sessionActions.release.status === "available"
               && capabilities?.capabilities.sessionActions.acquire.status === "available"}
             send={(message, attachment) => send(selected, message, attachment)} abort={() => abort(selected).catch((error) => setNotice({

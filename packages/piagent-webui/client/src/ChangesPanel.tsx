@@ -1,9 +1,6 @@
+import { PlanChecklist, planProgress } from "./PlanChecklist.tsx";
 import { useEffect, useState } from "react";
 import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
-import CheckBoxOutlineBlankRounded from "@mui/icons-material/CheckBoxOutlineBlankRounded";
-import CheckBoxRounded from "@mui/icons-material/CheckBoxRounded";
-import PlayCircleOutlineRounded from "@mui/icons-material/PlayCircleOutlineRounded";
-import RemoveCircleOutlineRounded from "@mui/icons-material/RemoveCircleOutlineRounded";
 import CallSplitRounded from "@mui/icons-material/CallSplitRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import DifferenceRounded from "@mui/icons-material/DifferenceRounded";
@@ -67,7 +64,6 @@ export function ChangesPanel({ session, snapshot, live, locale, onOpenReview, on
   const used = known ? context.tokens : session.contextUsage.usedTokens;
   // A Harness without helpers shows no helper count.
   const helpers = session.managedHelpers?.maximum === 0 ? undefined : session.managedHelpers, plan = session.managedPlan, process = session.managedProcess;
-  const done = plan?.steps.filter((step) => step.status === "completed").length ?? 0;
   const helperRuns = (live?.activities ?? []).filter((activity) => liveToolKind(activity.toolLabel) === "subagent"), subagents = helperRows(live?.activities ?? [], locale);
   return <Box role="region" sx={{ height: "100%", overflowY: "auto", bgcolor: "background.paper" }} aria-label={localize(locale, "Thay đổi và ngữ cảnh", "Changes and context")}>
     <Stack direction="row" sx={{ alignItems: "center", gap: 1, px: 2, minHeight: 52, borderBottom: 1, borderColor: "divider" }}>
@@ -97,15 +93,8 @@ export function ChangesPanel({ session, snapshot, live, locale, onOpenReview, on
           {(file.stats?.deletions ?? 0) > 0 && <Box component="span" sx={toneText("error")}>−{file.stats.deletions}</Box>}</Typography>
       </Stack>)}</Stack>
     </Section>
-    {(plan || process) && <Section title={plan ? plan.head ?? localize(locale, `Plan · ${done}/${plan.steps.length}`, `Plan · ${done}/${plan.steps.length}`) : localize(locale, "Tiến trình", "Process")}>
-      {plan && <Stack component="ol" spacing={.25} sx={{ m: 0, p: 0, listStyle: "none" }} aria-label={localize(locale, "Plan của agent", "Agent plan")}>{plan.steps.map((step, index) => {
-        const Icon = step.status === "completed" ? CheckBoxRounded : step.status === "in_progress" ? PlayCircleOutlineRounded : step.status === "deferred" ? RemoveCircleOutlineRounded : CheckBoxOutlineBlankRounded;
-        return <Stack component="li" key={index} direction="row" sx={{ alignItems: "flex-start", gap: .75, py: .25 }}
-          aria-label={`${step.step}: ${step.status === "completed" ? localize(locale, "xong", "done") : step.status === "in_progress" ? localize(locale, "đang làm", "in progress") : step.status === "deferred" ? localize(locale, "để sau", "left for later") : localize(locale, "chưa làm", "pending")}`}>
-          <Icon sx={{ fontSize: 16, mt: .2, color: step.status === "in_progress" ? "primary.main" : "text.secondary" }} />
-          <Typography variant="body2" sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", ...(step.status === "completed" ? { color: "text.secondary", textDecoration: "line-through" } : step.status === "deferred" ? { color: "text.disabled", fontStyle: "italic" } : {}),
-            ...(step.status === "in_progress" ? { fontWeight: 600 } : {}) }}>{step.step}{step.source && <Box component="span" sx={{ ml: .75, color: "text.secondary", fontSize: 11.5 }}>+{step.source}</Box>}{step.status === "deferred" && <Box component="span" sx={{ ml: .75, fontSize: 11.5 }}>{localize(locale, "(để phase sau)", "(next phase)")}</Box>}</Typography></Stack>;
-      })}</Stack>}
+    {(plan || process) && <Section title={plan ? plan.head ?? `Plan · ${planProgress(plan)}` : localize(locale, "Tiến trình", "Process")}>
+      {plan && <PlanChecklist plan={plan} locale={locale} />}
       {process && process.outcome !== "no_change" && <Typography variant="body2" role="status" sx={{ mt: plan ? 1 : 0, ...toneText(processTone(process)) }}>
         {localize(locale, "Lượt sửa code gần nhất: ", "Last code-changing turn: ")}{outcomeText(process, locale)}</Typography>}
     </Section>}

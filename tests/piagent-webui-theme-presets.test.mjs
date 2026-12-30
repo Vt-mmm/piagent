@@ -27,3 +27,16 @@ test("light and dark defaults exist and Dracula is offered", () => {
   assert.equal(themePreset("dracula")?.label, "Dracula");
   assert.equal(themePreset("missing"), undefined);
 });
+
+test("Gọn palettes give syntax and ANSI foregrounds AA contrast on their working surfaces", () => {
+  for (const id of ["gon-dark", "gon-light"]) {
+    const preset = themePreset(id);
+    assert.ok(preset);
+    for (const background of [preset.background, preset.paper]) {
+      for (const [label, color] of Object.entries({ ...preset.syntax, muted: preset.muted, success: preset.success, warning: preset.warning, error: preset.error }))
+        assert.ok(contrast(color, background) >= 4.5, `${id} ${label} on ${background}`);
+      for (const [index, color] of preset.ansi.entries())
+        assert.ok(contrast(color, background) >= 4.5, `${id} ANSI ${index} on ${background}`);
+    }
+  }
+});

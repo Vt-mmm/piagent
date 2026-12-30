@@ -1,13 +1,16 @@
 import { WorkspaceMentions } from "./workspace-navigation.tsx";
-import { BrandMark } from "./BrandMark.tsx";
 import { TurnCheckpointButton } from "./CheckpointTimeline.tsx";
-import { lazy, memo, Suspense, type ReactNode } from "react";
+import { lazy, memo, Suspense, useId, useState, type ReactNode } from "react";
+import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import NotesRounded from "@mui/icons-material/NotesRounded";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
 import ErrorOutlineRounded from "@mui/icons-material/ErrorOutlineRounded";
 import ImageOutlined from "@mui/icons-material/ImageOutlined";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
@@ -19,8 +22,8 @@ import { attachmentDetail } from "./attachment-intake.ts";
 import { AttachmentImage, type ImageSource } from "./AttachmentImage.tsx";
 import { companyFailureCopy, failureContinuable, failureRole } from "./company-failure.tsx";
 import { streamingSplit, type LiveActivity } from "./live-state-view-model.ts";
-import { compactTokens, turnSeconds, turnTokensPerSecond, type TimelineFailure, type TimelineTurn } from "./timeline-view-model.ts";
-import { liveToolKind, ToolCard } from "./ToolCard.tsx";
+import { compactTokens, turnSeconds, turnTokensPerSecond, type TimelineFailure, type TimelineStep, type TimelineTurn } from "./timeline-view-model.ts";
+import { importantToolStep, liveToolKind, ToolCard } from "./ToolCard.tsx";
 import { ProcessNote } from "./ProcessNote.tsx";
 import { TurnEndNote } from "./TurnEndNote.tsx";
 import { localize, type UiLocale } from "./ui-preferences.tsx";
@@ -117,17 +120,54 @@ export function TurnFailure({ code, detail, locale, onContinue }: { code: string
 
 export function UserBubble({ text, attachments, images, note, locale }: { text: string | null; attachments: readonly (AttachmentSummary | Attachment)[];
   images?: MessageImages; note?: string | null; locale: UiLocale }) {
-  return <Box sx={{ alignSelf: "flex-end", maxWidth: "82%", bgcolor: "action.selected", borderRadius: 1, px: 2, py: 1.4 }}>
+  return <Box className="user-message-bubble">
     <AttachmentCards attachments={attachments} images={images} locale={locale} />
     {text && <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.7 }}><WorkspaceMentions>{text}</WorkspaceMentions></Typography>}
     {note && <Typography variant="caption" color="text.secondary">{note}</Typography>}
   </Box>;
 }
 
-// The agent's side of a turn: its steps, then its answer, under one mark.
 export function AgentBlock({ children }: { children: ReactNode }) {
-  return <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}><BrandMark size={26} />
-    <Stack spacing={1} sx={{ minWidth: 0, flex: 1 }}><Typography sx={{ fontWeight: 600 }}>Piagent</Typography>{children}</Stack></Box>;
+  return <Stack spacing={1} sx={{ minWidth: 0 }}>{children}</Stack>;
+}
+
+type TraceStep = { key: string; kind?: string; target?: string | null; completed?: boolean; prominent?: boolean; content: ReactNode };
+
+function TurnTrace({ steps, locale }: { steps: TraceStep[]; locale: UiLocale }) {
+  const [open, setOpen] = useState(false), stepListId = useId();
+  if (!steps.length) return null;
+  const reads = new Set(steps.filter(step => step.kind === "read" && step.completed && step.target).map(step => step.target)).size;
+  const commands = steps.filter(step => step.kind === "command" && step.completed).length;
+  const outcomes = [
+    reads ? localize(locale, `Đã đọc ${reads} tệp`, `Read ${reads} ${reads === 1 ? "file" : "files"}`) : null,
+    commands ? localize(locale, `chạy ${commands} lệnh`, `ran ${commands} ${commands === 1 ? "command" : "commands"}`) : null
+  ].filter(Boolean).join(", ");
+  return <Box>
+    {steps.length > 1 && <ButtonBase className="trace-row trace-summary" aria-expanded={open} aria-controls={stepListId} onClick={() => setOpen(!open)}>
+      <AccountTreeOutlined sx={{ fontSize: 16 }} />
+      {outcomes || localize(locale, `${steps.length} bước`, `${steps.length} steps`)}
+      {outcomes && <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>· {localize(locale, `${steps.length} bước`, `${steps.length} steps`)}</Box>}
+      <ExpandMoreRounded className="trace-chevron" sx={{ fontSize: 16, transform: open ? "rotate(180deg)" : "none" }} />
+    </ButtonBase>}
+    <div id={stepListId} className={steps.length > 1 ? "trace-steps" : undefined}>
+      {steps.map(step => <div key={step.key} hidden={steps.length > 1 && !open && !step.prominent}>{step.content}</div>)}
+    </div>
+  </Box>;
+}
+
+function TurnNote({ step, defaultOpen, locale }: { step: Extract<TimelineStep, { kind: "note" }>; defaultOpen: boolean; locale: UiLocale }) {
+  return <details className="trace-note" open={defaultOpen || undefined}>
+    <summary className="trace-row">
+      <NotesRounded sx={{ fontSize: 16 }} />
+      {step.beforeReview ? localize(locale, "Bản trước review · chưa phải kết quả cuối", "Before review · not the final result")
+        : step.draft ? localize(locale, "Trả lời giữa chừng · harness yêu cầu làm tiếp", "Interim answer · the harness asked for more")
+          : localize(locale, "Ghi chú tiến độ", "Progress note")}
+      <ExpandMoreRounded className="trace-chevron" sx={{ fontSize: 16 }} />
+    </summary>
+    <Box className="trace-detail" sx={{ fontSize: ".875rem", color: "text.secondary", p: 1.25 }}>
+      <AssistantText>{step.text}</AssistantText>
+    </Box>
+  </details>;
 }
 
 function contentNote(item: TranscriptItem, locale: UiLocale): string | null {
@@ -161,15 +201,14 @@ export const TimelineTurnView = memo(function TimelineTurnView({ turn, sessionRe
     <UserBubble text={turn.user.content.text} attachments={turn.user.attachments ?? []} note={contentNote(turn.user, locale)} locale={locale}
       images={sessionRef ? { sessionRef, messageRef: turn.user.messageRef } : undefined} />
     {agent && <AgentBlock>
-      {turn.steps.map((step) => step.kind === "tool" ? <ToolCard key={step.key} tool={step.tool} locale={locale} />
-        : step.kind === "process" ? <ProcessNote key={step.key} process={step.process} locale={locale} />
-        : <Box key={step.key} sx={{ color: "text.secondary", fontSize: ".875rem", "& .MuiTypography-root": { fontSize: "inherit" },
-          ...(step.draft ? { borderLeft: 2, borderColor: "divider", pl: 1.5 } : {}) }}>
-          {step.draft ? <details open={!turn.answer && step === lastDraft}>
-            <summary style={{ cursor: "pointer" }}><Typography variant="caption" component="span" color="text.disabled" sx={{ fontWeight: 600 }}>
-              {step.beforeReview ? localize(locale, "Bản trước review · chưa phải kết quả cuối", "Before review · not the final result")
-                : localize(locale, "Trả lời giữa chừng · harness yêu cầu làm tiếp", "Interim answer · the harness asked for more")}</Typography></summary>
-            <AssistantText>{step.text}</AssistantText></details> : <AssistantText>{step.text}</AssistantText>}</Box>)}
+      <TurnTrace locale={locale} steps={turn.steps.map((step) => {
+        if (step.kind === "tool") return { key: step.key, kind: step.tool.summary?.kind, target: step.tool.summary?.target,
+          completed: step.tool.state === "completed" && !step.tool.result?.isError, prominent: step.tool.state === "requested" || importantToolStep(step.tool),
+          content: <ToolCard tool={step.tool} locale={locale} /> };
+        if (step.kind === "process") return { key: step.key, prominent: true, content: <ProcessNote process={step.process} locale={locale} /> };
+        const defaultOpen = !turn.answer && step === lastDraft;
+        return { key: step.key, prominent: Boolean(step.draft), content: <TurnNote step={step} defaultOpen={defaultOpen} locale={locale} /> };
+      })} />
       {turn.failure && <TurnFailure code={turn.failure} detail={turn.failureDetail} locale={locale} onContinue={onContinue} />}
       {unanswered && <Alert severity="info" variant="outlined" sx={{ alignSelf: "stretch" }}
         action={<Button color="inherit" size="small" onClick={onContinue}>{localize(locale, "Tiếp tục", "Continue")}</Button>}>
@@ -203,8 +242,13 @@ export function LiveTurnView({ user, attachments, activities, assistant, running
   return <Stack spacing={1.5}>
     {user && <UserBubble text={user} attachments={attachments} locale={locale} />}
     <AgentBlock>
-      {activities.map((activity) => <ToolCard key={activity.toolCallRef} live locale={locale} waiting={activity.toolLabel === "capacity-wait"} tool={{ toolName: liveStepName(activity.toolLabel, locale), state: activity.state,
-        summary: { kind: liveToolKind(activity.toolLabel), target: activity.fileLabel ?? null, detail: null } }} />)}
+      <TurnTrace locale={locale} steps={activities.map((activity) => {
+        const kind = liveToolKind(activity.toolLabel);
+        return { key: activity.toolCallRef, kind, target: activity.fileLabel, completed: activity.state === "completed",
+          prominent: activity.state !== "completed",
+          content: <ToolCard locale={locale} waiting={activity.toolLabel === "capacity-wait"} tool={{ toolName: liveStepName(activity.toolLabel, locale), state: activity.state,
+            summary: { kind, target: activity.fileLabel ?? null, detail: activity.detail ?? null } }} /> };
+      })} />
       {failure && <TurnFailure code={failure} locale={locale} />}
       {assistant && <Box className={running ? "streaming-answer" : undefined}>{running ? <StreamingAnswer text={assistant} /> : <AssistantText>{assistant}</AssistantText>}</Box>}
       {running && status}

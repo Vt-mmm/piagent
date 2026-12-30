@@ -119,9 +119,9 @@ export function useComposerSuggestions({ projectRef, value, onChange, locale, bu
       : kind === "skill" ? <AutoAwesomeOutlined fontSize="small" color="secondary" /> : <TerminalRounded fontSize="small" color="primary" />;
   const title = mode === "command" ? localize(locale, "Lệnh và skill", "Commands and skills") : localize(locale, "File và folder", "Files and folders");
   const anchor = inputRef.current;
-  const menu = <Popper open={open} anchorEl={anchor} placement="top-start" disablePortal sx={{ zIndex: 1350, width: Math.min(640, anchor?.clientWidth ?? 640) }}
+  const menu = <Popper open={open} anchorEl={anchor} placement="top-start" disablePortal sx={{ zIndex: 1350, width: Math.min(640, anchor?.clientWidth ?? 640), maxWidth: "calc(100vw - 32px)" }}
     modifiers={[{ name: "offset", options: { offset: [0, 10] } }]}>
-    <Paper elevation={8} sx={{ borderRadius: 1, overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: 340 }}>
+    <Paper variant="outlined" sx={{ borderRadius: "8px", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: 340 }}>
       <Typography variant="caption" color="text.secondary" sx={{ px: 1.5, pt: 1, pb: .5 }}>
         {mode === "command"
           ? localize(locale, "Lệnh và skill của project và trên máy này · Tab để chọn", "Commands and skills of the project and on this computer · Tab to pick")
@@ -134,7 +134,7 @@ export function useComposerSuggestions({ projectRef, value, onChange, locale, bu
           sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, px: 1, py: .55, borderRadius: 1, cursor: "pointer",
             bgcolor: index === active ? "action.selected" : "transparent" }}>
           {icon(item.icon)}
-          <Typography noWrap sx={{ flexShrink: 0, maxWidth: "55%", fontSize: 14, fontWeight: 600 }}>{item.label}</Typography>
+          <Typography noWrap sx={{ flexShrink: 0, maxWidth: "55%", fontSize: 12, fontWeight: 600, px: .75, py: .25, borderRadius: 1, bgcolor: "action.hover" }}>{item.label}</Typography>
           {item.hint && <Typography noWrap variant="caption" sx={{ flexShrink: 0, maxWidth: "25%", fontFamily: "monospace" }}>{item.hint}</Typography>}
           <Typography noWrap variant="caption" color="text.secondary" sx={{ minWidth: 0 }}>{item.detail}</Typography>
         </Box>)}

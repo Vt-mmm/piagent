@@ -1502,6 +1502,68 @@ test("a conversation opens at its newest message, keeps its place across switchi
   } finally { processTranscript = []; }
 });
 
+for (const theme of ["gon-dark", "gon-light"]) {
+  test(`Gọn transcript and theme contrast · ${theme}`, async ({ page }) => {
+    const base = transcriptFixture.items[0];
+    const item = (id, role, text, toolCalls = []) => ({ ...base, role, messageRef: `message_gon_${id}`,
+      content: { ...base.content, text, textChars: text.length }, toolCalls });
+    const tool = (id, kind, target, extra = {}) => ({ toolCallRef: `tool_gon_${id}`, toolName: id, state: "completed",
+      summary: { kind, target, detail: null }, ...extra });
+    processTranscript = [
+      item("user", "user", "Đọc và sửa giỏ thử nghiệm"),
+      item("note", "custom", "So sánh các **ca kiểm tra** trước và sau."),
+      item("tools", "assistant", "", [
+        tool("read", "read", "src/cart.ts", { result: { text: "File preview for the test", isError: false, truncated: false } }),
+        tool("edit", "edit", "src/cart.ts", { change: { added: 1, removed: 1, preview: "-return oldTotal;\n+return newTotal;", truncated: false } }),
+        tool("verify", "command", "npm run check"),
+        tool("running", "command", "npm run watch", { state: "requested" }),
+        tool("offline", "command", "npm run integration", { state: "failed", result: { text: "Fixture is offline", isError: true, truncated: false } })
+      ]),
+      item("answer", "assistant", "## Kết quả thử nghiệm\n\nĐã sửa công thức tính tổng.\n\n```ts\nconst total = 42;\n```")
+    ];
+    await page.addInitScript((theme) => localStorage.setItem("piagent-webui-theme", theme), theme);
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.goto(server.issueLaunchUrl());
+      await expect(page.getByRole("heading", { name: "Kết quả thử nghiệm" })).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute("data-piagent-theme", theme);
+      await expect(page.locator(".markdown-message pre")).toContainText("const total = 42;");
+      await expect(page.getByText("+return newTotal;", { exact: true })).toBeVisible();
+      await expect(page.getByText("Fixture is offline", { exact: true })).toBeVisible();
+      const running = page.locator(".trace-row").filter({ hasText: "npm run watch" }).locator(".chat-shimmer");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(running).toHaveCSS("animation-name", "none");
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(running).toHaveCSS("animation-name", "chat-shimmer");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const trace = page.getByRole("button", { name: /Đã đọc 1 tệp, chạy 1 lệnh/ });
+      await expect(trace).toHaveAttribute("aria-expanded", "false");
+      await expect(page.getByText("npm run check", { exact: true })).toBeHidden();
+      await trace.focus();
+      await page.keyboard.press("Enter");
+      await expect(trace).toHaveAttribute("aria-expanded", "true");
+      const read = page.getByRole("button", { name: /Đọc src\/cart.ts/ });
+      await read.click();
+      await expect(page.getByText("File preview for the test")).toBeVisible();
+      await page.getByText("Ghi chú tiến độ", { exact: true }).click();
+      await expect(page.locator(".trace-note .markdown-message strong")).toHaveText("ca kiểm tra");
+      await expect(page.getByRole("button", { name: /Đính kèm/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Đổi model và mức suy luận" })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const style = await page.evaluate(() => ({
+        background: getComputedStyle(document.body).backgroundColor,
+        font: getComputedStyle(document.querySelector(".markdown-message")).fontFamily,
+        localFontLoaded: [...document.fonts].some(font => font.family.includes("Geist") && font.status === "loaded"),
+        overflow: document.body.scrollWidth > window.innerWidth
+      }));
+      expect(style).toEqual({ background: theme === "gon-dark" ? "rgb(9, 9, 11)" : "rgb(255, 255, 255)",
+        font: expect.stringContaining("Geist Variable"), localFontLoaded: true, overflow: false });
+      const audit = await new AxeBuilder({ page }).include(".prompt-input").include(".markdown-message").withRules(["color-contrast"]).analyze();
+      expect(audit.violations).toEqual([]);
+    } finally { processTranscript = []; }
+  });
+}
+
 // An Enter that commits Vietnamese (or any input-method) text only finishes
 // the word; Enter pressed twice before the page re-renders creates one
 // conversation and sends one message. A member saw two identical

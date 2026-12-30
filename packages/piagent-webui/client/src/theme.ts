@@ -1,5 +1,5 @@
 import { alpha, createTheme } from "@mui/material/styles";
-import type { ThemePreset } from "./theme-presets.ts";
+import { isGonTheme, type ThemePreset } from "./theme-presets.ts";
 
 // One design scale for the whole dashboard: controls 6–8px, cards and menus
 // 10px, dialogs 14px; 14px text; 32–36px rows; motion 120–200ms. Colours come
@@ -7,28 +7,33 @@ import type { ThemePreset } from "./theme-presets.ts";
 export function createPiagentTheme(preset: ThemePreset) {
   const dark = preset.mode === "dark", mode = preset.mode;
   const { primary, secondary, background, paper, text, muted, divider } = preset;
-  const raised = dark ? `0 16px 48px -12px ${alpha("#000", 0.7)}, 0 0 0 1px ${alpha(text, 0.06)}`
+  const gon = isGonTheme(preset);
+  const controlRadius = gon ? 6 : 8, surfaceRadius = gon ? 8 : 10;
+  const surfaceBorder = gon ? { border: `1px solid ${divider}` } : {};
+  const systemFont = 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif';
+  const raised = gon ? `0 2px 8px ${alpha("#000", dark ? 0.28 : 0.1)}` : dark ? `0 16px 48px -12px ${alpha("#000", 0.7)}, 0 0 0 1px ${alpha(text, 0.06)}`
     : `0 16px 40px -16px ${alpha("#1a1a2e", 0.25)}, 0 0 0 1px ${alpha(text, 0.06)}`;
-  const focusRing = `0 0 0 3px ${alpha(primary, dark ? 0.28 : 0.22)}`;
+  const focusRing = `0 0 0 3px ${alpha(primary, gon ? 0.52 : dark ? 0.28 : 0.22)}`;
   return createTheme({
   cssVariables: { cssVarPrefix: "piagent" },
   palette: {
     mode,
     primary: { main: primary, contrastText: preset.onPrimary },
     secondary: { main: secondary },
-    success: { main: secondary },
+    success: { main: preset.success ?? secondary },
+    ...(gon ? { info: { main: muted } } : {}),
     warning: { main: preset.warning },
     error: { main: preset.error },
     background: { default: background, paper },
     text: { primary: text, secondary: muted, disabled: muted },
     divider,
-    action: { hover: alpha(text, 0.05), selected: alpha(text, 0.08), focus: alpha(primary, 0.14) }
+    action: { hover: alpha(text, gon && !dark ? 0.025 : 0.05), selected: alpha(text, gon && !dark ? 0.04 : 0.08), focus: alpha(primary, 0.14) }
   },
   // Spacing radii are n × 6px in sx: 1 is a control, 2 a menu or card.
   shape: { borderRadius: 6 },
   transitions: { duration: { shortest: 120, shorter: 160, short: 180, standard: 200, complex: 260, enteringScreen: 200, leavingScreen: 160 } },
   typography: {
-    fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif',
+    fontFamily: gon ? `"Geist Variable", ${systemFont}` : systemFont,
     fontSize: 14,
     fontWeightRegular: 400,
     fontWeightMedium: 500,
@@ -54,29 +59,34 @@ export function createPiagentTheme(preset: ThemePreset) {
       defaultProps: { elevation: 0 },
       styleOverrides: { root: { backgroundImage: "none" } }
     },
-    MuiButtonBase: { defaultProps: { disableRipple: true } },
+    MuiCard: { styleOverrides: { root: gon ? { ...surfaceBorder, borderRadius: surfaceRadius, boxShadow: "none" } : {} } },
+    MuiButtonBase: {
+      defaultProps: { disableRipple: true },
+      styleOverrides: { root: gon ? { "&.Mui-focusVisible": { boxShadow: focusRing } } : {} }
+    },
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { minHeight: 32, borderRadius: 8, paddingInline: 12, transition: "background-color .16s, border-color .16s, box-shadow .16s, color .16s",
+        root: { minHeight: 32, borderRadius: controlRadius, paddingInline: 12, transition: "background-color .16s, border-color .16s, box-shadow .16s, color .16s",
           "&.Mui-focusVisible": { boxShadow: focusRing } },
-        sizeSmall: { minHeight: 28, paddingInline: 10, fontSize: "0.78rem" },
-        outlined: { borderColor: alpha(text, 0.14), "&:hover": { borderColor: alpha(text, 0.28), backgroundColor: alpha(text, 0.04) } },
-        contained: { "&.MuiButton-colorPrimary:hover": { backgroundColor: alpha(primary, 0.88), boxShadow: `0 0 0 3px ${alpha(primary, 0.18)}` } },
+        sizeSmall: { minHeight: gon ? 32 : 28, paddingInline: 10, fontSize: "0.78rem" },
+        outlined: { borderColor: gon ? divider : alpha(text, 0.14), "&:hover": { borderColor: alpha(text, 0.28), backgroundColor: alpha(text, 0.04) } },
+        contained: { "&.MuiButton-colorPrimary:hover": { backgroundColor: alpha(primary, 0.88), boxShadow: gon ? "none" : `0 0 0 3px ${alpha(primary, 0.18)}` } },
         text: { "&:hover": { backgroundColor: alpha(text, 0.06) } }
       }
     },
     MuiIconButton: {
       styleOverrides: {
-        root: { borderRadius: 8, color: muted, transition: "background-color .16s, color .16s",
+        root: { borderRadius: controlRadius, color: muted, transition: "background-color .16s, color .16s",
           "&:hover": { color: text, backgroundColor: alpha(text, 0.07) }, "&.Mui-focusVisible": { boxShadow: focusRing } },
         sizeSmall: { padding: 5 }
       }
     },
     MuiChip: {
       styleOverrides: {
-        root: { height: 24, borderRadius: 999, fontWeight: 500, fontSize: "0.75rem" },
-        outlined: { borderColor: alpha(text, 0.14) },
+        root: { height: 24, borderRadius: gon ? 6 : 999, fontWeight: 500, fontSize: "0.75rem" },
+        outlined: { borderColor: gon ? divider : alpha(text, 0.14) },
+        ...(gon ? { colorSuccess: { borderRadius: 999 }, colorWarning: { borderRadius: 999 }, colorError: { borderRadius: 999 } } : {}),
         label: { paddingInline: 9 }
       }
     },
@@ -85,7 +95,7 @@ export function createPiagentTheme(preset: ThemePreset) {
         root: {
           minHeight: 36,
           margin: "1px 8px",
-          borderRadius: 8,
+          borderRadius: controlRadius,
           color: muted,
           transition: "background-color .12s, color .12s",
           "&:hover": { backgroundColor: alpha(text, 0.05), color: text },
@@ -109,8 +119,8 @@ export function createPiagentTheme(preset: ThemePreset) {
     },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { borderRadius: 8, backgroundColor: alpha(text, dark ? 0.03 : 0.02), transition: "box-shadow .16s",
-          "& .MuiOutlinedInput-notchedOutline": { borderColor: alpha(text, 0.12) },
+        root: { borderRadius: controlRadius, backgroundColor: gon ? "transparent" : alpha(text, dark ? 0.03 : 0.02), transition: "box-shadow .16s",
+          "& .MuiOutlinedInput-notchedOutline": { borderColor: gon ? divider : alpha(text, 0.12) },
           "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: alpha(text, 0.24) },
           "&.Mui-focused": { boxShadow: focusRing },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: primary, borderWidth: 1 } }
@@ -125,11 +135,11 @@ export function createPiagentTheme(preset: ThemePreset) {
     },
     MuiMenu: {
       styleOverrides: {
-        paper: { borderRadius: 10, boxShadow: raised, backgroundImage: "none", marginTop: 4 },
+        paper: { ...surfaceBorder, borderRadius: surfaceRadius, boxShadow: raised, backgroundImage: "none", marginTop: 4 },
         list: { padding: 4 }
       }
     },
-    MuiPopover: { styleOverrides: { paper: { borderRadius: 10, boxShadow: raised } } },
+    MuiPopover: { styleOverrides: { paper: { ...surfaceBorder, borderRadius: surfaceRadius, boxShadow: raised } } },
     MuiMenuItem: {
       styleOverrides: {
         root: { minHeight: 32, borderRadius: 6, fontSize: "0.8125rem", "&:hover": { backgroundColor: alpha(text, 0.06) },
@@ -137,7 +147,7 @@ export function createPiagentTheme(preset: ThemePreset) {
       }
     },
     MuiDialog: {
-      styleOverrides: { paper: { borderRadius: 14, boxShadow: raised, backgroundImage: "none" } }
+      styleOverrides: { paper: { ...surfaceBorder, borderRadius: gon ? 12 : 14, boxShadow: raised, backgroundImage: "none" } }
     },
     MuiBackdrop: {
       styleOverrides: { root: { backgroundColor: alpha("#000", dark ? 0.6 : 0.32), backdropFilter: "blur(2px)" } }
@@ -147,7 +157,7 @@ export function createPiagentTheme(preset: ThemePreset) {
     },
     MuiAlert: {
       styleOverrides: {
-        root: { borderRadius: 10, border: `1px solid ${alpha(text, 0.1)}`, fontSize: "0.8125rem", alignItems: "center" }
+        root: { borderRadius: surfaceRadius, border: `1px solid ${alpha(text, 0.1)}`, fontSize: "0.8125rem", alignItems: "center" }
       }
     },
     MuiDivider: { styleOverrides: { root: { borderColor: divider } } },
