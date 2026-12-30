@@ -16,8 +16,8 @@ Options:
   --offline   Skip checks that require a local Pi login/model catalog.
   --keep-going  Run all build/test groups after a group fails; retain a failing final exit.
   --part <part>  Run one share of the tests, so CI can run the shares side by side:
-                 tests:K/N (share K of N of the Node tests) or browser (the managed
-                 browser and Web UI tests). Every other check still runs. Without
+                 tests:K/N (share K of N of the Node tests) or browser (the Web UI
+                 tests and those that need the machine to themselves). Every other check still runs. Without
                  it, all tests run.
 USAGE
 }
@@ -951,6 +951,9 @@ run_quietly "npm run build --workspace @piagent/webui" npm run build --workspace
 managed_browser_tests=(
   "$ROOT/tests/managed-dashboard-relay.test.mjs"
   "$ROOT/tests/managed-inference-error-web.test.mjs"
+  # Aborts a real Pi journey at exact moments: beside benchmark-runner the agent
+  # took nine seconds to start and the deadline passed too early.
+  "$ROOT/tests/benchmark-pi-timeout-accounting-chain.test.mjs"
 )
 # The share of the remaining tests this run takes (--part tests:K/N): files are
 # dealt out in turn, the slowest ones first so no share gets two of the longest.
@@ -971,7 +974,7 @@ for test_file in "$ROOT"/tests/*.test.mjs; do
   esac
 done
 if [[ "${PART:-}" != tests:* ]]; then
-  run_quietly "managed browser integration tests" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=1 "${managed_browser_tests[@]}"
+  run_quietly "tests that need the machine to themselves" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=1 "${managed_browser_tests[@]}"
 fi
 if [[ "${PART:-}" != browser ]]; then
   run_quietly "remaining Node tests${PART:+ ($PART)}" env PIAGENT_NO_UPDATE_CHECK=1 node --test --test-concurrency=2 "${other_tests[@]}"
