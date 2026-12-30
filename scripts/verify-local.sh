@@ -22,6 +22,15 @@ Options:
 USAGE
 }
 
+require_value() {
+  local option="$1"
+  local value="${2:-}"
+  if [[ -z "$value" || "$value" == --* ]]; then
+    echo "Missing value for $option" >&2
+    exit 2
+  fi
+}
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --offline)
@@ -33,7 +42,8 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --part)
-      PART="${2:-}"
+      require_value "$1" "${2:-}"
+      PART="$2"
       if [[ "$PART" != browser ]] && ! { [[ "$PART" =~ ^tests:([1-9])/([1-9])$ ]] && (( BASH_REMATCH[1] <= BASH_REMATCH[2] )); }; then
         echo "--part needs tests:K/N or browser, not '$PART'" >&2
         exit 2

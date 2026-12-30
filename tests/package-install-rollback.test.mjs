@@ -224,10 +224,9 @@ describe("full-source package install, upgrade, and rollback", () => {
     assert.ok(selectionStart >= 0 && selectionEnd > selectionStart, "canonical test selection must precede browser verification");
     // Execute the real shell selection with a recorder in place of the runner.
     // Comparing every selected path also catches omissions and duplicate runs.
-    const select = (part) => execFileSync("bash", ["-euo", "pipefail", "-c", `ROOT="$1" PART="$2"
+    const select = (part) => execFileSync("bash", ["-euo", "pipefail", "-s", "--", repositoryRoot, part], { encoding: "utf8", input: `ROOT="$1" PART="$2"
 run_quietly() { shift; printf '%s\\0' "$@"; }
-${gate.slice(selectionStart, selectionEnd)}`,
-      "verify-test-selection", repositoryRoot, part], { encoding: "utf8" }).split("\0");
+${gate.slice(selectionStart, selectionEnd)}` }).split("\0");
     const files = (values) => values.filter(value => value.endsWith(".test.mjs")).sort();
     const expected = fs.readdirSync(path.join(repositoryRoot, "tests")).filter(name => name.endsWith(".test.mjs"))
       .map(name => path.join(repositoryRoot, "tests", name));
