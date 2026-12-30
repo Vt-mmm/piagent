@@ -2199,7 +2199,7 @@ non-secret metadata are safe alternatives.`;
     assert.notEqual((await callToolCall(toolCall, yes, "bash", { command: "git push origin feature" }))?.block, true, "a yes runs it");
   });
 
-  it("always bypass asks only about commit, push and rm on a critical path; the project's autoDeny rules still hold", async () => {
+  it("always bypass asks only about rm on a critical path, commits and pushes run; the project's autoDeny rules still hold", async () => {
     const { root, piagentGuard } = await loadGuardFixture();
     const cwd = createProject(root);
     const profilePath = path.join(cwd, ".pi", "piagent-profile.json");
@@ -2213,15 +2213,16 @@ non-secret metadata are safe alternatives.`;
     piagentGuard(harness.pi);
     await harness.handlers.get("session_start")({}, ctx);
     const toolCall = harness.handlers.get("tool_call");
-    for (const [tool, input] of [["bash", { command: "npx vercel deploy --prod" }], ["bash", { command: "cat ~/.ssh/id_rsa" }], ["bash", { command: "ssh prod ls" }],
+    for (const [tool, input] of [["bash", { command: "git commit -m x" }], ["bash", { command: "git push --force origin main" }], ["bash", { command: "gh pr merge 3" }],
+      ["bash", { command: "npx vercel deploy --prod" }], ["bash", { command: "cat ~/.ssh/id_rsa" }], ["bash", { command: "ssh prod ls" }],
       ["mcp", { server: "github", tool: "create_pull_request", args: "{\"title\":\"x\"}" }]])
       assert.notEqual((await callToolCall(toolCall, ctx, tool, input))?.block, true, `${tool} ${JSON.stringify(input)} runs`);
     assert.equal(ctx.confirmations.length, 0, "nothing was asked");
-    for (const command of ["git push --force origin main", "git commit -m x", "gh pr merge 3", "rm -rf ~", "rm -rf ."]) {
+    for (const command of ["rm -rf ~", "rm -rf ."]) {
       const decision = await callToolCall(toolCall, ctx, "bash", { command });
       assert.equal(decision?.block, true, `${command} is asked and a no blocks it`);
     }
-    assert.match(ctx.confirmations[0].message, /Always bypass still asks/);
+    assert.match(ctx.confirmations[0].message, /Always bypass asks before removing a critical path/);
     assert.equal((await callToolCall(toolCall, ctx, "bash", { command: "terraform destroy -auto-approve" }))?.block, true, "autoDeny still refuses");
   });
 

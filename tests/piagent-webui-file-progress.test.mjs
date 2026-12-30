@@ -73,13 +73,16 @@ describe("Piagent WebUI compact file progress", () => {
     assert.equal(validateFixture(registry, "gateway-protocol-v1", observed[0]).valid, true);
   });
 
+  // A clock that moves at each reading: every delta may leave as an event.
+  const clock = (step = 60) => { let at = 1_000; return () => at += step; };
+
   // A line longer than the flush size was sent at 1,024 characters wherever
   // that fell; a credential arriving there went out half-formed, too short for
   // redaction to recognise. Pieces are now cut after a space.
   it("never sends part of a credential when a long line is streamed in pieces", () => {
     const events = new GatewayEventStore(), observed = [];
     events.subscribe((event) => observed.push(event));
-    const stream = new GatewaySessionStream({ sessionRef: "session_stream_secret", operationRef: "operation_stream_secret", events });
+    const stream = new GatewaySessionStream({ sessionRef: "session_stream_secret", operationRef: "operation_stream_secret", events, now: clock() });
     const secret = ["sk", "proj", "abcdefghijklmnopqrstuvwxyz0123456789"].join("-");
     const line = `${"word ".repeat(200)}${secret}${" and more text".repeat(80)}`;
     stream.observe({ type: "agent_start" });
@@ -93,10 +96,10 @@ describe("Piagent WebUI compact file progress", () => {
     assert.match(text, /\[REDACTED_SECRET\] and more text/);
   });
 
-  function streamed(text, step) {
+  function streamed(text, step, now = clock()) {
     const events = new GatewayEventStore(), observed = [];
     events.subscribe((event) => observed.push(event));
-    const stream = new GatewaySessionStream({ sessionRef: "session_stream_live", operationRef: "operation_stream_live", events });
+    const stream = new GatewaySessionStream({ sessionRef: "session_stream_live", operationRef: "operation_stream_live", events, now });
     stream.observe({ type: "agent_start" });
     stream.observe({ type: "message_start", message: { role: "assistant", content: [] } });
     const pieces = step === "word" ? text.match(/\S+\s*/g) : Array.from({ length: Math.ceil(text.length / step) }, (_, i) => text.slice(i * step, (i + 1) * step));
@@ -142,11 +145,24 @@ describe("Piagent WebUI compact file progress", () => {
     }
   });
 
-  it("keeps a long single paragraph within the operation's event budget", () => {
+  it("streams a long turn to its end, at a steady beat", () => {
     const text = Array.from({ length: 3_000 }, (_, i) => `từ${i}`).join(" ");
     const result = streamed(text, "word");
-    assert.ok(result.beforeEnd > 0);
-    assert.ok(result.deltas <= 128, `${result.deltas} deltas`);
+    assert.ok(result.beforeEnd > 700, `${result.beforeEnd} deltas: the text never stops arriving`);
+    // Words faster than the beat share an event.
+    const fast = streamed(text, "word", clock(2));
+    assert.ok(fast.beforeEnd > 60 && fast.beforeEnd < 300, `${fast.beforeEnd} deltas`); assert.equal(fast.text, text);
     assert.equal(result.text, text);
+  });
+
+  it("sends the last words of a text before the tool call that follows it", () => {
+    const events = new GatewayEventStore(), observed = [];
+    events.subscribe((event) => observed.push(event));
+    const stream = new GatewaySessionStream({ sessionRef: "session_text_end", operationRef: "operation_text_end", events });
+    stream.observe({ type: "agent_start" });
+    stream.observe({ type: "message_start", message: { role: "assistant", content: [] } });
+    stream.observe({ type: "message_update", message: { role: "assistant" }, assistantMessageEvent: { type: "text_delta", delta: "Em viết tệp này." } });
+    stream.observe({ type: "message_update", message: { role: "assistant" }, assistantMessageEvent: { type: "text_end" } });
+    assert.equal(observed.filter((event) => event.kind === "message.delta").map((event) => event.payload.delta).join(""), "Em viết tệp này.");
   });
 });

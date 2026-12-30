@@ -10,7 +10,9 @@ import { SessionOperationLifecycle, type SessionOperationObservation,
   type SessionOperationPhase, type SessionOperationRetryPolicyOptions } from "./session-operation-lifecycle.ts";
 
 const MAX_BUFFER = 65_536;
-const MAX_EVENTS = 128;
+// Text events of one operation. The event store keeps a bounded ring, so this
+// only stops a runaway answer; a long turn streams to its end.
+const MAX_EVENTS = 10_000;
 const MAX_DELTA = 16_384;
 const PRIVATE_BEGIN = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 const PRIVATE_END = /-----END [A-Z ]*PRIVATE KEY-----/;
@@ -20,10 +22,10 @@ const PRIVATE_END = /-----END [A-Z ]*PRIVATE KEY-----/;
 const HELD_WORDS = 6;
 // A key whose quoted value has not closed yet (`password = "two words…`).
 const OPEN_QUOTED_VALUE = /(?:(?::=|:|=)\s*|--[A-Za-z][A-Za-z0-9_.-]*\s+)(["'])(?:(?!\1)[^\r\n])*$/;
-// Pieces of a line share MAX_EVENTS with whole lines: they grow as the
-// operation's events are spent, and stop leaving whole lines a reserve.
-const PIECE_EVENTS = 96;
-const PIECE_MIN_CHARS = 24;
+// Text leaves at a steady beat: at most one event each FLUSH_MS, whatever the
+// size of the model's own bursts. The first text of a message leaves at once.
+const FLUSH_MS = 50;
+const PIECE_MIN_CHARS = 12;
 const RUNTIME_DRIFT = /Installed Piagent runtime changed (?:during this session|while the capability lock was being re-pinned)/i;
 const COMPLETION_GATE = /^\[Piagent completion gate: (CONTINUING|NOT APPROVED)\]/i;
 
@@ -156,6 +158,8 @@ export class GatewaySessionStream {
   #messageRef: string | null = null;
   #messageSequence = 0;
   #eventCount = 0;
+  #flushedAt = 0;
+  readonly #now: () => number;
   #buffer = "";
   #truncated = false;
   #startListeners: Array<() => void> = [];
@@ -198,7 +202,8 @@ export class GatewaySessionStream {
 
   constructor(options: { sessionRef: string; operationRef: string; messageRequestId?: string | null; events: GatewayEventStore;
     retryPolicy?: SessionOperationRetryPolicyOptions;
-    commitTerminalDeliveryReceipt?: (message: unknown) => TerminalDeliveryReceipt | undefined }) {
+    commitTerminalDeliveryReceipt?: (message: unknown) => TerminalDeliveryReceipt | undefined; now?: () => number }) {
+    this.#now = options.now ?? Date.now;
     this.sessionRef = options.sessionRef; this.operationRef = options.operationRef;
     this.messageRequestId = options.messageRequestId ?? null; this.#events = options.events;
     this.#lifecycle = new SessionOperationLifecycle({ operationRef: options.operationRef, retryPolicy: options.retryPolicy });
@@ -248,7 +253,7 @@ export class GatewaySessionStream {
       return observation;
     }
     if (event?.type === "message_start" && event.message?.role === "assistant") {
-      this.#messageRef = ref("message"); this.#buffer = ""; return observation;
+      this.#messageRef = ref("message"); this.#buffer = ""; this.#flushedAt = 0; return observation;
     }
     if (event?.type === "message_update" && event.assistantMessageEvent?.type === "text_delta"
       && typeof event.assistantMessageEvent.delta === "string") {
@@ -258,6 +263,8 @@ export class GatewaySessionStream {
       if (event.assistantMessageEvent.delta.length > remaining) this.#truncated = true;
       this.#flush(false); return observation;
     }
+    // The text is whole: its last words do not wait for the tool call after it.
+    if (event?.type === "message_update" && event.assistantMessageEvent?.type === "text_end") { this.#flush(true); return observation; }
     if (event?.type === "message_end" && event.message?.role === "assistant") {
       this.#flush(true); this.#lastMessageRef = this.#messageRef; this.#settlement = assistantSettlement(event.message); return observation;
     }
@@ -357,6 +364,7 @@ export class GatewaySessionStream {
       if (this.#eventCount >= MAX_EVENTS) this.#truncated = true;
       return;
     }
+    if (!final && this.#now() - this.#flushedAt < FLUSH_MS) return;
     let take = final ? this.#buffer.length : this.#buffer.lastIndexOf("\n") + 1;
     // A long line goes out in pieces cut after a space. Credentials hold no
     // space, so one still arriving is never sent half-formed (redaction knows
@@ -381,11 +389,10 @@ export class GatewaySessionStream {
   }
 
   #pieceEnd(): number {
-    if (this.#eventCount >= PIECE_EVENTS) return 0;
     const line = this.#buffer, words = [...line.matchAll(/\s+(?=\S)/g)];
     if (words.length < HELD_WORDS) return 0;
     const word = words[words.length - HELD_WORDS]!, end = word.index + word[0].length;
-    if (end < PIECE_MIN_CHARS * 2 ** Math.floor(this.#eventCount / 32)) return 0;
+    if (end < PIECE_MIN_CHARS) return 0;
     // Wait for the quote to close: its words would otherwise leave the key.
     if (OPEN_QUOTED_VALUE.test(line)) return 0;
     const head = line.slice(0, end), tail = line.slice(end);
@@ -394,6 +401,7 @@ export class GatewaySessionStream {
   }
 
   #emit(value: string): void {
+    this.#flushedAt = this.#now();
     for (let offset = 0; offset < value.length; offset += MAX_DELTA) {
       if (this.#eventCount >= MAX_EVENTS) { this.#truncated = true; break; }
       this.#events.publish("message.delta", { sessionRef: this.sessionRef, operationRef: this.operationRef, ...this.#correlation(),

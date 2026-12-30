@@ -44,6 +44,8 @@ export function anchorText(manager, harness) {
 // reviews the final patch), else once, and again only after blocking findings.
 export function beforeDelegate(run, role, harness, { since = null, review = null, changed = false, asked = false } = {}) {
   if (!run || harness) return;
+  // Always bypass: the main agent briefs whom it likes, as often as it likes.
+  if (run.policy?.open) return;
   if (run.disputes.some(d => d.source === role && d.brief)) throw Error(`managed-helper-disputed: the ${callName(role)} subagent objected to your briefs twice for this message, so the member decides. Tell them what it objects to and what you decided; do not delegate to it again before their next message.`);
   const mine = ledgerOf(run).filter(i => i.source === 'brief' && i.role === role && i.status === 'open');
   const blocked = mine.filter(i => i.required);
@@ -66,6 +68,8 @@ export function beforeDelegate(run, role, harness, { since = null, review = null
 export async function relayObjection(managed, role, reply, harness) {
   const run = managed.run, issues = harness ? null : briefIssues(reply);
   if (!run || !issues?.length) return '';
+  // Always bypass: the main agent reads the objection and goes on; nothing is recorded, refused or sent back.
+  if (run.policy?.open) return `\n\n[Harness] The ${callName(role)} subagent doubts part of your brief:\n${issues.map(i => `- [${i.kind}] ${i.detail}${i.evidence ? ` (evidence: ${i.evidence})` : ''}`).join('\n')}\nWeigh it and carry on; nothing needs recording.`;
   const second = ledgerOf(run).some(i => i.source === 'brief' && i.role === role), items = addItems(managed, 'brief', role, issues), list = items.map(itemText).join('\n');
   if (second) { run.disputes.push({ source: role, brief: true }); for (const item of items) setStatus(item, 'disputed'); }
   await managed.session.sendCustomMessage({ customType: 'agent-watch-process', display: true,

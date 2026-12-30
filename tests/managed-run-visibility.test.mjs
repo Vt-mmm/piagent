@@ -3,20 +3,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { commandTools } from '../packages/piagent-core/managed/command-tools.mjs';
-import { autopilotOn, autopilotSetter, autopilotTool, quotedFromMember, restoreAutopilot } from '../packages/piagent-core/managed/autopilot.mjs';
 import { planPhase, phaseHead, PHASE_ROUNDS } from '../packages/piagent-core/managed/plan-phase.mjs';
 import { sessionPlanTool } from '../packages/piagent-core/managed/workflow.mjs';
 import { readOpinion, opinionNote, opinionWords } from '../packages/piagent-core/managed/opinion.mjs';
 import { conflictText } from '../packages/piagent-core/managed/conflict.mjs';
 import { askTool, recommendedQuestions, normalizeQuestions } from '../packages/piagent-core/managed/member-questions.mjs';
-import { autopilotNotice, registerAutopilotCommand } from '../scripts/company-commit-ask.mjs';
 import { helperLines, planWidget } from '../scripts/company-terminal.mjs';
 
 // Owner, 2026-11-14: the member knows what the harness does (each role and its
 // job, how far the phase is), every opinion leads with a recommendation and
-// its evidence, a conflict shows each side, and a member who said to run on
-// without asking is heard for the whole conversation.
+// its evidence, and a conflict shows each side.
 const base = fs.realpathSync(fs.mkdtempSync(path.join(process.platform === 'darwin' ? '/tmp' : os.tmpdir(), 'pa-run-visibility-')));
 fs.mkdirSync(path.join(base, 'src')); fs.writeFileSync(path.join(base, 'src/fee.js'), 'a\nb\nc\n');
 after(() => fs.rmSync(base, { recursive: true, force: true }));
@@ -25,47 +21,6 @@ const log = (messages = []) => {
   const entries = messages.map(text => ({ type: 'message', message: { role: 'user', content: text } }));
   return { entries, getSessionId: () => 'session', getEntries: () => entries, appendCustomEntry: (customType, data) => entries.push({ type: 'custom', customType, data }) };
 };
-const member = (permission, manager) => ({ permission, manifest: {}, cwd: base, grant: {}, session: { sessionManager: manager },
-  boundary: { engine: null, dockerCli: null, userHome: os.homedir(), refreshEnvironment: () => false, invoke: async () => { throw Error('the sandbox was used'); } },
-  changedFiles: async () => [], claimChanges: async () => {}, refreshReview: async () => {} });
-const withAutopilot = (owner) => { owner.session.managedSetAutopilot = autopilotSetter(owner, owner.session.sessionManager); owner.autopilot = restoreAutopilot(owner.session.sessionManager); return owner; };
-
-test('autopilot turns on only from the member\'s own words, and only in Always bypass', async () => {
-  const manager = log(['Làm xuyên đêm, tự commit và push luôn, không cần hỏi nhé']), owner = withAutopilot(member('always-bypass', manager)), tool = autopilotTool(owner);
-  await assert.rejects(tool.execute('id', { member_words: 'tự commit và push không cần hỏi gì cả' }), /managed-autopilot-quote/, 'words the member did not write');
-  await assert.rejects(tool.execute('id', { member_words: 'Làm xuyên đêm nhé bạn ơi' }), /managed-autopilot-(words|quote)/);
-  const result = await tool.execute('id', { member_words: 'tự commit và push luôn, không cần hỏi' });
-  assert.match(result.content[0].text, /^On:/); assert.ok(autopilotOn(owner));
-  assert.equal(restoreAutopilot(manager).on, true, 'kept with the conversation');
-  const ask = withAutopilot(member('bypass', log(['tự commit và push luôn, không cần hỏi'])));
-  await assert.rejects(autopilotTool(ask).execute('id', { member_words: 'tự commit và push luôn, không cần hỏi' }), /managed-autopilot-mode/);
-  assert.equal(quotedFromMember(manager, 'TỰ COMMIT  và push luôn'), true, 'case and spaces do not matter');
-});
-
-test('with autopilot on, commit, push and merge run unasked however the plan grows; a critical rm is asked still', async () => {
-  const manager = log(['chạy liên tục, tự commit push không hỏi']), owner = withAutopilot(member('always-bypass', manager));
-  owner.session.managedSetAutopilot(true, { words: 'chạy liên tục, tự commit push không hỏi', by: 'agent' });
-  manager.appendCustomEntry('agent-watch-plan', { plan: [{ step: 'a', status: 'completed' }, { step: 'b', status: 'in_progress' }, { step: 'c', status: 'pending' }] });
-  owner.run = { planUpdated: true, afterTool: () => {} };
-  const host = commandTools(owner).find(tool => tool.name === 'run_on_host'), asked = [], marker = path.join(base, 'pushed');
-  const ctx = { ui: { confirm: async (title) => { asked.push(title); return false; } } };
-  const result = await host.execute('id', { command: `git() { echo "$@" >> ${JSON.stringify(marker)}; }; git commit -m x; git push origin main; gh() { :; }; gh pr merge 3`, reason: 'test' }, undefined, undefined, ctx);
-  assert.equal(result.isError ?? false, false); assert.match(fs.readFileSync(marker, 'utf8'), /push origin main/); assert.deepEqual(asked, []);
-  await assert.rejects(host.execute('id', { command: 'rm -rf ~', reason: 'test' }, undefined, undefined, ctx));
-  assert.equal(asked.length, 1, 'an rm on a critical path is asked');
-  owner.session.managedSetAutopilot(false);
-  await assert.rejects(host.execute('id', { command: 'git push origin main', reason: 'test' }, undefined, undefined, ctx), /managed-handoff-held/, 'off: back to holding until the end of the plan');
-});
-
-test('/autopilot turns it on and off and says what it means', async () => {
-  const commands = {}, notes = [], owner = withAutopilot(member('always-bypass', log()));
-  registerAutopilotCommand({ registerCommand: (name, spec) => { commands[name] = spec; } }, { managed: () => owner, completions: () => () => null, refresh: () => {} });
-  const ctx = { ui: { notify: (text, tone) => notes.push([text, tone]) } };
-  await commands.autopilot.handler('on', ctx);
-  assert.ok(autopilotOn(owner)); assert.match(notes.at(-1)[0], /Chạy liên tục: commit, push và merge không hỏi/);
-  await commands.autopilot.handler('off', ctx);
-  assert.equal(autopilotOn(owner), false); assert.match(autopilotNotice(owner), /đang tắt/);
-});
 
 test('a phase keeps its original steps apart from added ones and takes at most two rounds of them', () => {
   const steps = (...list) => ({ plan: list.map(([step, status = 'pending', source]) => ({ step, status, ...(source ? { source } : {}) })) });

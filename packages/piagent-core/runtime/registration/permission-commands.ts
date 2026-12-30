@@ -68,7 +68,7 @@ export function registerPermissionCommands(pi: ExtensionAPI, deps: Record<string
       ctx.ui.notify("Trusted full access is active; protected paths, secret redaction, and destructive and handoff confirmations remain enforced.", "warning");
     }
     if (permissionProfile.mode === "always-bypass") {
-      ctx.ui.notify("Warning: Always bypass is active, by your decision. Network, MCP, files, deploys and credentials run without asking; only committing and pushing code and removing a critical path (rm -rf ~) are asked. The project's autoDeny rules, output redaction and /undo remain.", "warning");
+      ctx.ui.notify("Warning: Always bypass is active, by your decision. Everything runs without asking, commits, pushes, deploys, MCP and credentials included; only removing a critical path (rm -rf ~) is asked. The project's autoDeny rules, output redaction and /undo remain.", "warning");
     }
     if (permissionProfile.mode === "bypass") {
       ctx.ui.notify("Bypass is active: the work is not asked about or blocked in this personal session (deletes and protected paths included). The handoff (push, PR, publish, deploy, remote tools, MCP writes) is still asked; output redaction and /undo checkpoints remain. Company sessions keep their own rules.", "warning");
@@ -95,7 +95,7 @@ export function registerPermissionCommands(pi: ExtensionAPI, deps: Record<string
         { value: "workspace-write", label: "Workspace write", description: "Normal governed implementation mode" },
         { value: "full-access", label: "Full access", description: "Trusted local full access; guardrails still apply" },
         { value: "bypass", label: "Bypass", description: "The work is not asked or blocked (personal sessions only); the handoff is still asked" },
-        { value: "always-bypass", label: "Always bypass", description: "Warning: nothing asked except commit, push and rm on a critical path" },
+        { value: "always-bypass", label: "Always bypass", description: "Warning: nothing asked, commit and push included, except rm on a critical path" },
         { value: "help", label: "Help", description: "Show typed forms" }
       ], "status");
       if (chosen && chosen !== "help") {
@@ -189,6 +189,6 @@ export function registerPermissionCommands(pi: ExtensionAPI, deps: Record<string
   registerPermissionProfileCommand("full-access", "trusted-full-access", "Switch this session to trusted full-access permission profile");
   registerPermissionProfileCommand("trusted-full-access", "trusted-full-access", "Alias for /full-access");
   registerPermissionProfileCommand("bypass", "bypass", "Switch this personal session to bypass: the handoff is still asked");
-  registerPermissionProfileCommand("always-bypass", "always-bypass", "Switch this session to always bypass: only commit, push and rm on a critical path are asked");
+  registerPermissionProfileCommand("always-bypass", "always-bypass", "Switch this session to always bypass: nothing is asked except rm on a critical path");
 
 }

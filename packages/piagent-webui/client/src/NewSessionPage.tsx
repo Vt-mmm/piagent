@@ -338,7 +338,7 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error,  onCrea
             secondary={localize(locale, "Chỉ hỏi việc bàn giao; admin Studio có thể tắt", "Asks only about the handoff; a Studio administrator can turn it off")} /></MenuItem>] : []),
         <MenuItem key="always-bypass" selected={permissionMode === "always-bypass"} onClick={() => { closeMenu(); if (alwaysBypassAccepted()) setPermissionMode("always-bypass"); else setPendingPermission("always-bypass"); }}>
           <ListItemIcon><ShieldOutlined color="error" /></ListItemIcon><ListItemText primary="Always bypass"
-            secondary={localize(locale, "Cảnh báo: không sandbox, chỉ hỏi commit, push và rm đường dẫn quan trọng", "Warning: no sandbox, asks only about commit, push and rm on a critical path")} /></MenuItem>] : <>
+            secondary={localize(locale, "Cảnh báo: không sandbox, không hỏi, kể cả commit và push", "Warning: no sandbox, no questions, commit and push included")} /></MenuItem>] : <>
       <MenuItem selected={permissionMode === null} onClick={() => { setPermissionMode(null); closeMenu(); }}><ListItemIcon><ShieldOutlined /></ListItemIcon>
         <ListItemText primary={localize(locale, "Theo profile project", "Project profile default")} /></MenuItem>
       {(["read-only", "workspace-write", "trusted-full-access", "bypass", "always-bypass"] as const).map((value) => <MenuItem key={value} selected={permissionMode === value}

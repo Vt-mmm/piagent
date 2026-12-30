@@ -1,6 +1,6 @@
 import { WorkspaceMentions } from "./workspace-navigation.tsx";
 import { TurnCheckpointButton } from "./CheckpointTimeline.tsx";
-import { lazy, memo, Suspense, useId, useState, type ReactNode } from "react";
+import { lazy, memo, Suspense, useId, useMemo, useState, type ReactNode } from "react";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import NotesRounded from "@mui/icons-material/NotesRounded";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
@@ -20,7 +20,8 @@ import type { Attachment } from "../../contracts/generated/attachment-v1.ts";
 import { attachmentDetail } from "./attachment-intake.ts";
 import { AttachmentImage, type ImageSource } from "./AttachmentImage.tsx";
 import { companyFailureCopy, failureContinuable, failureRole } from "./company-failure.tsx";
-import { streamingSplit, type LiveActivity } from "./live-state-view-model.ts";
+import type { LiveActivity } from "./live-state-view-model.ts";
+import { closedTail, streamingBlocks, useSmoothText } from "./smooth-text.ts";
 import { compactTokens, turnSeconds, turnTokensPerSecond, type TimelineFailure, type TimelineStep, type TimelineTurn } from "./timeline-view-model.ts";
 import { importantToolStep, liveToolKind, ToolCard } from "./ToolCard.tsx";
 import { ProcessNote } from "./ProcessNote.tsx";
@@ -45,13 +46,16 @@ export function AssistantText({ children }: { children: string }) {
   </Suspense>;
 }
 
-// The finished paragraphs of a streaming answer, rendered once: each frame
-// only the paragraph still being written is parsed again, so a long answer
-// costs the same per frame as a short one.
-const SettledText = memo(function SettledText({ text }: { text: string }) { return <AssistantText>{text}</AssistantText>; });
-function StreamingAnswer({ text }: { text: string }) {
-  const [settled, tail] = streamingSplit(text);
-  return <>{settled && <SettledText text={settled} />}{tail && <AssistantText>{tail}</AssistantText>}</>;
+// The answer as it is written: at a steady pace, the finished blocks rendered
+// once and only the last one each frame. It stays the same element when the
+// turn ends, so nothing moves then.
+function StreamingAnswer({ text, running }: { text: string; running: boolean }) {
+  const shown = useSmoothText(text, running), blocks = useMemo(() => {
+    const parts = streamingBlocks(shown);
+    return running ? [...parts.slice(0, -1), closedTail(parts.at(-1)!)] : parts;
+  }, [shown, running]);
+  const Ready = loadedMarkdown;
+  return Ready ? <Ready>{blocks}</Ready> : <AssistantText>{shown}</AssistantText>;
 }
 
 // Where a message's images come from: a just-staged one is still in this
@@ -248,7 +252,7 @@ export function LiveTurnView({ user, attachments, activities, assistant, running
             summary: { kind, target: activity.fileLabel ?? null, detail: activity.detail ?? null } }} /> };
       })} />
       {failure && <TurnFailure code={failure} locale={locale} />}
-      {assistant && <Box className={running ? "streaming-answer" : undefined}>{running ? <StreamingAnswer text={assistant} /> : <AssistantText>{assistant}</AssistantText>}</Box>}
+      {assistant && <Box className={running ? "streaming-answer" : undefined}><StreamingAnswer text={assistant} running={running} /></Box>}
       {running && status}
     </AgentBlock>
   </Stack>;

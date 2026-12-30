@@ -8,9 +8,11 @@
 // (harness.configuration.bypass_mode, an administrator's switch in Studio).
 // The sandbox itself stays: bypass removes questions, not the boundary.
 // "always-bypass" (owner, 2026-11-02) removes both, as the member's own decision
-// after a warning; no Harness switch governs it. Only committing and pushing
-// code and an rm on a critical path are asked (critical-removal.mjs); the
-// project's autoDeny rules hold; what needs the member's password stays theirs.
+// after a warning; no Harness switch governs it. Since 2026-12-30 (owner) it is
+// fully open: a commit, a push and a merge run unasked too, and the Harness
+// process only advises (openPolicy in workflow.mjs). What is left: an rm on a
+// critical path is asked (critical-removal.mjs), the project's autoDeny rules
+// hold, and what needs the member's password stays theirs.
 import os from 'node:os';
 import { criticalRemovalReason } from '../runtime/policy/critical-removal.mjs';
 import { codeHandoffReason, handoffReason, mustConfirm } from '../runtime/policy/handoff-policy.mjs';
@@ -48,22 +50,22 @@ export function recordBypass(owner, manager) {
 // (everything but the handoff).
 export const asksOnlyHandoff = owner => effectivePermission(owner) === 'bypass';
 export const alwaysBypass = owner => effectivePermission(owner) === 'always-bypass';
-// Always bypass asks before a commit until the member turns that off for this
-// conversation (/commit-ask off, owner 2026-11-11); a push, a merge and an rm on
-// a critical path are asked still, and the other modes never read it.
+// A member who wants the question back in Always bypass turns it on for this
+// conversation (/commit-ask on): before a commit, a push and a merge. The other
+// modes never read it.
 const COMMIT_ASK = 'agent-watch-commit-ask';
-export const restoreCommitAsk = manager => manager.getEntries().filter(e => e.type === 'custom' && e.customType === COMMIT_ASK).at(-1)?.data?.ask !== false;
+export const restoreCommitAsk = manager => manager.getEntries().filter(e => e.type === 'custom' && e.customType === COMMIT_ASK).at(-1)?.data?.ask === true;
 export const commitAskSetter = (owner, manager) => ask => {
-  if ((owner.commitAsk !== false) === (ask !== false)) return false;
-  manager.appendCustomEntry(COMMIT_ASK, { ask: ask !== false, at: new Date().toISOString() }); owner.commitAsk = ask !== false; return true;
+  if ((owner.commitAsk === true) === (ask === true)) return false;
+  manager.appendCustomEntry(COMMIT_ASK, { ask: ask === true, at: new Date().toISOString() }); owner.commitAsk = ask === true; return true;
 };
-export const asksCommit = owner => owner.commitAsk !== false;
+export const asksCommit = owner => owner.commitAsk === true;
 export const broadAccess = owner => ['trusted-full-access', 'bypass', 'always-bypass'].includes(effectivePermission(owner));
 // Why a command that leaves the sandbox must be asked about: the reason, or
-// 'ask' in Ask first, or null to run it. Every mode asks about the handoff.
+// 'ask' in Ask first, or null to run it. Every mode but Always bypass asks about the handoff.
 export const networkConfirmation = async (owner, command) => {
   const mode = effectivePermission(owner);
-  if (mode === 'always-bypass') return criticalRemovalReason(command, { cwd: owner.cwd ?? process.cwd(), home: owner.boundary?.userHome ?? os.homedir() }) ?? codeHandoffReason(command, { commit: asksCommit(owner) });
+  if (mode === 'always-bypass') return criticalRemovalReason(command, { cwd: owner.cwd ?? process.cwd(), home: owner.boundary?.userHome ?? os.homedir() }) ?? (asksCommit(owner) ? codeHandoffReason(command) : null);
   if (mode === 'bypass') return handoffReason(command);
   if (mode === 'trusted-full-access') return mustConfirm(command);
   return 'ask';

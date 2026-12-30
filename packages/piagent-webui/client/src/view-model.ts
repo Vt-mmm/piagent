@@ -134,7 +134,8 @@ export function taskProgress(snapshot: PiagentWebUICanonicalSnapshotV1, locale: 
   } : { completed: 0, total: 0, percent: 0, text: locale === "vi" ? "Chưa có task đang chạy" : "No active task" };
 }
 
-// Always bypass warns once on this browser, then the member's decision stands.
-const ALWAYS_BYPASS_ACCEPTED = "piagent.alwaysBypass.accepted";
+// Always bypass warns once on this browser, then the member's decision stands. v2: it
+// also stopped asking about commits and pushes, so an earlier yes is asked again.
+const ALWAYS_BYPASS_ACCEPTED = "piagent.alwaysBypass.accepted.v2";
 export function alwaysBypassAccepted(): boolean { try { return window.localStorage.getItem(ALWAYS_BYPASS_ACCEPTED) === "1"; } catch { return false; } }
 export function acceptAlwaysBypass(): void { try { window.localStorage.setItem(ALWAYS_BYPASS_ACCEPTED, "1"); } catch { /* it warns again */ } }

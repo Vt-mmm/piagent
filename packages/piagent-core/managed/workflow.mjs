@@ -10,6 +10,7 @@ import { LANE_LIMITS, patchStats, changeLane, lanePolicy } from './risk-lanes.mj
 import { briefCounts, decisionsText, ledgerGuard, ledgerOf, ledgerWords, reviewFocus, saveLedger, setStatus, settleLedger } from './ledger.mjs';
 import { planPhase, phaseHead, PHASE_PROMPT } from './plan-phase.mjs';
 import { reviewOvertaken } from './review-overtaken.mjs';
+import { alwaysBypass } from './permission.mjs';
 
 // The process layer of the company harness: a plan for multi-step work, the
 // repository's checks after a code change, an independent review of the patch.
@@ -24,6 +25,16 @@ export function workflowPolicy(manifest) {
   // A review needs a review helper; without one in the Harness it is off.
   return { plan: mode(w.plan), verify: mode(w.verify), review: config.review ? mode(w.review) : 'off', maxFixLoops: loops, lanes: w.lanes !== false };
 }
+// Always bypass (owner, 2026-12-30): the process advises and never stops the
+// work. What the Harness requires is only suggested, no change is raised to a
+// stricter lane, no edit waits for a plan and no objection has to be answered.
+// Plan "require" still carries an unfinished checklist on to its next step
+// (continuation.mjs): that keeps the work going.
+export const openPolicy = policy => {
+  const ease = mode => mode === 'require' ? 'suggest' : mode;
+  return { ...policy, verify: ease(policy.verify), review: ease(policy.review), lanes: false, open: true };
+};
+export const policyFor = owner => alwaysBypass(owner) ? openPolicy(workflowPolicy(owner.manifest)) : workflowPolicy(owner.manifest);
 
 // update_plan: the agent's checklist, kept as a session entry so it survives
 // compaction and "continue", and shown to the member beside the conversation.
@@ -72,6 +83,7 @@ export function sessionPlanTool(owner) {
 
 // The guidance a policy adds to the main agent's system prompt.
 export function workflowPrompt(policy, checks) {
+  if (policy.open) return openPrompt(policy, checks);
   const lines = [];
   if (policy.plan !== 'off') lines.push(`- Plan: for work with several steps keep a checklist with update_plan and update it as you go. When the member asks for several items (plans, files, tickets), put every item in the checklist and work through all of them; do not end your turn to report between items.${policy.plan === 'require' ? ' For a complex task, file edits are refused until a plan exists. A checklist left with pending steps sends you back to the next one until every step is completed or deferred: if you cannot go on without the member, ask with ask_user. Mark a step deferred only when the member asked to leave it for later, it is no longer needed, or the phase is full; never mark completed a step you did not do.' : ''}${PHASE_PROMPT}`);
   if (policy.verify !== 'off') {
@@ -87,6 +99,15 @@ export function workflowPrompt(policy, checks) {
     lines.push(`- Size: the process follows the size of your change. A small change (at most ${L.tinyFiles} files and ${L.tinyLines} changed lines, no migration, auth, security, CI, dependency or AGENTS.md file) ends after its checks, without a review: do not ask for one. A risky change (a complex request, one of those files, more than ${L.riskyFiles} files or ${L.riskyLines} lines) must pass the checks${policy.review !== 'off' ? ' and the harness review' : ''} even where they are only suggested.`);
   }
   return lines.length ? `\n\nProcess for code changes (company Harness):\n${lines.join('\n')}\n${process.platform === 'darwin' ? 'A bash command stops after 10 minutes unless you pass timeout in seconds, at most 1800: a long suite needs that, not another tool. End-to-end and UI checks run in bash with the project\'s Playwright (@playwright/test; add it with npm when the project lacks it) and the browsers installed on this Mac, against a server the test or start_process starts; while a local proxy listens they need run_with_network. When Playwright\'s browsers are missing, ask with run_on_host to run `npx playwright install chromium`.' : 'End-to-end tests that start a local server and a browser run through run_with_network, which the user approves.'} If a check cannot run because the machine lacks something (a runtime such as a JDK, Docker, a database or another service, the network), do not stop there: request the approval that makes it run (run_with_network, run_with_docker, start_docker, or run_on_host to install what is missing) or ask the member with ask_user; never install or start anything without that approval.\nA command stops after 10 minutes and anything left running in the background stops when the turn ends: run the checks that cover your change first and a long suite in parts, not in the background.${process.platform === 'darwin' ? ' A dev server, watcher or local service you need across turns runs with start_process (read it with process_output, stop it with stop_process).' : ''}` : '';
+}
+
+// The same guidance in Always bypass: advice, with nothing refused or sent back.
+function openPrompt(policy, checks) {
+  const lines = [];
+  if (policy.plan !== 'off') lines.push('- For work with several steps keep a short checklist with update_plan and work through all of it; do not end your turn to report between items.');
+  if (policy.verify !== 'off') lines.push(`- After changing code, run the tests that cover the change and fix what fails; run the whole suite only when the change or the member calls for it.${checks.commands.length ? ` Repository checks: ${checks.commands.map(c => '`' + c + '`').join(', ')}.` : ''} Say in your answer what you did not check.`);
+  if (policy.review !== 'off') lines.push('- For a large or risky change you may ask the review helper (delegate role "review") once; a small change needs none.');
+  return lines.length ? `\n\nProcess for code changes (advice: in Always bypass nothing here is enforced):\n${lines.join('\n')}\nA bash command stops after 10 minutes unless you pass timeout in seconds, at most 1800. A server or watcher you need across turns runs with start_process. When the machine lacks something a check needs, install or start it.` : '';
 }
 
 // Every helper checks the brief it was given: it may object with evidence, it
@@ -170,7 +191,7 @@ export class RunProcess {
   }
   // Plan "require" on a complex task that has no plan yet.
   planMissing(plan) {
-    return this.policy.plan === 'require' && this.complex && !this.planUpdated && !unfinished(plan);
+    return this.policy.plan === 'require' && !this.policy.open && this.complex && !this.planUpdated && !unfinished(plan);
   }
   // Plan "require": the edits of a complex task are refused until a plan
   // exists: write and edit, and any command once a command has changed files
@@ -235,6 +256,8 @@ export class RunProcess {
 // A finding, a failed claim or an objection to a brief is the agent's to fix
 // or answer; the same disagreement a second time goes to the member.
 export async function completionGate(managed, run, signal) {
+  // Always bypass chosen while the turn ran opens its end too.
+  if (alwaysBypass(managed) && !run.policy.open) run.policy = openPolicy(run.policy);
   const session = managed.session, configured = run.policy;
   let policy = configured;
   // The lane of the patch as it is now, read again only when it changed.
@@ -349,7 +372,7 @@ export async function completionGate(managed, run, signal) {
     // (continuation.mjs), after this run's checks and review.
     // A rejected premise objection goes back to its helper; then what the
     // main agent never decided is asked once (ledger.mjs).
-    if (await settleLedger(managed, run, { note, send, signal })) continue;
+    if (!policy.open && await settleLedger(managed, run, { note, send, signal })) continue;
     break;
   }
   // However the code was changed, a complex task under plan "require" that
@@ -358,6 +381,7 @@ export async function completionGate(managed, run, signal) {
   run.legacyOutcome = !run.changed ? 'no_change' : interrupted ? 'interrupted' : run.blockingOpen > 0 ? 'blocking_open'
     : policy.verify !== 'off' && !run.verified && !run.docsOnly ? 'unverified' : run.reviewUnavailable ? 'review_unavailable' : policy.review !== 'off' && !run.reviewed ? 'unreviewed' : 'clean';
   run.outcome = run.legacyOutcome !== 'interrupted' && run.disputes.length ? 'disputed' : run.legacyOutcome;
+  if (policy.open) for (const item of ledgerOf(run)) if (item.status === 'open') setStatus(item, 'noted'); // listed for the member, asked of nobody
   const settled = run.outcome !== 'interrupted';
   session.sessionManager.appendCustomEntry(BASELINE_ENTRY, { digest: settled ? digest : run.startDigest, settled, outcome: run.outcome, ...(managed.base ? { head: managed.base } : {}),
     ...(settled ? {} : { paths: [...(managed.ownPaths ?? [])].slice(0, 2000) }) });
@@ -386,13 +410,13 @@ export function processEditTools(session, tools) {
     const execute = tool.execute;
     return { ...tool, execute: async (...args) => {
       const plan = currentPlan(session.session.sessionManager);
-      session.run?.beforeEdit(tool.name, plan, session.mainAnswers);
+      if (!alwaysBypass(session)) session.run?.beforeEdit(tool.name, plan, session.mainAnswers);
       // An open premise objection is resolved before files change (ledger.mjs).
-      if (tool.name !== 'bash' || !isReadOnlyCommand(args[1]?.command)) ledgerGuard(session.run, session.mainAnswers);
+      if (!alwaysBypass(session) && (tool.name !== 'bash' || !isReadOnlyCommand(args[1]?.command))) ledgerGuard(session.run, session.mainAnswers);
       if (tool.name === 'bash') await beforeCheckOrPush(session, args[1]?.command, args[4], args[2]);
       // While a required plan is missing, a command that changes files
       // counts as an edit: the code is compared after each command.
-      const watch = tool.name === 'bash' && !!session.run?.planMissing(plan) && !session.run.unplannedChange && session.run.startDigest !== null;
+      const watch = tool.name === 'bash' && !alwaysBypass(session) && !!session.run?.planMissing(plan) && !session.run.unplannedChange && session.run.startDigest !== null;
       // Which files this conversation changes: a write or edit names its
       // file; a command that may write is compared before and after.
       const before = tool.name === 'bash' && !isReadOnlyCommand(args[1]?.command) ? await session.changedFiles?.() : null;

@@ -789,11 +789,14 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 .line-comment-bar li.changed { opacity: .7; }
 .line-comment-bar li em { color: var(--amber); font-style: normal; }
 
-/* The caret at the end of an answer that is still streaming: the turn's only
-   moving mark while text arrives. */
-.streaming-answer .markdown-message:last-child > :last-child::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: 3px; vertical-align: -.15em; border-radius: 1px; background: var(--accent); animation: piagent-caret 1s steps(1) infinite; }
+/* The caret at the end of an answer that is still streaming, right after its
+   last word: in a paragraph, a heading, or the last item of a list. */
+.streaming-answer .markdown-message > :is(p, h2, h3, h4, h5):last-child::after,
+.streaming-answer .markdown-message > :is(ul, ol):last-child > li:last-child:not(:has(> :is(p, ul, ol, div):last-child))::after,
+.streaming-answer .markdown-message > :is(ul, ol):last-child > li:last-child > p:last-child::after,
+.streaming-answer .markdown-message > :is(ul, ol):last-child > li:last-child > :is(ul, ol):last-child > li:last-child::after { content: ""; display: inline-block; width: .5em; height: 1.05em; margin-left: 3px; vertical-align: -.15em; border-radius: 1px; background: var(--accent); animation: piagent-caret 1s steps(1) infinite; }
 @keyframes piagent-caret { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .streaming-answer .markdown-message:last-child > :last-child::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .streaming-answer .markdown-message *::after { animation: none !important; } }
 
 /* Toasts sit bottom-right, above the status bar, where nothing else lives:
    at the top they covered the inspector's tabs and the panel's close button.

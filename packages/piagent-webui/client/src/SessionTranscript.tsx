@@ -97,14 +97,15 @@ function useConversationScroll(sessionRef: string, ready: boolean) {
     let lastY = window.scrollY;
     const remember = () => {
       if (!restored.current) return;
-      const up = window.scrollY < lastY - 2; if (up) scrolledUp.current = true;
+      const up = window.scrollY < lastY - .5; if (window.scrollY < lastY - 2) scrolledUp.current = true;
       lastY = window.scrollY;
       // The reader moved the page: the pinned turn stays where they put it.
       const held = anchor.current;
       if (held) { const node = content.current?.querySelector<HTMLElement>(`[data-turn="${CSS.escape(held.key)}"]`); if (node) held.top = node.getBoundingClientRect().top; }
-      // Only the reader scrolling up ends the follow. A turn can grow by more
-      // than the slack before the event of our own scroll arrives.
-      following.current = atEnd() || following.current && !up;
+      // The reader scrolling up ends the follow at once, however little: text
+      // arrives each frame and would pull them back. Near the end again, it
+      // resumes. (Up and exactly at the end is the page getting shorter.)
+      following.current = up ? pageBottom() - window.scrollY <= 1 : atEnd() || following.current;
       scrollPlaces.set(sessionRef, following.current ? "end" : window.scrollY);
     };
     window.addEventListener("scroll", remember, { passive: true });

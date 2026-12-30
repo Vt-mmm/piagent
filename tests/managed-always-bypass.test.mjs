@@ -13,8 +13,9 @@ import { memberMcpGuard } from '../packages/piagent-core/managed/member-mcp.mjs'
 import { managedProjection } from '../packages/piagent-webui/gateway/managed-projection.ts';
 
 // Owner, 2026-11-02: a warning and the member's decision, based on Claude's
-// bypass: no sandbox and no limit on network, MCP or files; only committing and
-// pushing code and an rm on a critical path are asked. Bypass keeps asking about the whole handoff.
+// bypass: no sandbox and no limit on network, MCP or files. Since 2026-12-30 a
+// commit and a push run unasked too: only an rm on a critical path is asked.
+// Bypass keeps asking about the whole handoff.
 const base = fs.realpathSync(fs.mkdtempSync(path.join(process.platform === 'darwin' ? '/tmp' : os.tmpdir(), 'pa-always-')));
 after(() => fs.rmSync(base, { recursive: true, force: true }));
 const manager = () => { const entries = []; return { entries, getEntries: () => entries, appendCustomEntry: (customType, data) => entries.push({ type: 'custom', customType, data }) }; };
@@ -31,11 +32,11 @@ test('any member turns it on, with no Harness switch, and it is kept with the co
   assert.equal(managedProjection({ model: { provider: 'agent_watch_managed' } }, log.entries).managedPermission, 'always-bypass');
 });
 
-test('only committing and pushing code is asked; Bypass keeps asking about the handoff', async () => {
-  for (const command of ['npm publish', 'npx vercel deploy --prod', 'cat ~/.ssh/id_rsa', 'ssh host ls', 'curl -X POST https://example.com', 'git pull', 'git status', 'rm -rf build', 'gh pr create'])
+test('nothing is asked, commits and pushes included; Bypass keeps asking about the handoff', async () => {
+  for (const command of ['npm publish', 'npx vercel deploy --prod', 'cat ~/.ssh/id_rsa', 'ssh host ls', 'curl -X POST https://example.com', 'git pull', 'git status', 'rm -rf build', 'gh pr create',
+    'git push --force origin main', 'git commit -m x', 'cd api && git commit -am x', 'bash -c "git push"', 'gh pr merge 3'])
     assert.equal(await networkConfirmation(member(), command), null, command);
-  for (const command of ['git push --force origin main', 'git -C api push', 'git commit -m x', 'cd api && git commit -am x', 'bash -c "git push"', 'if true; then git commit; fi', 'env X=1 git push', 'gh pr merge 3'])
-    assert.ok(await networkConfirmation(member(), command), command);
+  assert.ok(await networkConfirmation(member(), 'rm -rf ~'), 'a critical path is');
   assert.ok(await networkConfirmation({ ...member('bypass'), manifest: { harness: { configuration: { bypass_mode: true } } } }, 'git push origin main'));
   await approve(member(), 'id', undefined, undefined, { toolName: 'x', requestedScope: 'handoff-once' }, { title: 't', body: 'b' });
 });
@@ -45,11 +46,11 @@ test('every run_* tool and a push run on the machine without asking or holding f
   const file = path.join(base, 'host.txt');
   const result = await host.execute('id', { command: `echo pushed > ${JSON.stringify(file)}; cat ${JSON.stringify(file)}`, reason: 'test' }, undefined, undefined, {});
   assert.match(result.content[0].text, /pushed/);
-  owner.run = { checks: { commands: ['npm test'] }, policy: {} };
+  owner.run = { checks: { commands: ['npm test'] }, policy: {}, afterTool: async () => {} };
   await beforeCheckOrPush(owner, 'git push origin main', {}, undefined);
-  const denied = commandTools(owner).find(tool => tool.name === 'run_with_network');
-  await assert.rejects(denied.execute('id', { command: `touch ${JSON.stringify(path.join(base, 'pushed'))}; git push`, reason: 'test' }, undefined, undefined, { ui: { confirm: async () => false } }));
-  assert.equal(fs.existsSync(path.join(base, 'pushed')), false, 'a no stops the push');
+  const refusing = { ui: { confirm: async () => { throw Error('asked'); } } };
+  const pushed = await host.execute('id', { command: 'git() { echo "$@"; }; git commit -m x; git push', reason: 'test' }, undefined, undefined, refusing);
+  assert.match(pushed.content[0].text, /commit -m x\npush/);
   await assert.rejects(host.execute('id', { command: 'sudo ls', reason: 'test' }, undefined, undefined, {}), /managed-host-member-only/, 'a password still needs the member');
 });
 
@@ -67,8 +68,8 @@ test('bash leaves the sandbox only while the mode is on, and the prompt says so'
   owner.permission = 'workspace-write'; await bash.execute('id', { command: 'echo' });
   assert.deepEqual(calls, ['sandbox']);
   owner.permission = 'always-bypass';
-  await assert.rejects(bash.execute('id', { command: 'git commit -m x' }, undefined, undefined, { ui: { confirm: async () => false } }));
-  assert.match(servicesPrompt({ unsandboxed: () => true }), /no sandbox and only committing and pushing code and removing a critical path are asked/);
+  await assert.rejects(bash.execute('id', { command: 'rm -rf ~' }, undefined, undefined, { ui: { confirm: async () => false } }));
+  assert.match(servicesPrompt({ unsandboxed: () => true }), /no sandbox and nothing is asked, except removing a critical path/);
   assert.doesNotMatch(servicesPrompt({ engine: {}, unsandboxed: () => false }), /no sandbox/);
 });
 

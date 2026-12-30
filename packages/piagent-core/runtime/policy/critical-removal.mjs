@@ -1,4 +1,4 @@
-// What Always bypass asks about besides commit and push: an rm or rmdir whose
+// The one thing Always bypass asks about: an rm or rmdir whose
 // target is a critical path, by the rules of Claude's bypassPermissions
 // (permission-modes, "Critical paths" and "The mounted drive prompt"). A text
 // check, not a boundary: other commands and scripts can delete these paths too.

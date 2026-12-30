@@ -283,6 +283,32 @@ test('a turn that changed only documentation is not sent back for checks; code n
   }
 });
 
+// Always bypass (owner, 2026-12-30): the member's work is never held or sent
+// back, whatever the Harness requires.
+test('in Always bypass a required plan, check, review or objection never adds a turn or refuses a step', { skip: !supported, timeout: 180000 }, async () => {
+  const root = project(), agent = broker({ plan: 'require', verify: 'require', review: 'require', max_fix_loops: 2, lanes: true });
+  const script = { roleOf: id => Object.keys(agent.roles).find(r => agent.roles[r] === id),
+    main: [{ tool: 'write', input: { path: 'a.txt', content: 'changed\n' } }, { tool: 'delegate', input: { role: 'review', task: 'Review a.txt' } },
+      { tool: 'write', input: { path: 'a.txt', content: 'changed again\n' } }, { tool: 'bash', input: { command: 'git -c user.name=Fixture -c user.email=fixture@example.com commit -qam work' } }, 'Done.'],
+    review: ['Hm.\n```json\n{"findings":[{"severity":"blocking","file":"a.txt","line":1,"issue":"says changed","evidence":"a.txt:1"}],"brief_issues":[{"kind":"wrong_premise","detail":"nothing to review","evidence":"a.txt:1"}],"summary":"one"}\n```'] };
+  const server = await studio(script);
+  const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
+  try {
+    managed.session.managedSetPermission('always-bypass');
+    await managed.session.prompt('First migrate the schema, then refactor the API, then update every caller and the tests across the whole project');
+    assert.equal(server.requests.filter(r => r.role === 'main').length, 5, 'no round was added');
+    assert.equal(server.requests.filter(r => r.role === 'review').length, 1, 'only the review the agent asked for');
+    assert.deepEqual(processNotes(managed).map(n => n.details.phase), ['final']);
+    assert.match(execFileSync('git', ['-C', root, 'log', '-1', '--format=%s'], { encoding: 'utf8' }), /^work/, 'the commit ran unasked');
+    const results = managed.session.messages.filter(m => m.role === 'toolResult');
+    assert.ok(results.every(m => !m.isError), JSON.stringify(results.filter(m => m.isError)));
+    assert.match(JSON.stringify(results), /Weigh it and carry on/);
+    const system = JSON.stringify(server.requests[0].body.system);
+    assert.match(system, /nothing here is enforced/); assert.doesNotMatch(system, /resolve_objection|managed-handoff-held|refused until a plan exists/);
+    assert.deepEqual(runReport(agent).policy, { plan: 'require', verify: 'suggest', review: 'suggest' });
+  } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('documentation, pictures and Spec Kit state are not code', () => {
   for (const file of ['README.md', 'specs/a/spec.md', 'docs/guide.mdx', '.specify/feature.json', 'img/shot.PNG', 'LICENSE', 'docs\\notes.md']) assert.ok(nonCodePath(file), file);
   for (const file of ['src/app.ts', 'pom.xml', 'package.json', 'a.txt', 'icons/logo.svg', 'db/schema.sql', '']) assert.ok(!nonCodePath(file), file);
