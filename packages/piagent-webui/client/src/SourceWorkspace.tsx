@@ -1,10 +1,9 @@
 import { WorkspaceFileButton } from "./workspace-navigation.tsx";
+import { hiddenText } from "./hidden-text.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import FolderOpenRounded from "@mui/icons-material/FolderOpenRounded";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import ListItemButton from "@mui/material/ListItemButton";
-import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
@@ -176,9 +175,11 @@ function DiffViewer({ state, review, mutation, revert, reviewEnabled, reviewBusy
   </div>;
   const diff = state.value;
   return (
-    <Box className="diff-viewer" sx={{ minWidth: 0, bgcolor: "background.paper" }}>
-      <Box component="header" className="diff-toolbar" sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.paper" }}>
-        <div><strong>{diff.file.path}</strong><Chip size="small" variant="outlined" className={`access-badge tone-${tone(diff.availability.state)}`} label={label(diff.availability.state, locale)} /></div>
+    <Box className="diff-viewer" sx={{ minWidth: 0 }}>
+      <Box component="header" className="diff-toolbar" sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "background.default" }}>
+        <div title={`${diff.file.path}\n${provenanceLabel(diff.file, locale)} · ${relatedEvidence(diff.file, locale)}`}><strong>{diff.file.path}</strong>
+          <span className="diff-counts"><span className="additions">+{diff.file.stats.additions ?? "?"}</span> <span className="deletions">−{diff.file.stats.deletions ?? "?"}</span></span>
+          {diff.availability.state !== "current" && <Chip size="small" variant="outlined" className={`access-badge tone-${tone(diff.availability.state)}`} label={label(diff.availability.state, locale)} />}</div>
         <div className="diff-actions">
           {review.state === "ready" && review.value && <div className={`review-state review-${review.value.state}`}>
             <span>{review.value.state === "reviewed" ? localize(locale, "Đã review", "Reviewed") : review.value.state === "stale" ? localize(locale, "Review đã cũ", "Review stale") : review.value.state === "unavailable" ? localize(locale, "Không thể review", "Review unavailable") : localize(locale, "Chưa review", "Not reviewed")}</span>
@@ -188,14 +189,12 @@ function DiffViewer({ state, review, mutation, revert, reviewEnabled, reviewBusy
             </button>}
           </div>}
           {mutation.state === "ready" && mutation.value?.state === "ready" && mutation.value.target && <div className="source-mutation-preview">
-            <span>{mutation.value.action === "source.stage" ? localize(locale, "Chuẩn bị đúng thay đổi file này để commit", "Prepare this exact file change for commit") : localize(locale, "Bỏ khỏi vùng commit; giữ nguyên file đang làm việc", "Remove from commit while keeping the working file")}</span>
-            <button type="button" disabled={!mutationEnabled || mutationBusy} onClick={() => onMutation([])}>
+            <button type="button" title={mutation.value.action === "source.stage" ? localize(locale, "Chuẩn bị đúng thay đổi file này để commit", "Prepare this exact file change for commit") : localize(locale, "Bỏ khỏi vùng commit; giữ nguyên file đang làm việc", "Remove from commit while keeping the working file")} disabled={!mutationEnabled || mutationBusy} onClick={() => onMutation([])}>
               {mutationBusy ? localize(locale, "Đang cập nhật Git…", "Updating Git…") : mutation.value.action === "source.stage" ? "Stage file" : "Unstage file"}
             </button>
           </div>}
           {revert.state === "ready" && revert.value?.state === "ready" && revert.value.target && <div className="source-revert-preview">
-            <span>{localize(locale, "Hoàn tác phần chưa stage; giữ nguyên index", "Revert unstaged changes while preserving the index")}</span>
-            <button type="button" disabled={!revertEnabled || revertBusy} onClick={() => onRevert(null)}>
+            <button type="button" title={localize(locale, "Hoàn tác phần chưa stage; giữ nguyên index", "Revert unstaged changes while preserving the index")} disabled={!revertEnabled || revertBusy} onClick={() => onRevert(null)}>
               {revertBusy ? localize(locale, "Đang dựng preview…", "Building preview…") : "Revert file"}
             </button>
           </div>}
@@ -218,7 +217,6 @@ function DiffViewer({ state, review, mutation, revert, reviewEnabled, reviewBusy
           "A source action is not reconciled yet; the current diff remains exact.")}</span>
         {onRetry && <button type="button" onClick={onRetry}>{localize(locale, "Thử đồng bộ lại", "Retry reconciliation")}</button>}
       </div>}
-      <div className="diff-context"><span>{provenanceLabel(diff.file, locale)}</span><span>{relatedEvidence(diff.file, locale)}</span><span className="additions">+{diff.file.stats.additions ?? "?"}</span><span className="deletions">−{diff.file.stats.deletions ?? "?"}</span></div>
       {diff.fallback.kind !== "none" && <div className="diff-fallback"><strong>{label(diff.fallback.kind, locale)}</strong><span>{diff.fallback.message ?? diff.fallback.reasonCode ?? localize(locale, "Nội dung diff không sẵn sàng", "Diff content unavailable")}</span></div>}
       {diff.hunks.map((hunk, index) => <section className="diff-hunk" key={hunk.hunkRef} aria-label={`${localize(locale, "Vùng thay đổi", "Change region")} ${index + 1}`}>
         <div className="hunk-header"><span>{hunk.header}</span>
@@ -819,18 +817,14 @@ export function SourceWorkspace({ snapshot, refreshSnapshot, sessionRef, finding
   const visibleSourceActionWarning = sourceActionWarning?.scope === sourceRecoveryScope
     && sourceActionWarning.generation === sourceRecoveryGeneration ? sourceActionWarning.message : null;
   return (
-    <Paper component="section" variant="outlined" className="source-workspace" aria-labelledby="source-title" sx={{ overflow: "hidden", minHeight: "calc(100vh - 120px)", display: "flex", flexDirection: "column" }}>
-      <Box component="header" className="source-heading" sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: { xs: 2, sm: 2.5 }, py: 1.75, borderBottom: 1, borderColor: "divider" }}>
-        <Box><Typography variant="overline" color="primary.main" sx={{ fontWeight: 650, letterSpacing: ".14em", lineHeight: 1 }}>Source changes</Typography><Typography variant="h2" id="source-title" sx={{ mt: .5 }}>{localize(locale, "Thay đổi trong project", "Project changes")}</Typography></Box>
-        <Chip label="Git + task baseline" variant="outlined" size="small" />
-      </Box>
-      <Tabs className="source-tabs" value={view} onChange={(_, value: View) => selectView(value)} selectionFollowsFocus variant="scrollable" scrollButtons="auto"
-        aria-label={localize(locale, "Nguồn thay đổi", "Change sources")} sx={{ borderBottom: 1, borderColor: "divider", minHeight: 48 }}>
+    <Box component="section" className="source-workspace" aria-labelledby="source-title" sx={{ display: "flex", flexDirection: "column", minHeight: "calc(100vh - 48px)" }}>
+      <Box component="h2" id="source-title" sx={hiddenText}>{localize(locale, "Thay đổi trong project", "Project changes")}</Box>
+      <Tabs className="source-tabs" value={view} onChange={(_, value: View) => selectView(value)} selectionFollowsFocus variant="scrollable" scrollButtons={false}
+        aria-label={localize(locale, "Nguồn thay đổi", "Change sources")}>
         {availableTabs.map((tab) => <Tab key={tab.view} id={`source-tab-${tab.view}`} value={tab.view} aria-controls="source-tabpanel"
           disabled={tab.view === "task" && !hasTaskView} title={tab.view === "task" && !hasTaskView
             ? localize(locale, "Session này chưa có task baseline", "This session has no task baseline") : undefined}
-          label={<Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><span>{tab.label}</span>{counts[tab.view] > 0 && <Chip size="small"
-            label={counts[tab.view]} sx={{ height: 20, minWidth: 24, "& .MuiChip-label": { px: .75 } }} />}</Stack>} />)}
+          label={<span>{tab.label}{counts[tab.view] > 0 && <b> {counts[tab.view]}</b>}</span>} />)}
       </Tabs>
       {view === "staged" && <CommitSummaryPanel state={commitSummary} busy={commitBusy} status={commitStatus} locale={locale}
         deterministicEnabled={deterministicSummaryEnabled} modelEnabled={modelSummaryEnabled}
@@ -838,9 +832,9 @@ export function SourceWorkspace({ snapshot, refreshSnapshot, sessionRef, finding
         onModel={() => setModelSummaryConfirmation(true)} />}
       {lineReview && <CommentBar comments={comments} lines={shownLines} linesPath={shownDiff?.file.path} locale={locale}
         onSend={() => { onSendComments?.(reviewMessage(comments, locale === "en")); setComments([]); }} onClear={() => setComments([])} />}
-      <Box className="source-body" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(286px, 330px) minmax(0, 1fr)" }, flex: 1, minHeight: 620 }}>
-        <Box className="file-panel" id="source-tabpanel" role="tabpanel" aria-labelledby={`source-tab-${view}`} sx={{ minWidth: 0, borderRight: { md: 1 }, borderBottom: { xs: 1, md: 0 }, borderColor: "divider", bgcolor: "background.default" }}>
-          <Box className="file-panel-meta" sx={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, px: 1.5, borderBottom: 1, borderColor: "divider" }}>
+      <Box className="source-body" sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(200px, 260px) minmax(0, 1fr)" }, gridTemplateRows: { xs: "auto 1fr", md: "1fr" }, flex: 1, minHeight: 480 }}>
+        <Box className="file-panel" id="source-tabpanel" role="tabpanel" aria-labelledby={`source-tab-${view}`} sx={{ minWidth: 0, borderRight: { md: 1 }, borderBottom: { xs: 1, md: 0 }, borderColor: { xs: "divider", md: "divider" }, bgcolor: "transparent" }}>
+          <Box className="file-panel-meta" sx={{ minHeight: 36, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, px: 1.75 }}>
             <span aria-live="polite">{active?.state === "ready" && active.value ? sourceSummary(active.value, locale)
               : active?.state === "error" ? localize(locale, "Không thể tải danh sách file", "Unable to load files")
                 : localize(locale, "Đang tải…", "Loading…")}</span>
@@ -848,11 +842,10 @@ export function SourceWorkspace({ snapshot, refreshSnapshot, sessionRef, finding
               {active?.state === "error" && <button className="source-list-retry" type="button" onClick={retrySourceList}>
                 {localize(locale, "Thử tải lại", "Retry")}
               </button>}
-              <small>{availableTabs.find((tab) => tab.view === view)?.shortLabel}</small>
             </Stack>
           </Box>
-          <Box className="file-list" sx={{ maxHeight: { xs: 300, md: "calc(100vh - 270px)" }, overflow: "auto", p: .75 }}>{fileGroups.map(([directory, group]) => <Box key={directory}>
-            <Stack direction="row" className="file-group-label"><FolderOpenRounded /><Typography component="span" noWrap>{directory}</Typography></Stack>
+          <Box className="file-list" sx={{ maxHeight: { xs: 220, md: "calc(100vh - 132px)" }, overflow: "auto", px: .75, pb: 1 }}>{fileGroups.map(([directory, group]) => <Box key={directory}>
+            <Stack direction="row" className="file-group-label"><Typography component="span" noWrap>{directory}</Typography></Stack>
             {group.map((file) => <FileRow key={file.fileRef} file={file} selected={file.fileRef === selected}
               onSelect={() => { setSourceActionWarning(null); setSelected(file.fileRef); }} locale={locale} />)}</Box>)}
             {active?.state === "ready" && files.length === 0 && <div className="files-empty">{localize(locale, "Không có thay đổi trong view này.", "No changes in this view.")}</div>}
@@ -905,6 +898,6 @@ export function SourceWorkspace({ snapshot, refreshSnapshot, sessionRef, finding
             <button type="button" disabled={commitBusy} onClick={() => { void sendModelSummary(); }}>{commitBusy ? localize(locale, "Đang gửi…", "Sending…") : localize(locale, "Xác nhận và gửi sang Pi", "Confirm and send to Pi")}</button></div>
         </section>
       </div>}
-    </Paper>
+    </Box>
   );
 }

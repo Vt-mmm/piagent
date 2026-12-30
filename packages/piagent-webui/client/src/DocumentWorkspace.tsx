@@ -175,7 +175,7 @@ export function DocumentWorkspace({ sessionRef = null }: { sessionRef?: string |
       <div className="document-viewer" ref={bodyRef}>
         {!selected && <div className="document-placeholder"><DescriptionRounded aria-hidden="true" />
           <Typography variant="body2">{localize(locale, "Chọn một tài liệu để đọc nội dung tại đây.", "Pick a document to read it here.")}</Typography>
-          <Typography variant="caption" color="text.disabled">{localize(locale,
+          <Typography variant="caption" color="textDisabled">{localize(locale,
             "Hỗ trợ .md .txt .csv .json .yaml .docx .pdf .xlsx .pptx .odt .ods .odp .rtf", "Supports .md .txt .csv .json .yaml .docx .pdf .xlsx .pptx .odt .ods .odp .rtf")}</Typography></div>}
 
         {selected && document.state === "loading" && <p className="document-empty">{localize(locale, "Đang mở tài liệu…", "Opening the document…")}</p>}

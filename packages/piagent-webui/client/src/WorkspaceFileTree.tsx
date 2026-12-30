@@ -50,7 +50,7 @@ export function WorkspaceFileTree({ sessionRef, refresh, active, onOpen, onFolde
   const rows = (folder: string, depth: number): ReactNode => {
     const listing = listings.get(folder);
     if (!listing || listing === "loading") return <CircularProgress size={14} sx={{ ml: 1.5 + depth * 1.5, my: 0.5 }} />;
-    if (listing === "error") return <Typography variant="caption" color="warning.main" sx={{ pl: 1.5 + depth * 1.5 }}>{localize(locale, "Chưa đọc được thư mục này.", "This folder could not be read.")}</Typography>;
+    if (listing === "error") return <Typography variant="caption" color="warning" sx={{ pl: 1.5 + depth * 1.5 }}>{localize(locale, "Chưa đọc được thư mục này.", "This folder could not be read.")}</Typography>;
     return <>
       {listing.entries.map(entry => {
         const directory = entry.kind === "directory", open = directory && expanded.has(entry.path);

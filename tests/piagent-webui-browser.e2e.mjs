@@ -753,7 +753,7 @@ test("stages and unstages one exact file while preserving worktree content", asy
     await openWorkspace(page, "Source Changes");
     await page.getByRole("tab", { name: /Toàn bộ working tree/ }).click();
     await page.getByRole("button", { name: /selected\.txt/ }).click();
-    await expect(page.getByText("Chuẩn bị đúng thay đổi file này để commit", { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTitle("Chuẩn bị đúng thay đổi file này để commit", { exact: true })).toBeVisible({ timeout: 10_000 });
     const openResponse = page.waitForResponse((response) => response.url().endsWith("/api/v1/source-handoffs") && response.request().method() === "POST");
     await page.getByRole("button", { name: "Mở trong VS Code" }).click();
     assert.equal((await (await openResponse).json()).resultCode, "opened");
@@ -790,7 +790,7 @@ test("stages and unstages one exact file while preserving worktree content", asy
     assert.equal(modelSummaryPrompts.length, 1); assert.match(modelSummaryPrompts[0], /Index revision:/);
     assert.doesNotMatch(modelSummaryPrompts[0], /OPERATOR PREVIEWED THIS/);
     await page.getByRole("button", { name: /selected\.txt/ }).click();
-    await expect(page.getByText("Bỏ khỏi vùng commit; giữ nguyên file đang làm việc", { exact: true })).toBeVisible();
+    await expect(page.getByTitle("Bỏ khỏi vùng commit; giữ nguyên file đang làm việc", { exact: true })).toBeVisible();
     const unstageResponse = page.waitForResponse((response) => response.url().endsWith("/api/v1/source-mutations") && response.request().method() === "POST");
     await page.getByRole("button", { name: "Unstage file" }).click();
     assert.equal((await (await unstageResponse).json()).resultCode, "unstaged");

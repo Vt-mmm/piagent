@@ -122,7 +122,7 @@ export function useComposerSuggestions({ projectRef, value, onChange, locale, bu
   const menu = <Popper open={open} anchorEl={anchor} placement="top-start" disablePortal sx={{ zIndex: 1350, width: Math.min(640, anchor?.clientWidth ?? 640), maxWidth: "calc(100vw - 32px)" }}
     modifiers={[{ name: "offset", options: { offset: [0, 10] } }]}>
     <Paper variant="outlined" sx={{ borderRadius: "8px", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: 340 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ px: 1.5, pt: 1, pb: .5 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ px: 1.5, pt: 1, pb: .5 }}>
         {mode === "command"
           ? localize(locale, "Lệnh và skill của project và trên máy này · Tab để chọn", "Commands and skills of the project and on this computer · Tab to pick")
           : localize(locale, "File và folder · gõ ~/ hoặc / để chọn folder khác trên máy · Tab để chọn",
@@ -136,9 +136,9 @@ export function useComposerSuggestions({ projectRef, value, onChange, locale, bu
           {icon(item.icon)}
           <Typography noWrap sx={{ flexShrink: 0, maxWidth: "55%", fontSize: 12, fontWeight: 600, px: .75, py: .25, borderRadius: 1, bgcolor: "action.hover" }}>{item.label}</Typography>
           {item.hint && <Typography noWrap variant="caption" sx={{ flexShrink: 0, maxWidth: "25%", fontFamily: "var(--mono)" }}>{item.hint}</Typography>}
-          <Typography noWrap variant="caption" color="text.secondary" sx={{ minWidth: 0 }}>{item.detail}</Typography>
+          <Typography noWrap variant="caption" color="textSecondary" sx={{ minWidth: 0 }}>{item.detail}</Typography>
         </Box>)}
-      </Box> : <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, pb: 1.25 }}>
+      </Box> : <Typography variant="body2" color="textSecondary" sx={{ px: 1.5, pb: 1.25 }}>
         {mode === "command" ? localize(locale, "Không có lệnh hoặc skill khớp", "No matching command or skill")
           : localize(locale, "Không có file hoặc folder khớp", "No matching file or folder")}</Typography>}
     </Paper>

@@ -57,6 +57,7 @@ test('managed WebUI presents a scoped Git operation; denial resumes chat without
   catch(error){console.log('operation diagnostics',JSON.stringify({requests:requests.length,diagnostics,body:await page.locator('body').innerText()}));throw error;}
   const deny=page.getByRole('button',{name:/^Deny$|^Từ chối$/}).last();await expect(deny).toBeVisible();await deny.click();
   await expect(page.getByText('FETCH_DENIED_OK',{exact:true})).toBeVisible({timeout:15000});
+  await page.getByRole('button',{name:/Thêm tùy chọn|More options/}).click();
   await expect(page.getByText(/^(Subagent|Subagents) 0\/2$/)).toBeVisible();
   await expect(page.getByRole('button',{name:/agent-watch-auto.*Thinking|agent-watch-auto.*thinking|agent-watch-auto.*high/i}).first()).toBeVisible();
   await page.getByRole('button',{name:/agent-watch-auto.*Thinking/i}).first().click();

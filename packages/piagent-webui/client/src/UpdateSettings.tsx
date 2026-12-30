@@ -55,7 +55,7 @@ function relative(locale: UiLocale, iso: string | null): string {
 function VersionRow({ name, detail, chip, tone }: { name: string; detail: string; chip: string; tone: "default" | "primary" | "warning" }) {
   return <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5, p: 2.25 }}>
     <Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 650 }}>{name}</Typography>
-      <Typography variant="body2" color="text.secondary">{detail}</Typography></Box>
+      <Typography variant="body2" color="textSecondary">{detail}</Typography></Box>
     <Chip size="small" label={chip} color={tone} variant={tone === "default" ? "outlined" : "filled"} sx={{ alignSelf: { xs: "flex-start", sm: "center" } }} /></Stack>;
 }
 
@@ -77,7 +77,7 @@ export function UpdateSettings() {
   // The update button goes away once the update starts: keep keyboard focus
   // inside Settings, on this section's heading.
   useEffect(() => { if (running && !heading.current?.closest("[role=dialog]")?.contains(document.activeElement)) heading.current?.focus(); }, [running]);
-  if (!supported) return <><Typography component="h1" variant="h1" sx={{ mb: 3 }}>{localize(locale, "Cập nhật", "Updates")}</Typography>
+  if (!supported) return <><Typography component="h1" variant="h1" sx={{ mb: 2.5, fontSize: "1.25rem" }}>{localize(locale, "Cập nhật", "Updates")}</Typography>
     <Alert severity="info">{localize(locale, "Gateway này chưa hỗ trợ kiểm tra cập nhật.", "This Gateway does not check for updates.")}</Alert></>;
   const job = status?.job, outcome = job ? jobOutcome(locale, job) : null;
   const blocked = (status?.runningConversations ?? 0) > 0;
@@ -85,11 +85,11 @@ export function UpdateSettings() {
     status.pi.required ? localize(locale, `Piagent ${status.piagent.latest} cần ${status.pi.required}`, `Piagent ${status.piagent.latest} needs ${status.pi.required}`) : null]
     .filter(Boolean).join(" · ") : "—";
   return <>
-    <Typography component="h1" variant="h1" ref={heading} tabIndex={-1} sx={{ mb: 1 }}>{localize(locale, "Cập nhật", "Updates")}</Typography>
-    <Typography color="text.secondary" sx={{ mb: 3 }}>{localize(locale,
+    <Typography component="h1" variant="h1" ref={heading} tabIndex={-1} sx={{ mb: .75, fontSize: "1.25rem" }}>{localize(locale, "Cập nhật", "Updates")}</Typography>
+    <Typography variant="body2" color="textSecondary" sx={{ mb: 2.5 }}>{localize(locale,
       "Piagent và Pi được cập nhật cùng nhau: Pi luôn lên đúng bản mà Piagent mới đã kiểm chứng.",
       "Piagent and Pi update together: Pi always moves to the version the new Piagent is qualified on.")}</Typography>
-    <Paper variant="outlined" sx={{ borderRadius: 1, overflow: "hidden" }}>
+    <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
       <VersionRow name="Piagent" detail={localize(locale, `Đang dùng ${status?.piagent.installed ?? "—"}`, `Using ${status?.piagent.installed ?? "—"}`)}
         chip={status?.piagent.updateAvailable ? localize(locale, `Có bản ${status.piagent.latest}`, `${status.piagent.latest} available`)
           : status?.piagent.latest ? localize(locale, "Mới nhất", "Up to date") : localize(locale, "Chưa rõ", "Unknown")}
@@ -98,12 +98,12 @@ export function UpdateSettings() {
       <VersionRow name="Pi" detail={piDetail}
         chip={status?.pi.updateAvailable ? localize(locale, `Lên ${status.pi.required}`, `To ${status.pi.required}`) : localize(locale, "Đúng bản", "Matches")}
         tone={status?.pi.updateAvailable ? "primary" : "default"} />
-      {status?.pi.newerUntested && <><Divider /><Box sx={{ px: 2.25, py: 1.5 }}><Typography variant="body2" color="text.secondary">
+      {status?.pi.newerUntested && <><Divider /><Box sx={{ px: 2.25, py: 1.5 }}><Typography variant="body2" color="textSecondary">
         {localize(locale, `Pi đã có bản ${status.pi.latest}, nhưng Piagent chưa kiểm chứng bản đó (chưa tương thích). Pi sẽ được nâng khi một bản Piagent hỗ trợ nó.`,
           `Pi ${status.pi.latest} is out, but Piagent is not qualified on it yet (not compatible). Pi moves when a Piagent release supports it.`)}</Typography></Box></>}
       <Divider />
       <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5, p: 2.25 }}>
-        <Typography variant="body2" color="text.secondary">{localize(locale,
+        <Typography variant="body2" color="textSecondary">{localize(locale,
           `Kiểm tra lần cuối: ${relative(locale, status?.checkedAt ?? null)} · tự kiểm tra ${(status?.checkEveryHours ?? 1) === 1 ? "mỗi giờ" : `mỗi ${status?.checkEveryHours} giờ`}`,
           `Last checked: ${relative(locale, status?.checkedAt ?? null)} · checks every ${(status?.checkEveryHours ?? 1) === 1 ? "hour" : `${status?.checkEveryHours} hours`}`)}</Typography>
         <Button variant="outlined" disabled={checking || running || !status?.installable} onClick={() => void check()}
@@ -125,7 +125,7 @@ export function UpdateSettings() {
         <Button variant="contained" size="large" startIcon={applying ? <CircularProgress size={16} color="inherit" /> : <SystemUpdateAltRounded />}
           disabled={applying || blocked} onClick={() => setConfirm(true)}>
           {localize(locale, `Cập nhật lên Piagent ${status.piagent.latest}`, `Update to Piagent ${status.piagent.latest}`)}</Button>
-        {blocked && <Typography variant="body2" color="text.secondary">{localize(locale,
+        {blocked && <Typography variant="body2" color="textSecondary">{localize(locale,
           `${status.runningConversations} cuộc trò chuyện đang chạy; nút mở lại khi chúng xong.`,
           `${status.runningConversations} conversation(s) running; available once they finish.`)}</Typography>}</Stack>}
     </Box>

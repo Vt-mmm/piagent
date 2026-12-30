@@ -46,10 +46,10 @@ export function MarkdownMessage({ children }: { children: string }) {
       a: ({ href, children: value }) => href && fileLink(href) ? <WorkspaceFileLink link={fileLink(href)!}>{value}</WorkspaceFileLink> : href ? <Link href={href} target={href.startsWith("#") ? undefined : "_blank"}
         rel={href.startsWith("#") ? undefined : "noopener noreferrer"} underline="hover">{value}</Link> : <>{value}</>,
       img: ({ src, alt }) => typeof src === "string" && fileLink(src) ? <SentFile link={fileLink(src)!} alt={alt} />
-        : <Typography component="span" variant="caption" color="text.secondary">[{alt || "image"}]</Typography>,
+        : <Typography component="span" variant="caption" color="textSecondary">[{alt || "image"}]</Typography>,
       table: ({ children: value }) => <Box sx={{ my: 1.5, overflowX: "auto" }}><Box component="table" sx={{ width: "100%",
-        borderCollapse: "collapse", fontSize: ".92rem", "th, td": { border: 1, borderColor: "divider", px: 1.2, py: .8, textAlign: "left" },
-        th: { bgcolor: "action.hover", fontWeight: 650 } }}>{value}</Box></Box>,
+        borderCollapse: "collapse", fontSize: ".92rem", "th, td": { borderBottom: 1, borderColor: "divider", px: 1.25, py: .9, textAlign: "left", verticalAlign: "top" }, "th:first-of-type, td:first-of-type": { pl: 0 },
+        "tbody tr:last-of-type td": { borderBottom: 0 }, th: { color: "text.secondary", fontWeight: 500 } }}>{value}</Box></Box>,
       hr: () => <Divider sx={{ my: 2 }} />
     }}>{children}</ReactMarkdown>
   </Box>;

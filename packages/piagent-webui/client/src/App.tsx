@@ -116,7 +116,7 @@ export function RuntimeOverview({ snapshot, locale }: { snapshot: PiagentWebUICa
   ];
   return <Paper variant="outlined" className="runtime-overview" aria-label={localize(locale, "Trạng thái Pi session", "Pi session status")} sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0,1fr))", sm: "repeat(3, minmax(0,1fr))", xl: "repeat(6, minmax(0,1fr))" }, overflow: "hidden" }}>
     {facts.map(([name, value]) => <Box key={name} sx={{ minWidth: 0, minHeight: 72, px: 2, py: 1.5, display: "flex", flexDirection: "column", justifyContent: "center", gap: .75, borderRight: 1, borderBottom: { xs: 1, xl: 0 }, borderColor: "divider", "&:last-child": { borderRight: 0 } }}>
-      <Typography variant="caption" color="text.disabled" sx={{ fontWeight: 650, letterSpacing: ".11em", textTransform: "uppercase" }}>{name}</Typography>{value}
+      <Typography variant="caption" color="textDisabled" sx={{ fontWeight: 650, letterSpacing: ".11em", textTransform: "uppercase" }}>{name}</Typography>{value}
     </Box>)}
   </Paper>;
 }
@@ -141,7 +141,7 @@ export function App({ snapshot, connection = "connecting", events = [], refreshS
   const [mobileOpen, setMobileOpen] = useState(false);
   if (!snapshot) return <Box className="loading-shell"><Box className="brand-mark" aria-hidden="true">π</Box><p className="section-kicker">Piagent WebUI · local</p>
     <Typography variant="h1">{connection === "failed" ? localize(locale, "Không thể nối vào Pi session", "Unable to connect to the Pi session") : localize(locale, "Đang mở không gian làm việc", "Opening the workspace")}</Typography>
-    <Typography color="text.secondary">{connection === "failed" ? localize(locale, "Hãy mở lại WebUI từ Pi terminal để tạo phiên local mới.", "Reopen WebUI from the Pi terminal to create a new local session.") : localize(locale, "Đang tải task contract và trạng thái runtime hiện tại…", "Loading the task contract and current runtime state…")}</Typography>
+    <Typography color="textSecondary">{connection === "failed" ? localize(locale, "Hãy mở lại WebUI từ Pi terminal để tạo phiên local mới.", "Reopen WebUI from the Pi terminal to create a new local session.") : localize(locale, "Đang tải task contract và trạng thái runtime hiện tại…", "Loading the task contract and current runtime state…")}</Typography>
     {connection !== "failed" && <CircularProgress size={22} />}<StatusPill value={connection} locale={locale} /></Box>;
 
   const current = workspaceCopy[active][locale];
@@ -158,13 +158,13 @@ export function App({ snapshot, connection = "connecting", events = [], refreshS
   const choose = (id: WorkspaceId) => { setActive(id); setMobileOpen(false); };
   const drawer = <Box sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
     <Toolbar sx={{ minHeight: "72px !important", px: "18px !important", gap: 1.25 }}><Box className="brand-mark" aria-hidden="true">π</Box><Box sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 650, lineHeight: 1.15 }}>Piagent</Typography><Typography variant="caption" color="text.disabled">WebUI · local</Typography></Box></Toolbar>
+      <Typography sx={{ fontWeight: 650, lineHeight: 1.15 }}>Piagent</Typography><Typography variant="caption" color="textDisabled">WebUI · local</Typography></Box></Toolbar>
     <Box sx={{ mx: 1.5, mb: 1.25, p: 1.35, border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "action.hover" }}>
-      <Typography variant="caption" color="text.disabled" sx={{ display: "block", textTransform: "uppercase", letterSpacing: ".09em" }}>{localize(locale, "Pi session hiện tại", "Current Pi session")}</Typography>
+      <Typography variant="caption" color="textDisabled" sx={{ display: "block", textTransform: "uppercase", letterSpacing: ".09em" }}>{localize(locale, "Pi session hiện tại", "Current Pi session")}</Typography>
       <Typography variant="body2" noWrap title={snapshot.session.displayName ?? undefined} sx={{ mt: .45, fontWeight: 650 }}>{snapshot.session.displayName ?? "Pi session"}</Typography>
-      <Typography variant="caption" color="text.secondary" title={snapshot.identity.sessionRef}>{compactRef(snapshot.identity.sessionRef)}</Typography>
+      <Typography variant="caption" color="textSecondary" title={snapshot.identity.sessionRef}>{compactRef(snapshot.identity.sessionRef)}</Typography>
     </Box>
-    <Typography variant="caption" color="text.disabled" sx={{ px: 2.5, pt: 1, pb: .5, fontWeight: 650, letterSpacing: ".1em", textTransform: "uppercase" }}>{localize(locale, "Không gian làm việc", "Workspaces")}</Typography>
+    <Typography variant="caption" color="textDisabled" sx={{ px: 2.5, pt: 1, pb: .5, fontWeight: 650, letterSpacing: ".1em", textTransform: "uppercase" }}>{localize(locale, "Không gian làm việc", "Workspaces")}</Typography>
     <List component="nav" aria-label={localize(locale, "Điều hướng WebUI", "WebUI navigation")} sx={{ py: .5 }}>{nav.map((item) => <ListItemButton key={item.id} selected={active === item.id} aria-current={active === item.id ? "page" : undefined} onClick={() => choose(item.id)}>
       <ListItemIcon sx={{ minWidth: 36, color: "inherit", "& .MuiSvgIcon-root": { fontSize: 19 } }}>{item.icon}</ListItemIcon><ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: 13, fontWeight: active === item.id ? 750 : 600 } } }} />
       {Boolean(item.count) && <Badge badgeContent={item.count} color={item.id === "activity" ? "secondary" : "primary"} max={99} sx={{ mr: 1 }} />}</ListItemButton>)}</List>
@@ -182,7 +182,7 @@ export function App({ snapshot, connection = "connecting", events = [], refreshS
     <a className="skip-link" href="#main-content">{localize(locale, "Bỏ qua điều hướng", "Skip navigation")}</a>
     <AppBar position="fixed" color="transparent" elevation={0} sx={{ width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, ml: { md: `${DRAWER_WIDTH}px` }, borderBottom: 1, borderColor: "divider", bgcolor: "rgba(var(--piagent-palette-background-defaultChannel) / .88)", backdropFilter: "blur(18px)" }}>
       <Toolbar sx={{ minHeight: "72px !important", gap: 1.5 }}><IconButton edge="start" aria-label={localize(locale, "Mở menu", "Open menu")} onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }}><MenuRounded /></IconButton>
-        <Box sx={{ minWidth: 0, flex: 1 }}><Typography component="h1" variant="h2" noWrap>{current[0]}</Typography><Typography variant="caption" color="text.secondary" noWrap sx={{ display: { xs: "none", sm: "block" } }}>{current[1]}</Typography></Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}><Typography component="h1" variant="h2" noWrap>{current[0]}</Typography><Typography variant="caption" color="textSecondary" noWrap sx={{ display: { xs: "none", sm: "block" } }}>{current[1]}</Typography></Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }} aria-live="polite"><Chip variant="outlined" size="small" color={connection === "connected" ? "success" : "default"} label={connection === "connected" ? "Live" : label(connection, locale)} />
           {snapshot.approvals.pending.length > 0 && <Chip color="warning" size="small" label={`${snapshot.approvals.pending.length} approval`} />}
           <Chip variant="outlined" size="small" sx={{ display: { xs: "none", sm: "flex" } }} label={snapshot.capabilities.capabilities["control.chat"].status === "available" ? localize(locale, "Chat bật", "Chat enabled") : localize(locale, "Chỉ xem", "Read only")} /></Stack>

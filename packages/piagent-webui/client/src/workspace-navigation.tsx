@@ -33,7 +33,7 @@ export function WorkspaceNavigationProvider({ sessionRef, onOpen, children }: { 
 export function WorkspaceFileButton({ path, line, children }: { path: string; line?: number; children?: ReactNode }) {
   const open = useContext(Navigation), { locale } = useUiPreferences(), target = workspaceTarget(path, line);
   if (!open || !target) return children ? <>{children}</> : null;
-  return <Button size="small" onClick={() => open(target)} sx={{ textTransform: "none", verticalAlign: "baseline" }}>
+  return <Button size="small" onClick={() => open(target)} sx={{ textTransform: "none", verticalAlign: "baseline", ...(children ? {} : { color: "text.disabled", fontSize: 12, fontWeight: 400, "&:hover": { color: "text.primary" } }) }}>
     {children ?? localize(locale, "Mở trong editor", "Open in editor")}</Button>;
 }
 // A link or `code` in an answer that names a file opens it in the explorer.

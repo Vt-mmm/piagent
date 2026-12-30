@@ -1,10 +1,7 @@
 import { lazy } from "react";
+import { hiddenText } from "./hidden-text.ts";
 import CloseRounded from "@mui/icons-material/CloseRounded";
-import DashboardRounded from "@mui/icons-material/DashboardRounded";
-import DescriptionRounded from "@mui/icons-material/DescriptionRounded";
-import DifferenceRounded from "@mui/icons-material/DifferenceRounded";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
-import TerminalRounded from "@mui/icons-material/TerminalRounded";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -30,6 +27,12 @@ const INSPECTOR_WIDTH = "min(44vw, 860px)";
 const ActivityPanel = lazy(async () => ({ default: (await import("./ActivityPanel.tsx")).ActivityPanel }));
 const SessionAgentWorkspace = lazy(async () => ({ default: (await import("./SessionAgentWorkspace.tsx")).SessionAgentWorkspace }));
 
+// Tabs as a row of soft pills: no line under them, no icons.
+export const pillTabsSx = { flex: 1, minWidth: 0, minHeight: 32, "& .MuiTabs-indicator": { display: "none" }, "& .MuiTabs-list": { gap: "2px" },
+  "& .MuiTab-root": { minHeight: 30, minWidth: 0, px: 1.25, py: 0, borderRadius: 1.25, fontSize: 13, fontWeight: 450, color: "text.secondary", "&:hover": { color: "text.primary" },
+    "&.Mui-selected": { color: "text.primary", bgcolor: "action.selected" } } };
+const count = (value: number | string) => value ? <Box component="span" sx={{ ml: .75, fontSize: 11.5, color: "text.disabled" }}>{value}</Box> : null;
+
 export function SessionInspectorDrawer({ open, active, snapshot, state, sessionRef, terminalActivities, liveActivities, onClose, onActive, refresh, findings, onSendComments }: { open: boolean;
   findings?: readonly ReviewFinding[]; onSendComments?: (text: string) => void;
   active: SessionWorkspaceId; snapshot?: PiagentWebUICanonicalSnapshotV1; state: "idle" | "loading" | "ready" | "error";
@@ -45,19 +48,16 @@ export function SessionInspectorDrawer({ open, active, snapshot, state, sessionR
     : liveActivities.filter((activity) => activity.state === "running").length;
   return <Drawer anchor="right" variant={desktop ? "persistent" : "temporary"} open={open} onClose={onClose}
     sx={{ "& .MuiDrawer-paper": { width: { xs: "100%", sm: "min(88vw, 980px)", xl: INSPECTOR_WIDTH }, bgcolor: "background.default" } }}>
-    <Box sx={{ position: "sticky", top: 0, zIndex: 3, bgcolor: "background.paper", borderBottom: 1, borderColor: "divider" }}>
-      <Stack direction="row" sx={{ minHeight: 64, px: { xs: 1.5, md: 2 }, alignItems: "center", gap: 1 }}><Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 650 }}>{localize(locale, "Agent Inspector", "Agent Inspector")}</Typography>
-        <Typography variant="caption" color="text.secondary">{localize(locale, "Thay đổi trong Git · tài liệu · hoạt động của agent", "Git changes · documents · agent activity")}</Typography></Box>
-        <Tooltip title={localize(locale, "Làm mới Inspector", "Refresh Inspector")}><IconButton onClick={() => void refresh()}><RefreshRounded fontSize="small" /></IconButton></Tooltip>
-        <IconButton aria-label={localize(locale, "Đóng Inspector", "Close Inspector")} onClick={onClose}><CloseRounded /></IconButton></Stack>
-      <Tabs value={active} onChange={(_, value: SessionWorkspaceId) => onActive(value)} variant="scrollable" scrollButtons="auto">
-        <Tab value="task" icon={<DashboardRounded />} iconPosition="start" label={snapshot?.task
-          ? `${localize(locale, "Task", "Task")} · ${snapshot.task.progress.completed}/${snapshot.task.progress.total}` : localize(locale, "Task", "Task")} />
-        <Tab value="source" icon={<DifferenceRounded />} iconPosition="start" label={`Source Changes${sourceCount ? ` · ${sourceCount}` : ""}`} />
-        <Tab value="documents" icon={<DescriptionRounded />} iconPosition="start" label={localize(locale, "Tài liệu", "Documents")} />
-        <Tab value="activity" icon={<TerminalRounded />} iconPosition="start" label={`${localize(locale, "Activity", "Activity")}${activityRunningCount ? ` · ${activityRunningCount}` : ""}`} />
+    <Box sx={{ position: "sticky", top: 0, zIndex: 3, height: 48, flexShrink: 0, px: 1, display: "flex", alignItems: "center", gap: .5, bgcolor: "background.default", borderBottom: active === "source" ? 0 : 1, borderColor: "divider" }}>
+      <Box component="h2" sx={hiddenText}>Agent Inspector</Box>
+      <Tabs value={active} onChange={(_, value: SessionWorkspaceId) => onActive(value)} variant="scrollable" scrollButtons={false} sx={pillTabsSx}>
+        <Tab value="task" label={<>{localize(locale, "Task", "Task")}{count(snapshot?.task ? `${snapshot.task.progress.completed}/${snapshot.task.progress.total}` : 0)}</>} />
+        <Tab value="source" aria-label={`Source Changes${sourceCount ? ` · ${sourceCount}` : ""}`} label={<>{localize(locale, "Thay đổi", "Changes")}{count(sourceCount)}</>} />
+        <Tab value="documents" label={localize(locale, "Tài liệu", "Documents")} />
+        <Tab value="activity" label={<>{localize(locale, "Activity", "Activity")}{count(activityRunningCount)}</>} />
       </Tabs>
+      <Tooltip title={localize(locale, "Làm mới Inspector", "Refresh Inspector")}><IconButton size="small" onClick={() => void refresh()}><RefreshRounded sx={{ fontSize: 18 }} /></IconButton></Tooltip>
+      <IconButton size="small" aria-label={localize(locale, "Đóng Inspector", "Close Inspector")} onClick={onClose}><CloseRounded sx={{ fontSize: 18 }} /></IconButton>
     </Box>
     <AsyncSurface key={sessionRef} locale={locale}>{state === "loading" ? <LoadingBlock label={localize(locale, "Đang dựng Inspector từ session và Git", "Building the Inspector from the session and Git")} rows={6} />
       : (state === "error" || !snapshot) && sessionRef && active === "activity" && terminalActivities?.length
@@ -67,7 +67,7 @@ export function SessionInspectorDrawer({ open, active, snapshot, state, sessionR
         "Không thể dựng Inspector cho session này. Chat vẫn an toàn; hãy kiểm tra project còn tồn tại và thử làm mới.",
         "The Inspector could not be built for this session. Chat remains safe; check that the project still exists and refresh.")}</Alert>
         <Button variant="outlined" onClick={() => void refresh()}>{localize(locale, "Thử lại", "Try again")}</Button></Stack>
-        : <Box sx={{ p: active === "source" ? { xs: 1, md: 1.5 } : { xs: 1.5, sm: 2.5, xl: 3 }, maxWidth: active === "source" ? "none" : 1500, mx: "auto", width: "100%" }}>
+        : <Box sx={{ p: active === "source" ? 0 : { xs: 1.5, sm: 2.5, xl: 3 }, maxWidth: active === "source" ? "none" : 1500, mx: "auto", width: "100%" }}>
           <SessionAgentWorkspace active={active} snapshot={snapshot} sessionRef={sessionRef} terminalActivities={terminalActivities}
             liveActivities={liveActivities} refresh={refresh} findings={findings} onSendComments={onSendComments} /></Box>}</AsyncSurface>
   </Drawer>;

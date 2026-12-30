@@ -1,18 +1,19 @@
+import { hiddenText } from "./hidden-text.ts";
 import { WorkspaceSidebarTabs, type WorkspaceSidebarMode } from "./WorkspaceSidebarTabs.tsx";
 import { BrandMark } from "./BrandMark.tsx";
 import { WorkspaceNavigationProvider } from "./workspace-navigation.tsx";
-import { SessionEditorLayout } from "./SessionEditorLayout.tsx";
+import { SessionEditorLayout, toggleSx } from "./SessionEditorLayout.tsx";
 import { ProjectWarning } from "./ProjectWarning.tsx";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import AddRounded from "@mui/icons-material/AddRounded";
 import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
 import CancelRounded from "@mui/icons-material/CancelRounded";
-import DifferenceRounded from "@mui/icons-material/DifferenceRounded";
+import DifferenceOutlined from "@mui/icons-material/DifferenceOutlined";
+import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
+import StopRounded from "@mui/icons-material/StopRounded";
 import MenuRounded from "@mui/icons-material/MenuRounded";
-import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import ViewSidebarOutlined from "@mui/icons-material/ViewSidebarOutlined";
-import StopCircleRounded from "@mui/icons-material/StopCircleRounded";
 import AppBar from "@mui/material/AppBar";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
@@ -45,7 +46,7 @@ import { CompanyReconnect, createFailureText } from "./CompanyReconnect.tsx";
 import { NewSessionPage } from "./NewSessionPage.tsx";
 import { useComposerSuggestions } from "./ComposerSuggestions.tsx";
 import { appendToComposer, COMPOSER_APPENDED, NEW_CHAT_DRAFT, readComposerMemory, readDraft, writeComposerMemory, writeDraft } from "./composer-drafts.ts";
-import { SessionComposerControls } from "./SessionComposerControls.tsx";
+import { SessionComposerControls, toolItemSx } from "./SessionComposerControls.tsx";
 import { ActionConfirmationDialog } from "./ActionConfirmationDialog.tsx";
 import { conversationCommands, matchConversationCommand, type CommandNotice, type CommandResult, type ConversationCommandContext } from "./conversation-commands.ts";
 import { SessionExpired, useSessionLost } from "./SessionExpired.tsx";
@@ -66,7 +67,7 @@ import { AsyncSurface } from "./AsyncSurface.tsx";
 const DashboardPalette = lazy(() => import("./DashboardPalette.tsx"));
 const SettingsPage = lazy(() => import("./SettingsPage.tsx").then((module) => ({ default: module.SettingsPage })));
 const SessionInspectorDrawer = lazy(() => import("./SessionInspectorDrawer.tsx").then((module) => ({ default: module.SessionInspectorDrawer })));
-import { StatusBar, STATUS_BAR_HEIGHT } from "./StatusBar.tsx";
+import { StatusBar } from "./StatusBar.tsx";
 import { BranchSwitcher } from "./BranchSwitcher.tsx";
 import { useDashboardShortcuts } from "./dashboard-shortcuts.ts";
 import { updateInProgress, useUpdates } from "./update-state.tsx";
@@ -80,7 +81,7 @@ import { LatestRequestWins } from "./latest-request.ts";
 import { SEND_ADMISSION_WINDOW_MS } from "./session-hub-contract.ts";
 import { sendsOnEnter } from "./enter-key.ts";
 
-const SIDEBAR_WIDTH = 272, HEADER_HEIGHT = 52;
+const SIDEBAR_WIDTH = 272, HEADER_HEIGHT = 48;
 const PANEL_WIDTH = 320;
 const INSPECTOR_WIDTH = "min(44vw, 860px)";
 const PANEL_KEY = "piagent-webui-workspace-panel";
@@ -102,16 +103,16 @@ function WorkStatus({ session, live, locale, inline = false }: { session: Sessio
   // On a phone the line under the title says it, and only when there is something to say.
   if (inline) return activity === "idle" ? null : <Box component="span" sx={{ display: { xs: "inline-flex", sm: "none" }, alignItems: "center", gap: .6, flexShrink: 0, color: dot, fontWeight: 600 }}>
     <Box component="span" aria-hidden="true" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: dot }} />{text}{clock}</Box>;
-  return <Box role="status" sx={{ display: "inline-flex", alignItems: "center", gap: .75, height: 28, px: 1.1, borderRadius: 999, whiteSpace: "nowrap",
-    fontSize: 12.5, fontWeight: 550, color: color === "default" ? "text.secondary" : dot, bgcolor: "action.hover" }}>
-    <Box component="span" aria-hidden="true" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: dot,
-      }} />{text}{clock}</Box>;
+  // The header says it only when there is something to say; ready is read aloud.
+  if (activity === "idle") return <Box role="status" sx={hiddenText}>{text}</Box>;
+  return <Box role="status" sx={{ display: "inline-flex", alignItems: "center", gap: .75, px: 1, whiteSpace: "nowrap", fontSize: 12.5, fontWeight: 500, color: dot }}>
+    <Box component="span" aria-hidden="true" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: dot }} />{text}{clock}</Box>;
 }
 
 type KeptComposer = { attachments: Attachment[]; messageRequestId: string; sendUnconfirmed: boolean };
 
-function Conversation({ session, snapshot, options, locale, live, canSend, canCompose, canRestart, canSetModel, canSetThinking, send, abort, restart, onInspector, commandActions }: { session: SessionRow;
-  snapshot?: PiagentWebUICanonicalSnapshotV1; options?: SessionCreationOptions; locale: UiLocale; live?: LiveConversation; canSend: boolean; canCompose: boolean; canSetModel?: boolean; canSetThinking?: boolean;
+function Conversation({ session, snapshot, options, locale, live, canSend, canCompose, canRestart, canSetModel, canSetThinking, canSetPermission, send, abort, restart, onInspector, commandActions }: { session: SessionRow;
+  snapshot?: PiagentWebUICanonicalSnapshotV1; options?: SessionCreationOptions; locale: UiLocale; live?: LiveConversation; canSend: boolean; canCompose: boolean; canSetModel?: boolean; canSetThinking?: boolean; canSetPermission?: boolean;
   commandActions: Omit<ConversationCommandContext["actions"], "stop">;
   send(message: string, attachment?: { messageRequestId: string; attachmentRefs: string[]; attachments?: Attachment[]; workflow?: Workflow }): Promise<SessionSendResult>;
   abort(): Promise<unknown>; restart(): Promise<unknown>; canRestart: boolean; onInspector(value: SessionWorkspaceId): void }) {
@@ -295,18 +296,18 @@ function Conversation({ session, snapshot, options, locale, live, canSend, canCo
   };
   // "stale": another process still appears to hold this conversation.
   const recovery = live?.runtimeRecovery ?? (session.state === "recovery-required" ? "stale" as const : null);
-  return <Box sx={{ minHeight: `calc(100vh - ${HEADER_HEIGHT + 36}px - var(--piagent-status-bar, 0px))`, display: "flex", flexDirection: "column" }}>
-    <Box sx={{ flex: 1, width: "100%", maxWidth: 860, mx: "auto", px: { xs: 2, sm: 4 }, py: { xs: 3, md: 4 },
+  return <Box sx={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`, display: "flex", flexDirection: "column" }}>
+    <Box sx={{ flex: 1, width: "100%", maxWidth: 828, mx: "auto", px: { xs: 2, sm: 3 }, py: { xs: 2.5, md: 4 },
       display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
       {!canSend && session.modelLabel === "agent-watch-auto" && <CompanyReconnect key={session.sessionRef} locale={locale} onConnected={() => setTranscriptLoad((value) => value + 1)} />}
       <Box sx={{ width: "100%" }}><SessionTranscript key={session.sessionRef} reload={transcriptLoad} sessionRef={session.sessionRef} sessionRevision={session.sessionRevision}
         live={live} helpers={session.managedHelpers ?? undefined} approvals={snapshot?.approvals} plan={session.managedPlan} locale={locale} onOpenActivity={() => onInspector("activity")}
         onContinue={canSend && !submitting && !sendUnconfirmed && session.liveState !== "running" && (!live || live.complete) ? () => void continueTask() : undefined} /></Box>
     </Box>
-    <Box sx={{ position: "sticky", bottom: "var(--piagent-status-bar, 0px)", px: { xs: 1.5, sm: 2.5 }, pb: 2.5,
+    <Box sx={{ position: "sticky", bottom: 0, px: { xs: 1.5, sm: 2.5 }, pb: { xs: 1.5, sm: 2.5 },
       bgcolor: "background.default" }}>
       <ProjectWarning session={session} locale={locale} />
-      {session.state === "terminal-owned" && <Alert severity="info" role="status" sx={{ maxWidth: 820, mx: "auto", mb: 1 }}>
+      {session.state === "terminal-owned" && <Alert severity="info" role="status" sx={{ maxWidth: 780, mx: "auto", mb: 1 }}>
         {localize(locale, "Cuộc trò chuyện này đang chạy trong Terminal hoặc một tiến trình Piagent khác. Trang này tự cập nhật để bạn theo dõi; gửi tin nhắn khi nó chạy xong.",
           "This conversation is running in Terminal or another Piagent process. This page follows it; send a message when it has finished.")}</Alert>}
       {recovery && <Alert severity={recovery === "recovered" ? "success" : recovery === "failed" ? "error" : "warning"}
@@ -314,7 +315,7 @@ function Conversation({ session, snapshot, options, locale, live, canSend, canCo
           ? <Button color="inherit" size="small" disabled={restartingRuntime} onClick={() => void restartRuntime()}>
             {restartingRuntime ? localize(locale, "Đang khởi động…", "Restarting…") : localize(locale, "Khởi động lại phiên", "Restart session")}
           </Button> : undefined}
-        sx={{ maxWidth: 860, mx: "auto", mb: 1 }}>
+        sx={{ maxWidth: 780, mx: "auto", mb: 1 }}>
         {recovery === "recovered"
           ? localize(locale, "Runtime mới đã được xác minh; lịch sử và context của session được giữ nguyên.", "The new runtime is verified; session history and context were preserved.")
           : recovery === "failed"
@@ -331,7 +332,7 @@ function Conversation({ session, snapshot, options, locale, live, canSend, canCo
               ? localize(locale, "Runtime vừa được cập nhật. Piagent đang khởi động lại session an toàn sau lượt hiện tại.", "The runtime was updated. Piagent is safely restarting the session after the current turn.")
               : localize(locale, "Phát hiện runtime mới. Piagent sẽ giữ câu trả lời hiện tại rồi tự khởi động lại session.", "A new runtime was detected. Piagent will preserve the current response and restart the session automatically.")}
       </Alert>}
-      <Box className="prompt-input" sx={{ position: "relative", maxWidth: 860, mx: "auto", px: 1.5, pt: 1.25, pb: 1,
+      <Box className="prompt-input" sx={{ position: "relative", maxWidth: 780, mx: "auto", px: 1.5, pt: 1.5, pb: 1,
         borderStyle: dragging ? "dashed" : undefined, borderColor: dragging ? "primary.main" : undefined }}
       onDragEnter={(event) => { if (dragCarriesFiles(event.dataTransfer)) { dragDepth.current += 1; setDragging(true); } }}
       onDragOver={(event) => { if (dragCarriesFiles(event.dataTransfer)) { event.preventDefault(); event.dataTransfer.dropEffect = canAttach ? "copy" : "none"; } }}
@@ -346,7 +347,7 @@ function Conversation({ session, snapshot, options, locale, live, canSend, canCo
           <Typography sx={{ fontWeight: 650 }}>{canAttach ? localize(locale, "Thả tài liệu vào đây", "Drop documents here")
             : attachments.length >= MAX_ATTACHMENTS ? localize(locale, `Đã đủ ${MAX_ATTACHMENTS} file cho tin nhắn này`, `This message already holds ${MAX_ATTACHMENTS} files`)
               : localize(locale, "Chưa nhận file lúc này", "Files cannot be attached right now")}</Typography>
-          {canAttach && <Typography variant="caption" color="text.secondary">
+          {canAttach && <Typography variant="caption" color="textSecondary">
             {attachmentHint(locale)}</Typography>}
         </Box>}
         {attachments.length > 0 && <Stack direction="row" sx={{ flexWrap: "wrap", gap: .75, px: .5, pb: .75 }}
@@ -372,53 +373,42 @@ function Conversation({ session, snapshot, options, locale, live, canSend, canCo
             event.preventDefault();
             if (canAttach) void takeFiles(event.clipboardData.files);
           }}
-          placeholder={localize(locale, "Nhắn cho Piagent… (@ để chọn file, folder)", "Message Piagent… (@ for files and folders)")} variant="standard"
+          placeholder={live && !live.complete ? localize(locale, "Nhắn cho Piagent… (gửi khi lượt này xong)", "Message Piagent… (sends when this turn ends)")
+            : localize(locale, "Nhắn cho Piagent… (@ chọn tệp, / gọi lệnh)", "Message Piagent… (@ for files, / for commands)")} variant="standard"
           slotProps={{ input: { disableUnderline: true }, htmlInput: mentions.htmlInput }} />
         {mentions.menu}
         <ActionConfirmationDialog open={pendingCommand !== null} title={pendingCommand?.title ?? ""} description={pendingCommand?.description ?? ""}
           confirmLabel={pendingCommand?.confirmLabel ?? ""} cancelLabel={localize(locale, "Huỷ", "Cancel")} onCancel={() => setPendingCommand(null)}
           onConfirm={() => { const command = pendingCommand; setPendingCommand(null); if (command) void command.run().then(setCommandNotice); }} />
-        <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-end", mt: .75, gap: 1 }}>
-          <Stack direction="row" sx={{ minWidth: 0, alignItems: "center", gap: .5, flexWrap: "wrap" }}>
-            {attachmentsCapability?.status === "available" && <Tooltip title={localize(locale,
-              "Chọn file, hoặc kéo thả / dán thẳng vào khung chat", "Pick a file, or drag and drop / paste straight into the chat")}>
-              <IconButton component="label" size="small" disabled={!canAttach}
-                aria-label={`${localize(locale, "Đính kèm", "Attach")} (${attachments.length}/${MAX_ATTACHMENTS})`}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
-                  event.preventDefault();
-                  event.currentTarget.querySelector("input")?.click();
-                }}>
-                <AttachFileRounded fontSize="small" />
-                <input type="file" multiple hidden disabled={!canAttach} accept={acceptTypes || undefined}
-                  onChange={(event) => { void takeFiles(event.target.files); event.currentTarget.value = ""; }} />
-              </IconButton>
-            </Tooltip>}
-            <Tooltip title={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Công cụ", "Tools")}>
-              <IconButton size="small" aria-label={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Thêm tùy chọn", "More options")}
-                aria-expanded={advancedOpen} aria-controls="piagent-message-options" onClick={() => setAdvancedOpen((value) => !value)}
-                sx={{ bgcolor: advancedOpen ? "action.selected" : "transparent" }}>
-                <AddRounded fontSize="small" sx={{ transition: "transform .16s ease", transform: advancedOpen ? "rotate(45deg)" : "none" }} />
-              </IconButton>
-            </Tooltip>
-            <SessionComposerControls session={session} snapshot={snapshot} connections={connections} locale={locale} toolsOpen={advancedOpen}
-              options={options} canSetModel={canSetModel} canSetThinking={canSetThinking} onSetModel={commandActions.setModel} onSetThinking={commandActions.setThinking}
-              onOpenChanges={() => onInspector("source")} onConnectionsChanged={refreshConnections} />
-            <Typography variant="caption" color={attachError || sendNotice?.tone === "error" ? "error"
-              : sendNotice ? "warning.main" : "text.disabled"} noWrap={!sendNotice}
-              sx={{ display: { xs: attachError || sendNotice || uploading ? "block" : "none", sm: "block" } }}>
-              {sendNotice?.text ?? attachError ?? (uploading ? localize(locale, "Đang đọc tài liệu…", "Reading documents…")
-                : queued ? localize(locale, "Tin sẽ gửi khi lượt này xong · sửa nội dung để hủy", "Sends when this turn ends · edit it to cancel")
-                : live && !live.complete
-                  ? localize(locale, "Esc để dừng · Enter để gửi khi lượt này xong", "Esc to stop · Enter to send when this turn ends")
-                  : canSend ? localize(locale, "Enter để gửi · Shift+Enter xuống dòng", "Enter to send · Shift+Enter for a new line")
-                  : localize(locale, "Session hiện chỉ đọc", "Session is currently read only"))}</Typography>
-          </Stack>
+        <Stack direction="row" sx={{ alignItems: "center", mt: .5, gap: .5 }}>
+          <SessionComposerControls session={session} snapshot={snapshot} connections={connections} locale={locale} toolsOpen={advancedOpen} onToolsOpen={setAdvancedOpen}
+            options={options} canSetModel={canSetModel} canSetThinking={canSetThinking} onSetModel={commandActions.setModel} onSetThinking={commandActions.setThinking}
+            canSetPermission={canSetPermission} onSetPermission={commandActions.setPermission} onSetFast={commandActions.setFast}
+            onOpenChanges={() => onInspector("source")} onConnectionsChanged={refreshConnections}
+            attach={attachmentsCapability?.status === "available" && <Button component="label" size="small" color="inherit" disabled={!canAttach} startIcon={<AttachFileRounded />} sx={toolItemSx}
+              aria-label={`${localize(locale, "Đính kèm", "Attach")} (${attachments.length}/${MAX_ATTACHMENTS})`}
+              title={localize(locale, "Chọn file, hoặc kéo thả / dán thẳng vào khung chat", "Pick a file, or drag and drop / paste straight into the chat")}
+              onKeyDown={(event: React.KeyboardEvent<HTMLElement>) => {
+                if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                event.currentTarget.querySelector("input")?.click();
+              }}>
+              {localize(locale, "Đính kèm tệp", "Attach files")}
+              <input type="file" multiple hidden disabled={!canAttach} accept={acceptTypes || undefined}
+                onChange={(event) => { void takeFiles(event.target.files); event.currentTarget.value = ""; setAdvancedOpen(false); }} />
+            </Button>} />
+          {/* Only what the member must know; the keys are in the placeholder and the shortcuts page. */}
+          <Typography variant="caption" color={attachError || sendNotice?.tone === "error" ? "error" : sendNotice ? "warning" : "textSecondary"}
+            sx={{ flex: 1, minWidth: 0, textAlign: "right", px: .5 }}>
+            {sendNotice?.text ?? attachError ?? (uploading ? localize(locale, "Đang đọc tài liệu…", "Reading documents…")
+              : queued ? localize(locale, "Tin sẽ gửi khi lượt này xong · sửa nội dung để hủy", "Sends when this turn ends · edit it to cancel")
+              : live && !live.complete ? "" : canSend ? "" : localize(locale, "Session hiện chỉ đọc", "Session is currently read only"))}</Typography>
           {live?.operationRef && !live.complete && live.abortable !== false
-            ? <Button color="error" variant="outlined" size="small" startIcon={<StopCircleRounded />} onClick={() => void abort()} sx={{ borderRadius: 999 }}>{localize(locale, "Dừng", "Stop")}</Button>
+            ? <Tooltip title={localize(locale, "Dừng · Esc", "Stop · Esc")}><IconButton aria-label={localize(locale, "Dừng", "Stop")} onClick={() => void abort()}
+              sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: 999, bgcolor: "text.primary", color: "background.default", "&:hover": { bgcolor: "text.primary", opacity: .85 } }}><StopRounded sx={{ fontSize: 18 }} /></IconButton></Tooltip>
             : <IconButton aria-label={localize(locale, "Gửi", "Send")} disabled={!canSend || submitting || sendUnconfirmed || !draft.trim()} color="primary" onClick={() => void submit()}
-              sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: 999, bgcolor: "primary.main", color: "primary.contrastText", transition: "transform .12s, background-color .16s",
-                "&:hover": { bgcolor: "primary.main", color: "primary.contrastText", transform: "translateY(-1px)" }, "&.Mui-disabled": { bgcolor: "action.disabledBackground" } }}><ArrowUpwardRounded fontSize="small" /></IconButton>}
+              sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: 999, bgcolor: "primary.main", color: "primary.contrastText",
+                "&:hover": { bgcolor: "primary.main", color: "primary.contrastText", opacity: .9 }, "&.Mui-disabled": { bgcolor: "action.disabledBackground" } }}><ArrowUpwardRounded fontSize="small" /></IconButton>}
         </Stack>
       </Box>
     </Box>
@@ -426,10 +416,10 @@ function Conversation({ session, snapshot, options, locale, live, canSend, canCo
 }
 
 function EmptyHub({ locale, canCreate, onNew }: { locale: UiLocale; canCreate: boolean; onNew(): void }) {
-  return <Stack sx={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px - var(--piagent-status-bar, 0px))`, alignItems: "center", justifyContent: "center", px: 3, textAlign: "center" }} spacing={1.5}>
+  return <Stack sx={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`, alignItems: "center", justifyContent: "center", px: 3, textAlign: "center" }} spacing={1.5}>
     <BrandMark size={48} />
     <Typography variant="h1">{localize(locale, "Bắt đầu với Piagent", "Start with Piagent")}</Typography>
-    <Typography color="text.secondary" sx={{ maxWidth: 520 }}>{localize(locale,
+    <Typography color="textSecondary" sx={{ maxWidth: 520 }}>{localize(locale,
       "Tạo cuộc trò chuyện mới, chọn project và model; session sẽ được lưu để tiếp tục sau khi đóng Gateway.",
       "Create a new chat, choose a project and model, and the session will remain available after the Gateway closes.")}</Typography>
     <Button disabled={!canCreate} variant="contained" startIcon={<AddRounded />} onClick={onNew}>{localize(locale, "Cuộc trò chuyện mới", "New chat")}</Button>
@@ -455,6 +445,7 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
   const { locale, colorMode, themeId, setLocale, setColorMode, setThemeId } = useUiPreferences();
   const sessionLost = useSessionLost();
   const updates = useUpdates(), [paletteOpen, setPaletteOpen] = useState(false);
+  const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null);
   const [workspaceSidebarMode, setWorkspaceSidebarMode] = useState<WorkspaceSidebarMode>("sessions");
   const workspaceWide = useMediaQuery(useTheme().breakpoints.up("lg"));
   const [workspaceNavigationHost, setWorkspaceNavigationHost] = useState<HTMLDivElement | null>(null);
@@ -466,9 +457,9 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
   // The Workspace panel is part of the layout on wide screens and a drawer
   // on narrow ones; the choice is remembered in this browser.
   const narrow = !workspaceWide;
+  // Closed until the member opens it: the conversation has the page to itself.
   const [panelOpen, setPanelOpen] = useState(() => {
-    try { const stored = window.localStorage.getItem(PANEL_KEY); if (stored) return stored === "open"; } catch { /* storage may be blocked */ }
-    return window.innerWidth >= 1200;
+    try { return window.localStorage.getItem(PANEL_KEY) === "open"; } catch { return false; /* storage may be blocked */ }
   });
   // Mobile drawers open only by an explicit click, never by a desktop resize.
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
@@ -705,13 +696,14 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
     void readSessionCreationOptions(controller.signal).then(setConversationOptions).catch(() => undefined);
     return () => controller.abort();
   }, [hasConversation]);
+  const toggleArchived = () => { setShowArchived((value) => !value); setMobileOpen(false); };
+  const updateReady = Boolean(updates.status?.updateAvailable && updates.status.installable);
   const sidebar = <SessionSidebar locale={locale} canCreate={canCreate} query={query} onQuery={setQuery} groups={projectGroups}
-    count={sessions.length} selectedRef={view === "chat" ? selected?.sessionRef : undefined} showArchived={showArchived} archivedCount={archivedCount}
-    settingsOpen={settingsOpen} connection={connection} live={live} unseen={attention.unseen} onSelect={choose} onAction={beginSessionAction}
-    onNew={() => { setCreateError(null); setView("new"); setMobileOpen(false); }}
-    onToggleArchived={() => { setShowArchived((value) => !value); setMobileOpen(false); }}
-    updateDot={Boolean(updates.status?.updateAvailable && updates.status.installable)}
-    onSettings={() => { openSettings(updates.status?.updateAvailable && updates.status.installable ? "updates" : "general"); setMobileOpen(false); }} />;
+    selectedRef={view === "chat" ? selected?.sessionRef : undefined} showArchived={showArchived} live={live} unseen={attention.unseen} onSelect={choose} onAction={beginSessionAction}
+    onNew={() => { setCreateError(null); setView("new"); setMobileOpen(false); }} onToggleArchived={toggleArchived} />;
+  const statusBar = (narrowFoot: boolean) => <StatusBar narrow={narrowFoot} locale={locale} connection={connection} settingsOpen={settingsOpen} showArchived={showArchived} archivedCount={archivedCount}
+    onSettings={() => { openSettings(narrowFoot && updateReady ? "updates" : "general"); setMobileOpen(false); }} onToggleArchived={toggleArchived} onRefresh={() => void refresh()}
+    onUpdates={() => { openSettings("updates"); setMobileOpen(false); }} onPalette={() => { setMobileOpen(false); setPaletteOpen(true); }} />;
   const workspacePanel = view === "chat" && selected ? <ChangesPanel session={selected} snapshot={currentInspection} live={selectedLive} locale={locale}
     onOpenReview={() => openInspector("source")} onClose={() => narrow ? setMobilePanelOpen(false) : setPanelOpen(false)} /> : null;
   const panelShown = Boolean(workspacePanel) && (narrow ? mobilePanelOpen : panelOpen) && !inspectorOpen;
@@ -724,48 +716,47 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
     update: { available: Boolean(updates.status?.updateAvailable && updates.status.installable && !updateInProgress(updates.status)), latest: updates.status?.piagent.latest ?? null },
     actions: { newChat: () => { setCreateError(null); setView("new"); }, togglePanel, openChanges: () => openInspector("source"), refresh: () => void refresh(),
       settings: openSettings, checkUpdates: () => { openSettings("updates"); void updates.check(); }, setColorMode, setTheme: setThemeId, setLocale, openSession: choose, openWaiting: attention.waiting ? openWaiting : undefined } };
-  const running = Object.values(live).filter((item) => item && !item.complete).length;
-  return <WorkspaceNavigationProvider sessionRef={view === "chat" ? selectedSessionRef : undefined} onOpen={() => setInspectorOpen(false)}><Box sx={{ minHeight: "100vh", bgcolor: "background.default", "--piagent-status-bar": { xs: "0px", md: `${STATUS_BAR_HEIGHT}px` } }}>
+  return <WorkspaceNavigationProvider sessionRef={view === "chat" ? selectedSessionRef : undefined} onOpen={() => setInspectorOpen(false)}><Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
     <AppBar position="fixed" color="transparent" elevation={0} sx={{ left: { md: `${SIDEBAR_WIDTH}px` }, right: { lg: panelShown ? `${PANEL_WIDTH}px` : 0, xl: inspectorOpen ? INSPECTOR_WIDTH : panelShown ? `${PANEL_WIDTH}px` : 0 },
       width: { xs: "100%", md: "auto" }, borderBottom: 1, transition: "right .2s ease",
-      borderColor: "divider", bgcolor: "rgba(var(--piagent-palette-background-defaultChannel) / .9)", backdropFilter: "blur(18px)" }}><Toolbar sx={{ minHeight: `${HEADER_HEIGHT}px !important`, gap: 1, px: { xs: 1.5, sm: 2.5 } }}>
+      borderColor: "divider", bgcolor: "rgba(var(--piagent-palette-background-defaultChannel) / .9)", backdropFilter: "blur(18px)" }}><Toolbar sx={{ minHeight: `${HEADER_HEIGHT}px !important`, gap: 1, px: { xs: 1, sm: 2 } }}>
       <IconButton aria-label={`${localize(locale, "Mở điều hướng", "Open navigation")}${attention.waiting ? localize(locale, `, ${attention.waiting} cuộc trò chuyện chờ bạn`, `, ${attention.waiting} waiting for you`) : ""}`}
         onClick={() => setMobileOpen(true)} sx={{ display: { md: "none" } }}><MenuRounded />
         {attention.waiting > 0 && <Box component="span" aria-hidden="true" sx={{ position: "absolute", top: 0, right: 0, minWidth: 18, height: 18, px: .5, borderRadius: 999, bgcolor: "warning.main",
           color: "warning.contrastText", fontSize: 11, fontWeight: 650, lineHeight: "18px" }}>{attention.waiting}</Box>}</IconButton>
-      <Box sx={{ flex: 1, minWidth: 0 }}><Typography component="h1" noWrap sx={{ fontWeight: 600, fontSize: 14.5, letterSpacing: "-0.01em", lineHeight: 1.3 }}>{title}</Typography>
-        {view === "chat" && selected && <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ display: "flex", alignItems: "center", gap: .75, minWidth: 0 }}><WorkStatus session={selected} live={selectedLive} locale={locale} inline />
-          <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", flexShrink: 3, minWidth: 24 }}>{selected.projectLabel}</Box>
-          {(selected.gitBranch || Boolean(selected.gitRepositories?.length)) && <Box component="span" sx={{ display: { xs: sessionActivity(selected, selectedLive) === "idle" ? "contents" : "none", sm: "contents" } }}><Box component="span" aria-hidden sx={{ color: "text.disabled" }}>·</Box><BranchSwitcher projectRef={selected.projectRef} projectLabel={selected.projectLabel} branch={selected.gitBranch} repositories={selected.gitRepositories} locale={locale} maxWidth="45%"
-            onSwitched={() => void refresh()} /></Box>}</Typography>}</Box>
-      {view === "chat" && selected && <><SessionComposerControls placement="header" compact={inspectorOpen} options={conversationOptions} session={selected} snapshot={currentInspection} locale={locale}
-        onOpenChanges={() => openInspector("source")}
-        canSetPermission={connection === "connected" && capabilities?.capabilities.sessionActions.setPermission.status === "available"}
-        onSetPermission={(value) => setPermission(selected, value)} onSetFast={(value) => setFast(selected, value)} />
-        <Box sx={{ display: { xs: "none", sm: inspectorOpen ? "none" : "block" } }}><WorkStatus session={selected} live={selectedLive} locale={locale} /></Box>
-        <Box aria-hidden="true" sx={{ width: "1px", height: 20, bgcolor: "divider", mx: .5, display: { xs: "none", sm: "block" } }} /><Tooltip title="Source Changes"><IconButton aria-label={localize(locale, "Mở Source Changes Inspector", "Open Source Changes Inspector")}
-          onClick={() => openInspector("source")}><DifferenceRounded fontSize="small" /></IconButton></Tooltip>
+      {view === "new" && selected && <IconButton size="small" aria-label={localize(locale, "Quay lại", "Back")} onClick={() => setView("chat")} sx={toggleSx(false)}><ArrowBackRounded /></IconButton>}
+      {/* Project / title and the branch on one line; on a phone the title has its own. */}
+      <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, gap: { sm: 1 }, fontSize: { xs: 12, sm: 13.5 }, color: "text.secondary" }}>
+        <Typography component="h1" noWrap sx={{ minWidth: 0, fontWeight: 500, fontSize: 14, lineHeight: 1.35, color: "text.primary" }}>{title}</Typography>
+        {view === "chat" && selected && <Box sx={{ display: { xs: "flex", sm: "contents" }, alignItems: "center", gap: .75, minWidth: 0, whiteSpace: "nowrap" }}><WorkStatus session={selected} live={selectedLive} locale={locale} inline />
+          <Box component="span" sx={{ order: { sm: -1 }, display: "flex", gap: 1, minWidth: 24, flexShrink: { xs: 3, sm: 1 }, maxWidth: { sm: "35%" } }}><Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{selected.projectLabel}</Box>
+            <Box component="span" aria-hidden sx={{ color: "text.disabled", display: { xs: "none", sm: "inline" } }}>/</Box></Box>
+          {(selected.gitBranch || Boolean(selected.gitRepositories?.length)) && <Box component="span" sx={{ minWidth: 0, flexShrink: { sm: 0 }, ml: { sm: .5 }, fontSize: 12, display: { xs: sessionActivity(selected, selectedLive) === "idle" ? "flex" : "none", sm: "flex" } }}><BranchSwitcher projectRef={selected.projectRef} projectLabel={selected.projectLabel} branch={selected.gitBranch} repositories={selected.gitRepositories} locale={locale} maxWidth="min(220px, 45vw)"
+            onSwitched={() => void refresh()} /></Box>}</Box>}</Box>
+      {view === "chat" && selected && <><Box sx={{ display: { xs: "none", sm: inspectorOpen ? "none" : "block" } }}><WorkStatus session={selected} live={selectedLive} locale={locale} /></Box>
+        <Stack direction="row" sx={{ gap: .25, flexShrink: 0 }}><Box ref={setToolbarHost} sx={{ display: "flex", gap: .25 }} />
+        <Tooltip title={localize(locale, "Thay đổi", "Changes")}><IconButton size="small" sx={toggleSx(inspectorOpen)} aria-label={localize(locale, "Mở Source Changes Inspector", "Open Source Changes Inspector")}
+          onClick={() => openInspector("source")}><DifferenceOutlined /></IconButton></Tooltip>
         <Tooltip title={localize(locale, "Khung Workspace: thay đổi, ngữ cảnh, subagent", "Workspace panel: changes, context, subagents")}>
-          <IconButton aria-label={localize(locale, "Khung Workspace", "Workspace panel")} aria-pressed={panelShown} onClick={() => togglePanel()}
-            color={panelShown ? "primary" : "default"}><ViewSidebarOutlined fontSize="small" sx={{ transform: "scaleX(-1)" }} /></IconButton></Tooltip></>}
-      <Tooltip title={localize(locale, "Làm mới", "Refresh")}><IconButton aria-label={localize(locale, "Làm mới", "Refresh")} onClick={() => void refresh()} sx={{ display: { xs: view === "chat" && selected ? "none" : "inline-flex", sm: "inline-flex" } }}><RefreshRounded fontSize="small" /></IconButton></Tooltip>
+          <IconButton size="small" aria-label={localize(locale, "Khung Workspace", "Workspace panel")} aria-pressed={panelShown} onClick={() => togglePanel()}
+            sx={toggleSx(panelShown)}><ViewSidebarOutlined sx={{ transform: "scaleX(-1)" }} /></IconButton></Tooltip></Stack></>}
     </Toolbar></AppBar>
     <Box component="nav" sx={{ width: { md: SIDEBAR_WIDTH } }}><Drawer variant="temporary" open={mobileOpen} onClose={() => setMobileOpen(false)}
-      sx={{ display: { xs: "block", md: "none" }, "& .MuiDrawer-paper": { width: SIDEBAR_WIDTH } }}>{sidebar}</Drawer><Drawer variant="permanent"
-      sx={{ display: { xs: "none", md: "block" }, "& .MuiDrawer-paper": { width: SIDEBAR_WIDTH, borderRight: 1, borderColor: "divider",
-        height: "calc(100% - var(--piagent-status-bar, 0px))" } }}>
-        {workspaceWide && selected && view === "chat" && <WorkspaceSidebarTabs value={workspaceSidebarMode} onChange={setWorkspaceSidebarMode} />}
+      sx={{ display: { xs: "block", md: "none" }, "& .MuiDrawer-paper": { width: "min(300px, 86vw)", bgcolor: "background.paper" } }}>{sidebar}{statusBar(true)}</Drawer><Drawer variant="permanent"
+      sx={{ display: { xs: "none", md: "block" }, "& .MuiDrawer-paper": { width: SIDEBAR_WIDTH, borderRight: 1, borderColor: "divider" } }}>
+        {workspaceWide && selected && view === "chat" && workspaceSidebarMode !== "sessions" && <WorkspaceSidebarTabs value={workspaceSidebarMode} onChange={setWorkspaceSidebarMode} />}
         {!workspaceWide || workspaceSidebarMode === "sessions" || !selected || view !== "chat" ? sidebar : <Box ref={setWorkspaceNavigationHost} sx={{ overflow: "auto", flex: 1 }} />}
+        {statusBar(false)}
       </Drawer></Box>
     <Box component="main" sx={{ ml: { md: `${SIDEBAR_WIDTH}px` }, mr: { lg: panelShown ? `${PANEL_WIDTH}px` : 0, xl: inspectorOpen ? INSPECTOR_WIDTH : panelShown ? `${PANEL_WIDTH}px` : 0 },
       pt: `${HEADER_HEIGHT}px`, transition: "margin-right .2s ease" }}>
-      {view === "new" ? <NewSessionPage active defaultProjectRef={launchProject ?? selected?.projectRef} busy={creatingSession} error={createError} onCancel={() => setView("chat")}
-        onCreate={(value) => createNewSession(value)} />
-        : selected ? <SessionEditorLayout key={selected.sessionRef} sessionRef={selected.sessionRef} navigationHost={workspaceNavigationHost} sidebarMode={workspaceSidebarMode} onSection={setWorkspaceSidebarMode}><Conversation key={selected.sessionRef} options={conversationOptions} session={selected} snapshot={currentInspection} locale={locale} live={live[selected.sessionRef]}
+      {view === "new" ? <NewSessionPage active defaultProjectRef={launchProject ?? selected?.projectRef} busy={creatingSession} error={createError} onCreate={(value) => createNewSession(value)} />
+        : selected ? <SessionEditorLayout key={selected.sessionRef} sessionRef={selected.sessionRef} navigationHost={workspaceNavigationHost} toolbar={toolbarHost} sidebarMode={workspaceSidebarMode} onSection={setWorkspaceSidebarMode}><Conversation key={selected.sessionRef} options={conversationOptions} session={selected} snapshot={currentInspection} locale={locale} live={live[selected.sessionRef]}
             commandActions={{ setModel: (modelRef) => setModel(selected, modelRef), setThinking: (level) => setThinking(selected, level), setFast: (on) => setFast(selected, on),
               setPermission: (value) => setPermission(selected, value), rename: (title) => rename(selected, title), fork: () => fork(selected, null), pin: (on) => pin(selected, on),
               archive: () => archive(selected), newChat: () => { setCreateError(null); setView("new"); }, openChanges: () => openInspector("source"), openSettings: () => openSettings("general") }}
             canSend={canCompose && !ownTurnRuns && selected.composerAvailable} canCompose={canCompose}
+            canSetPermission={connection === "connected" && capabilities?.capabilities.sessionActions.setPermission.status === "available"}
             canSetModel={connection === "connected" && capabilities?.capabilities.sessionActions.setModel.status === "available"}
             canSetThinking={connection === "connected" && capabilities?.capabilities.sessionActions.setThinking.status === "available"}
             canRestart={connection === "connected" && capabilities?.capabilities.sessionActions.release.status === "available"
@@ -777,7 +768,7 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
                 : error instanceof Error ? error.message : "session-abort-failed" }))} restart={() => restart(selected)} onInspector={openInspector} /></SessionEditorLayout>
             : <EmptyHub locale={locale} canCreate={canCreate} onNew={() => setView("new")} />}
     </Box>
-    {workspacePanel && panelShown && !narrow && <Box component="aside" sx={{ display: { xs: "none", lg: "block" }, position: "fixed", top: 0, right: 0, bottom: "var(--piagent-status-bar, 0px)",
+    {workspacePanel && panelShown && !narrow && <Box component="aside" sx={{ display: { xs: "none", lg: "block" }, position: "fixed", top: 0, right: 0, bottom: 0,
       width: PANEL_WIDTH, borderLeft: 1, borderColor: "divider", zIndex: (theme) => theme.zIndex.appBar - 1 }}>{workspacePanel}</Box>}
     {workspacePanel && <Drawer anchor="right" variant="temporary" open={mobilePanelOpen && !inspectorOpen && narrow} onClose={() => setMobilePanelOpen(false)}
       sx={{ display: { xs: "block", lg: "none" }, "& .MuiDrawer-paper": { width: `min(${PANEL_WIDTH}px, 88vw)` } }}>{workspacePanel}</Drawer>}
@@ -789,8 +780,6 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
         ? (text) => { appendToComposer(selected.sessionRef, text); setInspectorOpen(false); } : undefined} /></Suspense>}
     <UpdatePrompt locale={locale} onDetails={() => openSettings("updates")} />
     {attention.view}
-    <StatusBar locale={locale} connection={connection} running={running} session={view === "chat" ? selected : undefined}
-      onBranchSwitched={() => void refresh()} onUpdates={() => openSettings("updates")} onPalette={() => setPaletteOpen(true)} />
     {paletteUsed.current && <Suspense fallback={null}><DashboardPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} input={palette} /></Suspense>}
     <Dialog open={settingsOpen} onClose={() => setSettingsOpen(false)} fullWidth maxWidth="lg" aria-labelledby="piagent-settings-title"
       slotProps={{ paper: { sx: { m: { xs: 0, sm: 2 }, width: { xs: "100%", sm: "calc(100% - 32px)" },
@@ -808,7 +797,7 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
           ? localize(locale, "Tạo nhánh cuộc trò chuyện", "Fork chat") : localize(locale, "Lưu trữ cuộc trò chuyện", "Archive chat")}</Typography>
         {sessionAction?.kind !== "archive" ? <TextField autoFocus label={localize(locale, "Tên", "Title")} value={actionTitle}
           onChange={(event) => setActionTitle(event.target.value)} slotProps={{ htmlInput: { maxLength: 500 } }} />
-          : <Typography color="text.secondary">{localize(locale, "Cuộc trò chuyện vẫn được lưu và có thể khôi phục từ mục Đã lưu trữ.",
+          : <Typography color="textSecondary">{localize(locale, "Cuộc trò chuyện vẫn được lưu và có thể khôi phục từ mục Đã lưu trữ.",
             "The chat remains saved and can be restored from Archived.")}</Typography>}
         {actionError && <Typography color="error">{actionError}</Typography>}
         <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}><Button disabled={actionBusy} onClick={() => setSessionAction(null)}>{localize(locale, "Hủy", "Cancel")}</Button>
@@ -817,7 +806,7 @@ export function SessionHubApp({ catalog, capabilities, connection, live, termina
     </Dialog>
     <Dialog open={Boolean(notice)} onClose={() => setNotice(null)} fullWidth maxWidth="xs" aria-labelledby="piagent-session-notice-title">
       <Stack spacing={2} sx={{ p: 3 }}><Typography id="piagent-session-notice-title" variant="h2">{notice?.title}</Typography>
-        <Typography color="text.secondary">{notice?.message}</Typography>
+        <Typography color="textSecondary">{notice?.message}</Typography>
         <Stack direction="row" sx={{ justifyContent: "flex-end" }}><Button variant="contained" onClick={() => setNotice(null)}>
           {localize(locale, "Đóng", "Close")}</Button></Stack></Stack>
     </Dialog>

@@ -32,7 +32,7 @@ export function SentFile({ link, alt }: { link: FileLink; alt?: string }) {
     })().catch(() => ({ path: null, url: null })).then(value => { if (!controller.signal.aborted) setState({ ...value, settled: true }); });
     return () => controller.abort();
   }, [session, link.path, link.absolute, isImage]);
-  if (!session || (state.settled && !state.path)) return <Typography component="span" variant="caption" color="text.secondary">[{name}]</Typography>;
+  if (!session || (state.settled && !state.path)) return <Typography component="span" variant="caption" color="textSecondary">[{name}]</Typography>;
   if (!state.settled) return <Skeleton variant="rounded" width={220} height={isImage ? 140 : 48} sx={{ display: "inline-block" }} aria-label={localize(locale, `Đang tải ${name}`, `Loading ${name}`)} />;
   if (state.url) return <>
     <ButtonBase onClick={() => setOpen(true)} aria-label={localize(locale, `Xem ảnh ${name}`, `View image ${name}`)} title={name}

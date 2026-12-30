@@ -132,11 +132,11 @@ export function BranchSwitcher({ projectRef, projectLabel, branch, repositories,
         {repo !== null && <IconButton size="small" aria-label={localize(locale, "Về danh sách repo", "Back to the repositories")} onClick={() => choose(null)}>
           <ArrowBackRounded sx={{ fontSize: 18 }} /></IconButton>}
         <Box sx={{ minWidth: 0 }}><Typography variant="subtitle2" sx={{ fontWeight: 650 }}>{multi && repo === null ? localize(locale, "Repo Git", "Git repositories") : localize(locale, "Nhánh Git", "Git branches")}</Typography>
-          <Typography variant="caption" color="text.secondary" noWrap component="div">{repo === null ? projectLabel : `${projectLabel} / ${repo}`}</Typography></Box></Box>
+          <Typography variant="caption" color="textSecondary" noWrap component="div">{repo === null ? projectLabel : `${projectLabel} / ${repo}`}</Typography></Box></Box>
       {blocked && <Alert severity="warning" sx={{ py: 0, fontSize: 12.5 }}>{localize(locale,
         `${list!.running} cuộc trò chuyện đang chạy trong folder này. Chờ chạy xong hoặc Dừng rồi mới chuyển nhánh.`,
         `${list!.running} conversation(s) running in this folder. Wait for them to finish, or stop them, before switching.`)}</Alert>}
-      {repository && repository.changedFiles > 0 && !blocked && <Typography variant="caption" color="text.secondary">{localize(locale,
+      {repository && repository.changedFiles > 0 && !blocked && <Typography variant="caption" color="textSecondary">{localize(locale,
         `${repository.changedFiles} file đang sửa dở sẽ đi theo sang nhánh mới; Git từ chối nếu chúng bị ghi đè.`,
         `${repository.changedFiles} changed file(s) come along to the new branch; Git refuses if they would be overwritten.`)}</Typography>}
       {error && <Alert severity="error" sx={{ py: 0, fontSize: 12.5 }}>{localize(locale, ...(ERRORS[error.code] ?? ["Không chuyển được nhánh.", "The branch could not be switched."]))}
@@ -158,7 +158,7 @@ export function BranchSwitcher({ projectRef, projectLabel, branch, repositories,
               slotProps={{ primary: { noWrap: true, sx: { fontSize: 13, fontWeight: 600 } }, secondary: { component: "div", sx: { fontSize: 11.5, minWidth: 0 } } }} sx={{ minWidth: 0 }} />
             <ChevronRightRounded sx={{ fontSize: 18, color: "text.disabled" }} /></ListItemButton>)}
         </List>}
-        {list && !list.repository && children.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>{localize(locale, ...ERRORS["not-a-git-repository"])}</Typography>}
+        {list && !list.repository && children.length === 0 && <Typography variant="body2" color="textSecondary" sx={{ px: 1 }}>{localize(locale, ...ERRORS["not-a-git-repository"])}</Typography>}
         {repository && <List dense disablePadding>
           {typed && !exact && <ListItemButton dense disabled={blocked || Boolean(busy)} onClick={() => void switchTo({ branch: typed, create: true })} sx={{ borderRadius: 1 }}>
             <ListItemIcon sx={{ minWidth: 26 }}>{busy === typed ? <CircularProgress size={14} /> : <AddRounded sx={{ fontSize: 16 }} />}</ListItemIcon>
@@ -168,8 +168,8 @@ export function BranchSwitcher({ projectRef, projectLabel, branch, repositories,
           {local.map(row)}
           {remote.length > 0 && <ListSubheader disableSticky sx={{ lineHeight: "26px", fontSize: 11, bgcolor: "transparent" }}>{localize(locale, "Trên remote", "On a remote")}</ListSubheader>}
           {remote.map(row)}
-          {shown.length === 0 && !typed && <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>{localize(locale, "Chưa có nhánh nào.", "No branches yet.")}</Typography>}
-          {repository.truncated && <Typography variant="caption" color="text.disabled" sx={{ px: 1 }}>{localize(locale, "Chỉ hiện 200 nhánh có commit mới nhất.", "Showing the 200 most recently committed branches.")}</Typography>}
+          {shown.length === 0 && !typed && <Typography variant="body2" color="textSecondary" sx={{ px: 1 }}>{localize(locale, "Chưa có nhánh nào.", "No branches yet.")}</Typography>}
+          {repository.truncated && <Typography variant="caption" color="textDisabled" sx={{ px: 1 }}>{localize(locale, "Chỉ hiện 200 nhánh có commit mới nhất.", "Showing the 200 most recently committed branches.")}</Typography>}
         </List>}
       </Box>
     </Popover>

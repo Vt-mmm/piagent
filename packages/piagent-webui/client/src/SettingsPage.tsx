@@ -1,13 +1,7 @@
 import { alwaysBypassDetail, companyBypassDetail, companyFullAccessDetail, personalBypassDetail } from "./SessionComposerControls.tsx";
 import { THEME_PRESETS } from "./theme-presets.ts";
 import { useEffect, useMemo, useState } from "react";
-import DarkModeRounded from "@mui/icons-material/DarkModeRounded";
-import ImageRounded from "@mui/icons-material/ImageRounded";
-import LanguageRounded from "@mui/icons-material/LanguageRounded";
-import LightModeRounded from "@mui/icons-material/LightModeRounded";
-import NotificationsNoneRounded from "@mui/icons-material/NotificationsNoneRounded";
 import SecurityRounded from "@mui/icons-material/SecurityRounded";
-import TravelExploreRounded from "@mui/icons-material/TravelExploreRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -45,20 +39,20 @@ function number(value: number | null | undefined, locale: UiLocale): string {
 }
 
 function Title({ children }: { children: React.ReactNode }) {
-  return <Typography component="h1" variant="h1" sx={{ mb: 3 }}>{children}</Typography>;
+  return <Typography component="h1" variant="h1" sx={{ mb: 2.5, fontSize: "1.25rem" }}>{children}</Typography>;
 }
 
-function SettingRow({ icon, title, detail, action }: { icon: React.ReactNode; title: string; detail?: string; action: React.ReactNode }) {
-  return <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 2, p: 2.25 }}>
-    <Stack direction="row" spacing={1.4} sx={{ alignItems: "center" }}>{icon}<Box><Typography sx={{ fontWeight: 650 }}>{title}</Typography>
-      {detail && <Typography variant="body2" color="text.secondary">{detail}</Typography>}</Box></Stack>{action}</Stack>;
+function SettingRow({ title, detail, action }: { title: string; detail?: string; action: React.ReactNode }) {
+  return <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 2, px: 2, py: 1.5, "& > :last-child": { flexShrink: 0 } }}>
+    <Stack direction="row" spacing={1.4} sx={{ alignItems: "center", minWidth: 0 }}><Box><Typography sx={{ fontWeight: 500 }}>{title}</Typography>
+      {detail && <Typography variant="body2" color="textSecondary">{detail}</Typography>}</Box></Stack>{action}</Stack>;
 }
 
 // Hidden where the browser has no desktop notifications.
 function DesktopNoticeRow({ locale }: { locale: UiLocale }) {
   const [state, setState] = useState(desktopNoticeState), title = localize(locale, "Thông báo trên máy", "Desktop notifications");
   if (state === "unsupported") return null;
-  return <><Divider /><SettingRow icon={<NotificationsNoneRounded color="primary" />} title={title}
+  return <><Divider /><SettingRow title={title}
     detail={state === "blocked" ? localize(locale, "Trình duyệt đang chặn. Mở lại quyền thông báo cho trang này rồi tải lại.", "The browser blocks them. Allow notifications for this page, then reload.")
       : localize(locale, "Báo khi agent xong hoặc cần bạn duyệt, lúc bạn đang ở cửa sổ khác.", "Tells you when an agent finishes or needs you while you are in another window.")}
     action={<Switch checked={state === "on"} disabled={state === "blocked"} slotProps={{ input: { "aria-label": title } }}
@@ -68,21 +62,18 @@ function DesktopNoticeRow({ locale }: { locale: UiLocale }) {
 function GeneralSettings() {
   const { locale, colorMode, themeId, setLocale, setColorMode, setThemeId } = useUiPreferences();
   return <><Title>{localize(locale, "Giao diện", "Appearance")}</Title><Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
-    <SettingRow icon={<LanguageRounded color="primary" />} title={localize(locale, "Ngôn ngữ", "Language")}
-      detail={localize(locale, "Ngôn ngữ của giao diện. Agent trả lời theo ngôn ngữ bạn nhắn.", "The interface language. The agent answers in the language you write.")}
+    <SettingRow title={localize(locale, "Ngôn ngữ", "Language")}
       action={<ToggleButtonGroup exclusive size="small" value={locale} onChange={(_, value) => value && setLocale(value)}>
         <ToggleButton value="vi">VI</ToggleButton><ToggleButton value="en">EN</ToggleButton></ToggleButtonGroup>} />
-    <Divider /><SettingRow icon={colorMode === "dark" ? <DarkModeRounded color="primary" /> : <LightModeRounded color="primary" />}
-      title={localize(locale, "Chủ đề", "Theme")} detail={localize(locale, "Sáng hoặc tối, lưu trên trình duyệt này.", "Light or dark, kept in this browser.")} action={<ToggleButtonGroup exclusive size="small" value={colorMode}
+    <Divider /><SettingRow title={localize(locale, "Chủ đề", "Theme")} action={<ToggleButtonGroup exclusive size="small" value={colorMode}
         onChange={(_, value) => value && setColorMode(value)}><ToggleButton value="light">{localize(locale, "Sáng", "Light")}</ToggleButton>
         <ToggleButton value="dark">{localize(locale, "Tối", "Dark")}</ToggleButton></ToggleButtonGroup>} />
     <DesktopNoticeRow locale={locale} />
-    <Divider /><Box sx={{ p: 2 }}><Typography sx={{ fontWeight: 600 }}>{localize(locale, "Chủ đề màu", "Color theme")}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{localize(locale, "Đổi màu giao diện, editor và terminal.", "Colours for the interface, the editor and the terminal.")}</Typography>
+    <Divider /><Box sx={{ p: 2 }}><Typography sx={{ fontWeight: 500, mb: 1.25 }}>{localize(locale, "Chủ đề màu", "Color theme")}</Typography>
       <Box role="radiogroup" aria-label={localize(locale, "Chủ đề màu", "Color theme")} sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
         {THEME_PRESETS.map(preset => <Box key={preset.id} component="button" type="button" role="radio" aria-checked={preset.id === themeId} onClick={() => setThemeId(preset.id)}
           sx={{ textAlign: "left", p: 1, cursor: "pointer", font: "inherit", color: preset.text, bgcolor: preset.paper, borderRadius: 2,
-            border: 2, borderColor: preset.id === themeId ? "primary.main" : preset.divider, outlineOffset: 2 }}>
+            border: 1, borderColor: preset.id === themeId ? "primary.main" : preset.divider, boxShadow: preset.id === themeId ? "0 0 0 1px var(--piagent-palette-primary-main)" : "none", outlineOffset: 2 }}>
           <Box sx={{ display: "flex", gap: .5, mb: .75 }}>{[preset.background, preset.primary, preset.secondary, preset.syntax.keyword, preset.syntax.string, preset.warning].map((color, index) =>
             <Box key={index} aria-hidden sx={{ width: 14, height: 14, borderRadius: "50%", bgcolor: color, border: 1, borderColor: preset.divider }} />)}</Box>
           <Box component="span" sx={{ fontSize: 13, fontWeight: 500 }}>{preset.label}</Box>
@@ -101,7 +92,7 @@ function AgentCapabilityCards({ options, snapshot, activeModel, observedProvider
   const vision = activeModel?.imageInput ?? observedVision ?? attachmentVision;
   const provider = activeModel?.provider ?? observedProvider ?? null, codexVision = provider === "openai-codex";
   const cards = [{
-    key: "search", icon: <TravelExploreRounded color="primary" />,
+    key: "search",
     title: web?.route === "codex-first" ? "Codex Web Search" : localize(locale, "Tìm kiếm web", "Web search"),
     detail: web?.route === "codex-first" ? localize(locale,
       "Dùng đăng nhập Codex của Pi; tự chuyển sang Exa khi Codex Search không khả dụng.",
@@ -113,7 +104,7 @@ function AgentCapabilityCards({ options, snapshot, activeModel, observedProvider
       ? localize(locale, "Đã cấu hình", "Configured") : localize(locale, "Chưa có", "Unavailable"),
     ready: web?.state === "configured"
   }, {
-    key: "vision", icon: <ImageRounded color="primary" />,
+    key: "vision",
     title: codexVision ? "Codex Vision" : localize(locale, "Vision của model", "Model vision"),
     detail: vision === true ? localize(locale,
       "Ảnh đính kèm được gửi trực tiếp cho model của session hiện tại.",
@@ -126,14 +117,12 @@ function AgentCapabilityCards({ options, snapshot, activeModel, observedProvider
       ? localize(locale, "Không hỗ trợ", "Unsupported") : localize(locale, "Chưa rõ", "Unknown"),
     ready: vision === true
   }];
-  return <><Typography variant="h2" sx={{ mt: 3, mb: .5 }}>{localize(locale, "Tìm kiếm & hình ảnh", "Search & vision")}</Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>{localize(locale,
-      "Capability thực tế của Pi runtime và model đang chọn.", "Capabilities reported by the Pi runtime and selected model.")}</Typography>
+  return <><Typography variant="h2" sx={{ mt: 3.5, mb: 1.25, fontSize: "1rem" }}>{localize(locale, "Tìm kiếm & hình ảnh", "Search & vision")}</Typography>
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(2,minmax(0,1fr))" }, gap: 1 }}>
-      {cards.map((card) => <Paper variant="outlined" key={card.key} sx={{ p: 1.75, borderRadius: 1 }}><Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
-        <Box sx={{ width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: 1, bgcolor: "action.selected", flex: "0 0 auto" }}>{card.icon}</Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontWeight: 650 }}>{card.title}</Typography>
-          <Typography variant="body2" color="text.secondary">{card.detail}</Typography></Box>
+      {cards.map((card) => <Paper variant="outlined" key={card.key} sx={{ p: 1.75, borderRadius: 2 }}><Stack direction="row" spacing={1.25} sx={{ alignItems: "flex-start" }}>
+        
+        <Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ fontWeight: 500 }}>{card.title}</Typography>
+          <Typography variant="body2" color="textSecondary">{card.detail}</Typography></Box>
         <Chip size="small" color={card.ready ? "success" : "default"} variant="outlined" label={card.status} /></Stack></Paper>)}
     </Box></>;
 }
@@ -158,36 +147,32 @@ function ModelSettings({ options, auth, refreshAuth, session, snapshot, onSetMod
     try { await run(); } catch { setChangeError(localize(locale, "Chưa thể áp dụng thay đổi", "Could not apply this change")); }
     finally { setChanging(false); } };
   return <><Title>{localize(locale, "Nhà cung cấp & model", "Providers & models")}</Title>
-    {session && <Paper variant="outlined" sx={{ p: 2.25, borderRadius: 1, mb: 2 }}><Stack direction="row" spacing={1.25} sx={{ alignItems: "center", mb: 2 }}>
+    {session && <Paper variant="outlined" sx={{ p: 2.25, borderRadius: 2, mb: 2 }}><Stack direction="row" spacing={1.25} sx={{ alignItems: "center", mb: 2 }}>
       <ServiceIcon name={observedModel?.provider ?? session.modelLabel ?? "model"} size={38} /><Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 650 }}>{localize(locale, "Model của session hiện tại", "Current session model")}</Typography>
-        <Typography variant="body2" color="text.secondary" noWrap>{modelDisplay} · {label(session.thinkingLevel, locale)}</Typography></Box>
+        <Typography sx={{ fontWeight: 500 }}>{localize(locale, "Model của session hiện tại", "Current session model")}</Typography>
+        <Typography variant="body2" color="textSecondary" noWrap>{modelDisplay} · {label(session.thinkingLevel, locale)}</Typography></Box>
       <Chip size="small" variant="outlined" label={localize(locale, "Đang dùng", "In use")} /></Stack>
       <Stack direction={{ xs: "column", md: "row" }} spacing={1.5}>
-      <Box sx={{ flex: 1 }}><Typography variant="caption" color="text.secondary">Model</Typography><Select fullWidth size="small" value={modelValue} displayEmpty
+      <Box sx={{ flex: 1 }}><Typography variant="caption" color="textSecondary">Model</Typography><Select fullWidth size="small" value={modelValue} displayEmpty
         renderValue={(value) => value ? options?.models.find((model) => model.modelRef === value)?.displayName ?? modelDisplay : modelDisplay}
         disabled={changing || !onSetModel || session.liveState === "running"} onChange={(event) => void change(() => onSetModel?.(event.target.value) ?? Promise.resolve())} sx={{ mt: .5 }}>
         {(options?.models ?? []).map((model) => <MenuItem key={model.modelRef} value={model.modelRef}>{model.displayName}</MenuItem>)}</Select></Box>
-      <Box sx={{ width: { md: 220 } }}><Typography variant="caption" color="text.secondary">Thinking</Typography><Select fullWidth size="small"
+      <Box sx={{ width: { md: 220 } }}><Typography variant="caption" color="textSecondary">Thinking</Typography><Select fullWidth size="small"
         value={session.thinkingLevel === "unknown" ? "off" : session.thinkingLevel} disabled={changing || !onSetThinking || session.liveState === "running"}
         onChange={(event) => void change(() => onSetThinking?.(event.target.value) ?? Promise.resolve())} sx={{ mt: .5 }}>
         {thinkingLevels.map((value) => <MenuItem key={value} value={value}>{label(value, locale)}</MenuItem>)}</Select></Box></Stack>
       {changeError && <Typography role="status" color="error" variant="caption" sx={{ mt: 1 }}>{changeError}</Typography>}</Paper>}
     <AgentCapabilityCards options={options} snapshot={snapshot} activeModel={activeModel} observedProvider={observedModel?.provider} />
-    <Typography variant="h2" sx={{ mt: 3, mb: .5 }}>{localize(locale, "Kết nối nhà cung cấp", "Provider connections")}</Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>{localize(locale,
-      "Kết nối tài khoản để mở khóa model tương ứng.", "Connect an account to make its models available.")}</Typography>
+    <Typography variant="h2" sx={{ mt: 3.5, mb: 1.25, fontSize: "1rem" }}>{localize(locale, "Kết nối nhà cung cấp", "Provider connections")}</Typography>
     <ProviderAccounts catalog={auth} refresh={refreshAuth} />
-    <Typography variant="h2" sx={{ mt: 3, mb: .5 }}>{localize(locale, "Danh mục model", "Model catalog")}</Typography>
-    <Typography variant="body2" color="text.secondary" sx={{ mb: 1.25 }}>{localize(locale,
-      "Các model hiện có từ những provider đã xác thực.", "Models currently available from authenticated providers.")}</Typography>
+    <Typography variant="h2" sx={{ mt: 3.5, mb: 1.25, fontSize: "1rem" }}>{localize(locale, "Danh mục model", "Model catalog")}</Typography>
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "repeat(2,minmax(0,1fr))" }, gap: 1 }}>
-      {providers.map(([provider, models]) => <Paper variant="outlined" key={provider} sx={{ p: 1.5, borderRadius: 1 }}><Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
-        <ServiceIcon name={provider} size={32} /><Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontWeight: 650, textTransform: "capitalize" }}>{provider}</Typography>
-          <Typography variant="body2" color="text.secondary">{models.length} model</Typography></Box><Chip size="small" color="success" variant="outlined" label={localize(locale, "Sẵn sàng", "Ready")} /></Stack>
+      {providers.map(([provider, models]) => <Paper variant="outlined" key={provider} sx={{ p: 1.75, borderRadius: 2 }}><Stack direction="row" sx={{ alignItems: "center", gap: 1 }}>
+        <ServiceIcon name={provider} size={32} /><Box sx={{ flex: 1, minWidth: 0 }}><Typography noWrap sx={{ fontWeight: 500, textTransform: "capitalize" }}>{provider}</Typography>
+          <Typography variant="body2" color="textSecondary">{models.length} model</Typography></Box><Chip size="small" color="success" variant="outlined" label={localize(locale, "Sẵn sàng", "Ready")} /></Stack>
         <Box sx={{ display: "flex", gap: .6, mt: 1.25, flexWrap: "wrap" }}>{models.slice(0, 6).map((model) => <Chip key={model.modelRef} size="small" variant="outlined" label={model.displayName} />)}
           {models.length > 6 && <Chip size="small" variant="outlined" label={`+${models.length - 6}`} />}</Box></Paper>)}</Box>
-    {options && providers.length === 0 && <Typography color="text.secondary">{localize(locale, "Chưa có model đã xác thực", "No authenticated models")}</Typography>}
+    {options && providers.length === 0 && <Typography color="textSecondary">{localize(locale, "Chưa có model đã xác thực", "No authenticated models")}</Typography>}
   </>;
 }
 
@@ -196,12 +181,12 @@ function ConnectionSettings({ value, loading, sessionRef, onChanged }: { value?:
   const { locale } = useUiPreferences();
   return <><Title>{localize(locale, "MCP & kết nối", "MCP & connections")}</Title>
     {loading ? <CircularProgress size={22} /> : <Stack spacing={1}>
-      {(value?.connections ?? []).map((connection) => <Paper variant="outlined" key={connection.connectionRef} sx={{ p: 1.75, borderRadius: 1 }}>
+      {(value?.connections ?? []).map((connection) => <Paper variant="outlined" key={connection.connectionRef} sx={{ p: 1.75, borderRadius: 2 }}>
         <Stack direction="row" sx={{ alignItems: "center", gap: 1.25 }}><ServiceIcon name={connection.name} size={38} /><Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 650 }}>{connection.name}</Typography><Typography variant="body2" color="text.secondary">{mcpConnectionSubtitle(connection, locale)}</Typography></Box>
+          <Typography noWrap sx={{ fontWeight: 500 }}>{connection.name}</Typography><Typography variant="body2" color="textSecondary">{mcpConnectionSubtitle(connection, locale)}</Typography></Box>
           {sessionRef ? <McpConnectionActions sessionRef={sessionRef} connection={connection} onChanged={onChanged} />
             : <Chip size="small" variant="outlined" label={localize(locale, "Đã cấu hình", "Configured")} />}</Stack></Paper>)}
-      {!value?.connections.length && <Typography color="text.secondary">{localize(locale, "Chưa có MCP trong project này", "No MCP configured for this project")}</Typography>}
+      {!value?.connections.length && <Typography color="textSecondary">{localize(locale, "Chưa có MCP trong project này", "No MCP configured for this project")}</Typography>}
     </Stack>}
   </>;
 }
@@ -235,16 +220,14 @@ function PermissionSettings({ snapshot, session, onSetPermission }: { snapshot?:
     ...(!session?.managed || session.managedBypass ? [{ mode: "bypass" as const, detail: session?.managed ? companyBypassDetail(locale) : personalBypassDetail(locale) }] : []),
     { mode: "always-bypass" as const, detail: alwaysBypassDetail(locale) }
   ];
-  return <><Title>{localize(locale, "Quyền truy cập", "Access")}</Title><Typography variant="h2" sx={{ mb: .5 }}>
-    {localize(locale, "Hồ sơ quyền", "Permission profile")}</Typography><Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+  return <><Title>{localize(locale, "Quyền truy cập", "Access")}</Title><Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
       {localize(locale, "Áp dụng cho session hiện tại.", "Applies to the current session.")}</Typography>
     <Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>{choices.map((choice, index) => <Box key={choice.mode}>
-      <SettingRow icon={<SecurityRounded color={choice.mode === "bypass" || choice.mode === "always-bypass" ? "error" : choice.mode === "trusted-full-access" ? "warning" : "primary"} />}
-        title={label(choice.mode, locale)} detail={choice.detail}
-        action={<Button size="small" variant={value === choice.mode ? "contained" : "outlined"}
+      <SettingRow title={label(choice.mode, locale)} detail={choice.detail}
+        action={<Button size="small" variant={value === choice.mode ? "contained" : "outlined"} aria-label={label(choice.mode, locale)}
           color={choice.mode === "bypass" || choice.mode === "always-bypass" ? "error" : choice.mode === "trusted-full-access" ? "warning" : "primary"}
           aria-pressed={value === choice.mode} disabled={busy || !session || !onSetPermission || session.liveState === "running"}
-          onClick={() => change(choice.mode)}>{label(choice.mode, locale)}</Button>} />
+          onClick={() => change(choice.mode)}>{value === choice.mode ? localize(locale, "Đang dùng", "In use") : localize(locale, "Chọn", "Choose")}</Button>} />
       {index < choices.length - 1 && <Divider />}</Box>)}</Paper>
     {error && <Typography role="status" color="error" variant="caption" sx={{ mt: 1 }}>{error}</Typography>}
     <ActionConfirmationDialog open={pendingPermission !== null} title={pendingPermission === "always-bypass" ? localize(locale, "Bật Always bypass?", "Turn on Always bypass?") : pendingPermission === "bypass" ? localize(locale, "Bật Bypass?", "Turn on Bypass?") : localize(locale, "Bật toàn quyền?", "Enable full access?")}
@@ -267,8 +250,8 @@ function UsageSettings({ session, snapshot }: { session?: SessionRow; snapshot?:
     ["Verifier", snapshot?.verification.state ?? "—"]];
   return <><Title>{localize(locale, "Usage & context", "Usage & context")}</Title><Box sx={{ display: "grid",
     gridTemplateColumns: { xs: "1fr", sm: "repeat(2,minmax(0,1fr))", lg: "repeat(3,minmax(0,1fr))" }, gap: 1 }}>
-    {cards.map(([name, value]) => <Paper variant="outlined" key={name} sx={{ p: 2, borderRadius: 1 }}><Typography variant="caption" color="text.secondary">{name}</Typography>
-      <Typography sx={{ mt: .6, fontSize: "1.25rem", fontWeight: 650 }}>{value}</Typography></Paper>)}</Box></>;
+    {cards.map(([name, value]) => <Paper variant="outlined" key={name} sx={{ p: 2, borderRadius: 2 }}><Typography variant="caption" color="textSecondary">{name}</Typography>
+      <Typography sx={{ mt: .6, fontSize: "1.25rem", fontWeight: 500 }}>{value}</Typography></Paper>)}</Box></>;
 }
 
 function AboutSettings({ capabilities, connection }: { capabilities?: PiagentGatewayCapabilityHandshakeV1; connection: string }) {
@@ -276,8 +259,8 @@ function AboutSettings({ capabilities, connection }: { capabilities?: PiagentGat
   const rows = [["Gateway", connection], ["Mode", capabilities?.mode ?? "unknown"], ["Protocol", capabilities?.protocol.selected ?? "—"],
     [localize(locale, "Runtime", "Runtime"), capabilities?.capabilities.sessionRuntime.status ?? "unknown"]];
   return <><Title>Piagent</Title><Paper variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>{rows.map(([name, value], index) => <Box key={String(name)}>
-    <Stack direction="row" sx={{ px: 2.25, py: 1.6, justifyContent: "space-between", gap: 2 }}><Typography color="text.secondary">{name}</Typography>
-      <Typography sx={{ fontWeight: 650 }}>{String(value)}</Typography></Stack>{index < rows.length - 1 && <Divider />}</Box>)}</Paper></>;
+    <Stack direction="row" sx={{ px: 2.25, py: 1.6, justifyContent: "space-between", gap: 2 }}><Typography color="textSecondary">{name}</Typography>
+      <Typography sx={{ fontWeight: 500 }}>{String(value)}</Typography></Stack>{index < rows.length - 1 && <Divider />}</Box>)}</Paper></>;
 }
 
 export function SettingsPage({ section, onSection, onBack, session, snapshot, capabilities, connection, onSetModel, onSetThinking, onSetPermission, onRuntimeChanged }: { section: SettingsSection;

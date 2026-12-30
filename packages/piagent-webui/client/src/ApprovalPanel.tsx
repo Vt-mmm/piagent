@@ -32,17 +32,18 @@ export function ApprovalCard({ state, setState, refreshSnapshot, locale, asker, 
   answer.current = (value) => void submit(value);
   const keys = (label: string) => shortcuts && <kbd aria-hidden="true">{label}</kbd>, mod = modifierKey();
   return <article ref={card} className={`approval-card risk-${action.riskClass}`} aria-labelledby={`approval-${request.approvalRef}`}>
-    <header><div><p className="section-kicker">{asker ? localize(locale, `${asker} cần bạn duyệt`, `${asker} needs your approval`) : localize(locale, "Cần phê duyệt", "Approval required")}</p><h2 id={`approval-${request.approvalRef}`}>{action.toolName}</h2></div>
-      <span className="approval-risk">{label(action.riskClass, locale)}</span></header>
-    <p className="approval-reason">{approvalReasonText(action.reason, locale)}</p>
+    <header><h2 id={`approval-${request.approvalRef}`}>{action.toolName}</h2>
+      <span className="approval-asker">{asker ? localize(locale, `${asker} cần bạn duyệt`, `${asker} needs your approval`) : localize(locale, "Cần phê duyệt", "Approval required")}</span>
+      <span className="approval-risk">{localize(locale, "Rủi ro", "Risk:")} {label(action.riskClass, locale).toLowerCase()}</span></header>
     {action.commandPreview && <pre className="approval-preview"><code>{action.commandPreview}</code></pre>}
     {!action.commandPreview && action.parameterPreview && action.parameterPreview !== "No additional parameters" && <p className="approval-preview">{action.parameterPreview}</p>}
-    <dl className="approval-facts">
+    <p className="approval-reason">{approvalReasonText(action.reason, locale)}</p>
+    {action.targetPaths.length > 0 && <p className="approval-targets"><span>{localize(locale, "Đích tác động", "Targets")}</span> {action.targetPaths.map((item) => <code key={item}>{item === "." ? localize(locale, "Cả thư mục project", "The whole project folder") : item}</code>)}</p>}
+    <details className="approval-more"><summary>{localize(locale, "Chi tiết", "Details")}<span> · {localize(locale, `hết hạn sau ${remaining}s`, `expires in ${remaining}s`)}</span></summary><dl className="approval-facts">
       <div><dt>{localize(locale, "Hành động", "Action")}</dt><dd>{approvalKindText(action, locale)}</dd></div><div><dt>{localize(locale, "Phạm vi", "Scope")}</dt><dd>{approvalScopeText(action, locale)}</dd></div>
-      <div><dt>{localize(locale, "Thư mục", "Directory")}</dt><dd>{action.cwdDisplay ?? localize(locale, "Đã ẩn", "Hidden")}</dd></div><div><dt>{localize(locale, "Hết hạn", "Expires")}</dt><dd>{remaining}s</dd></div>
-    </dl>
-    {action.targetPaths.length > 0 && <div className="approval-targets"><strong>{localize(locale, "Đích tác động", "Targets")}</strong><ul>{action.targetPaths.map((item) => <li key={item}>{item === "." ? localize(locale, "Cả thư mục project", "The whole project folder") : item}</li>)}</ul></div>}
-    <div className="approval-consequences"><p><strong>{localize(locale, "Nếu cho phép:", "If allowed:")}</strong> {approvalConsequenceText(action.consequences.allow, locale)}</p><p><strong>{localize(locale, "Nếu từ chối:", "If denied:")}</strong> {approvalConsequenceText(action.consequences.deny, locale)}</p></div>
+      <div><dt>{localize(locale, "Thư mục", "Directory")}</dt><dd>{action.cwdDisplay ?? localize(locale, "Đã ẩn", "Hidden")}</dd></div>
+      <div><dt>{localize(locale, "Nếu cho phép:", "If allowed:")}</dt><dd>{approvalConsequenceText(action.consequences.allow, locale)}</dd></div><div><dt>{localize(locale, "Nếu từ chối:", "If denied:")}</dt><dd>{approvalConsequenceText(action.consequences.deny, locale)}</dd></div>
+    </dl></details>
     {state.error && <p className="form-error" role="alert">{state.error}</p>}
     <footer><button type="button" className="secondary-action" disabled={Boolean(state.deciding)} title={localize(locale, "Từ chối và kết thúc lượt này, agent không thử lại", "Deny and end this turn so the agent does not retry")} onClick={() => void submit("stop")}>{localize(locale, "Từ chối và dừng", "Deny and stop")}</button>
       <button type="button" className="secondary-action" disabled={Boolean(state.deciding)} onClick={() => void submit("deny")}>{localize(locale, "Từ chối", "Deny")}{keys(`${mod} ⌫`)}</button>

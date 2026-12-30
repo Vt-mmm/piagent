@@ -33,14 +33,14 @@ export function PlanChecklist({ plan, locale }: { plan: Plan; locale: UiLocale }
     {groups.map(({ steps, title }) => {
       if (!steps.length) return null;
       return <Box key={title} component="li" role="presentation" sx={{ "& + &": { mt: .65 } }}>
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ fontWeight: 600, mb: .25 }}>{title}</Typography>
+        <Typography variant="caption" color="textSecondary" component="div" sx={{ fontWeight: 600, mb: .25 }}>{title}</Typography>
         <Stack component="ul" sx={{ p: 0, listStyle: "none" }} aria-label={title}>
           {steps.map((step, index) => {
             const [Icon, vi, en] = STATUS[step.status];
             return <Stack component="li" key={index} direction="row" sx={{ alignItems: "flex-start", gap: .75, py: .25 }}
               aria-label={`${step.step}: ${localize(locale, vi, en)}`}>
               <Icon sx={{ fontSize: 15, mt: .25, color: "text.secondary" }} />
-              <Typography variant="body2" color={step.status === "completed" ? "text.secondary" : "text.primary"}
+              <Typography variant="body2" color={step.status === "completed" ? "textSecondary" : "textPrimary"}
                 sx={{ overflowWrap: "anywhere", fontWeight: step.status === "in_progress" ? 600 : 400 }}>
                 {step.step}{step.source && <Box component="span" sx={{ ml: .75, fontSize: 11.5, color: "text.secondary" }}>+{step.source}</Box>}
                 {step.status === "deferred" && <Box component="span" sx={{ ml: .75, fontSize: 11.5, color: "text.secondary" }}>{localize(locale, "(để phase sau)", "(next phase)")}</Box>}

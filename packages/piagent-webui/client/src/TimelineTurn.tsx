@@ -1,7 +1,6 @@
 import { WorkspaceMentions } from "./workspace-navigation.tsx";
 import { TurnCheckpointButton } from "./CheckpointTimeline.tsx";
 import { lazy, memo, Suspense, useId, useState, type ReactNode } from "react";
-import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import NotesRounded from "@mui/icons-material/NotesRounded";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
@@ -73,7 +72,7 @@ export function AttachmentCards({ attachments, images, locale }: { attachments: 
       minWidth: 220, maxWidth: 440, px: 1.2, py: 1, borderRadius: 1, bgcolor: "background.paper" }}>
       {attachment.kind === "image" ? <ImageOutlined color="action" /> : <DescriptionOutlined color="action" />}
       <Box sx={{ minWidth: 0 }}><Typography variant="body2" noWrap sx={{ fontWeight: 650 }}>{attachment.displayName}</Typography>
-        <Typography variant="caption" color="text.secondary">{detail}</Typography></Box>
+        <Typography variant="caption" color="textSecondary">{detail}</Typography></Box>
     </Paper>;
     if (attachment.kind !== "image") return card;
     const source: ImageSource | null = live ? { staged: attachment.attachmentRef }
@@ -113,7 +112,7 @@ export function TurnFailure({ code, detail, locale, onContinue }: { code: string
   return <Alert severity="error" variant="outlined" icon={<ErrorOutlineRounded />} action={action} sx={{ alignSelf: "stretch" }}>
     <AlertTitle sx={{ fontSize: "inherit", fontWeight: 650, mb: .25 }}>{failureRole(detail?.role ?? "main", locale)} {localize(locale, "lỗi", "failed")} · {company.title}</AlertTitle>
     {company.text}
-    {detail && <Typography variant="caption" component="div" color="text.secondary" sx={{ mt: .5, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', overflowWrap: "anywhere" }}
+    {detail && <Typography variant="caption" component="div" color="textSecondary" sx={{ mt: .5, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', overflowWrap: "anywhere" }}
       title={detail.requestRef ?? undefined}>{localize(locale, "Mã", "Code")}: {detail.code}{detail.requestRef ? ` · request ${detail.requestRef.slice(0, 8)}` : ""}</Typography>}
   </Alert>;
 }
@@ -123,7 +122,7 @@ export function UserBubble({ text, attachments, images, note, locale }: { text: 
   return <Box className="user-message-bubble">
     <AttachmentCards attachments={attachments} images={images} locale={locale} />
     {text && <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.7 }}><WorkspaceMentions>{text}</WorkspaceMentions></Typography>}
-    {note && <Typography variant="caption" color="text.secondary">{note}</Typography>}
+    {note && <Typography variant="caption" color="textSecondary">{note}</Typography>}
   </Box>;
 }
 
@@ -144,9 +143,8 @@ function TurnTrace({ steps, locale }: { steps: TraceStep[]; locale: UiLocale }) 
   ].filter(Boolean).join(", ");
   return <Box>
     {steps.length > 1 && <ButtonBase className="trace-row trace-summary" aria-expanded={open} aria-controls={stepListId} onClick={() => setOpen(!open)}>
-      <AccountTreeOutlined sx={{ fontSize: 16 }} />
       {outcomes || localize(locale, `${steps.length} bước`, `${steps.length} steps`)}
-      {outcomes && <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>· {localize(locale, `${steps.length} bước`, `${steps.length} steps`)}</Box>}
+      {outcomes && <Box component="span" sx={{ color: "text.disabled" }}>· {localize(locale, `${steps.length} bước`, `${steps.length} steps`)}</Box>}
       <ExpandMoreRounded className="trace-chevron" sx={{ fontSize: 16, transform: open ? "rotate(180deg)" : "none" }} />
     </ButtonBase>}
     <div id={stepListId} className={steps.length > 1 ? "trace-steps" : undefined}>
@@ -182,7 +180,7 @@ export function TurnFooter({ turn, locale }: { turn: TimelineTurn; locale: UiLoc
   const rate = turnTokensPerSecond(turn);
   if (rate !== null) parts.push(`${rate} tok/s`);
   if (turn.model) parts.push(turn.model);
-  return <Typography variant="caption" color="text.disabled" title={localize(locale, "Request model, token, thời gian và tốc độ sinh token (token đầu ra mỗi giây, tính cả thời gian chờ) của lượt này",
+  return <Typography variant="caption" color="textDisabled" title={localize(locale, "Request model, token, thời gian và tốc độ sinh token (token đầu ra mỗi giây, tính cả thời gian chờ) của lượt này",
     "Model requests, tokens, time and output speed (output tokens per second, waiting included) of this turn")}>{parts.join(" · ")}</Typography>;
 }
 
@@ -215,7 +213,7 @@ export const TimelineTurnView = memo(function TimelineTurnView({ turn, sessionRe
         {localize(locale, "Lượt này chưa có câu trả lời: nó đã bị dừng, hoặc ứng dụng hay máy tắt khi đang chạy. Các bước đã làm vẫn được giữ; bấm Tiếp tục để làm tiếp.",
           "This turn has no answer: it was stopped, or the app or the machine went down while it ran. Its steps are kept; press Continue to go on.")}</Alert>}
       {turn.answer && <Box>
-        {(reviewing || lastDraft) && <Typography variant="caption" component="div" color="text.disabled" sx={{ mb: .5, fontWeight: 600 }}>
+        {(reviewing || lastDraft) && <Typography variant="caption" component="div" color="textDisabled" sx={{ mb: .5, fontWeight: 600 }}>
           {reviewing ? localize(locale, "Bản nháp · reviewer đang kiểm tra, kết quả có thể còn thay đổi", "Draft · the reviewer is checking it, the result may still change")
             : turn.process?.reviewed ? localize(locale, "Kết quả cuối · đã qua review", "Final result · reviewed") : localize(locale, "Kết quả cuối", "Final result")}</Typography>}
         <AssistantText>{turn.answer}</AssistantText></Box>}

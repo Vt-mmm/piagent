@@ -1,9 +1,10 @@
 import type { WorkspaceSidebarMode } from "./WorkspaceSidebarTabs.tsx";
 import { WORKSPACE_OPEN_EVENT, type WorkspaceTarget } from "./workspace-navigation.tsx";
 import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import FolderOutlined from "@mui/icons-material/FolderOutlined";
@@ -12,20 +13,20 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Drawer from "@mui/material/Drawer";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
+import { modifierKey } from "./StatusBar.tsx";
 import { LoadingBlock } from "./LoadingBlock.tsx";
 import { localize, useUiPreferences } from "./ui-preferences.tsx";
 const QuickOpen = lazy(() => import("./WorkspaceQuickOpen.tsx"));
 const TerminalPanel = lazy(() => import("./TerminalPanel.tsx"));
 const Explorer = lazy(() => import("./WorkspaceExplorer.tsx"));
 // The fixed header above the conversation (SessionHubApp's Toolbar).
-const HEADER_HEIGHT = 52, BAR_HEIGHT = 36, MIN_WIDTH = 25, MAX_WIDTH = 75, WIDTH_KEY = "piagent-webui-editor-width";
+const HEADER_HEIGHT = 48, MIN_WIDTH = 25, MAX_WIDTH = 75, WIDTH_KEY = "piagent-webui-editor-width";
 function storedWidth() {
   try { const value = Number(window.localStorage.getItem(WIDTH_KEY)); return value >= MIN_WIDTH && value <= MAX_WIDTH ? value : 55; } catch { return 55; }
 }
 
-// A pressed panel switch reads as on: tinted, in the text colour.
-const toggleSx = (on: boolean) => ({ color: on ? "text.primary" : "text.secondary", bgcolor: on ? "action.selected" : "transparent",
-  "& .MuiButton-startIcon svg": { fontSize: 16, color: on ? "primary.main" : "inherit" } });
+// A header icon; one that holds a panel open reads as on.
+export const toggleSx = (on: boolean) => ({ width: 32, height: 32, color: on ? "text.primary" : "text.secondary", bgcolor: on ? "action.selected" : "transparent", "& svg": { fontSize: 18 } });
 
 // The title row of a narrow-screen drawer, closed by an icon button.
 function DrawerHead({ title, close, onClose }: { title: string; close: string; onClose(): void }) {
@@ -34,7 +35,7 @@ function DrawerHead({ title, close, onClose }: { title: string; close: string; o
     <IconButton size="small" aria-label={close} onClick={onClose}><CloseRounded fontSize="small" /></IconButton></Box>;
 }
 
-export function SessionEditorLayout({ sessionRef, children, navigationHost, sidebarMode, onSection }: { sessionRef: string; children: ReactNode; navigationHost?: HTMLElement | null; sidebarMode: WorkspaceSidebarMode; onSection(value: WorkspaceSidebarMode): void }) {
+export function SessionEditorLayout({ sessionRef, children, navigationHost, toolbar, sidebarMode, onSection }: { sessionRef: string; toolbar?: HTMLElement | null; children: ReactNode; navigationHost?: HTMLElement | null; sidebarMode: WorkspaceSidebarMode; onSection(value: WorkspaceSidebarMode): void }) {
   const { locale } = useUiPreferences(), theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up("lg"));
   const [open, setOpen] = useState(false), [quick, setQuick] = useState(false);
@@ -72,23 +73,18 @@ export function SessionEditorLayout({ sessionRef, children, navigationHost, side
   return <>
     {quick && <Suspense fallback={<CircularProgress size={20} />}><QuickOpen sessionRef={sessionRef} onClose={() => setQuick(false)}
       onOpen={path => { setQuick(false); setOpen(true); onSection("files"); setTarget({ path }); }} /></Suspense>}
-    {/* The panel switches stay under the header while the conversation scrolls. */}
-    <Box sx={{ position: "sticky", top: HEADER_HEIGHT, zIndex: 2, height: BAR_HEIGHT, display: "flex", alignItems: "center", gap: .5, px: 1,
-      bgcolor: "background.default", borderBottom: 1, borderColor: "divider" }}>
-      <Button size="small" color="inherit" startIcon={<FolderOutlined />} aria-expanded={open} onClick={() => { setOpen(value => !value); onSection(open ? "sessions" : "files"); }}
-        sx={toggleSx(open)}>{localize(locale, "Tệp", "Files")}</Button>
-      <Button size="small" color="inherit" startIcon={<TerminalRounded />} aria-expanded={terminalOpen} onClick={() => setTerminalOpen(value => !value)}
-        sx={toggleSx(terminalOpen)}>Terminal</Button>
-      <Box sx={{ flex: 1 }} />
-      {wide && <Typography variant="caption" color="text.disabled" sx={{ pr: .5, display: { xs: "none", xl: "block" } }}>
-        {localize(locale, "⌘P mở file", "⌘P to open a file")}</Typography>}
-    </Box>
+    {/* The panel switches sit in the page header, with its other buttons. */}
+    {toolbar && createPortal(<>
+      <Tooltip title={`${localize(locale, "Tệp", "Files")} · ${modifierKey()} P ${localize(locale, "mở nhanh", "opens one")}`}><IconButton size="small" aria-label={localize(locale, "Tệp", "Files")} aria-expanded={open}
+        onClick={() => { setOpen(value => !value); onSection(open ? "sessions" : "files"); }} sx={toggleSx(open)}><FolderOutlined /></IconButton></Tooltip>
+      <Tooltip title="Terminal"><IconButton size="small" aria-label="Terminal" aria-expanded={terminalOpen} onClick={() => setTerminalOpen(value => !value)} sx={toggleSx(terminalOpen)}><TerminalRounded /></IconButton></Tooltip>
+    </>, toolbar)}
     <Box ref={row} sx={{ display: "flex", minWidth: 0 }}>
       {/* Editor above, terminal below, as in an IDE: both share the window height
           and stay in view while the conversation beside them scrolls. */}
       {wide && (open || terminalOpen) && <Box component="section" aria-label={localize(locale, "Editor và terminal", "Editor and terminal")}
-        sx={{ position: "sticky", top: HEADER_HEIGHT + BAR_HEIGHT, alignSelf: "flex-start", flexShrink: 0, minWidth: 0,
-          width: `clamp(320px, ${width}%, calc(100% - 360px))`, height: `calc(100vh - ${HEADER_HEIGHT + BAR_HEIGHT}px - var(--piagent-status-bar, 0px))`,
+        sx={{ position: "sticky", top: HEADER_HEIGHT, alignSelf: "flex-start", flexShrink: 0, minWidth: 0,
+          width: `clamp(320px, ${width}%, calc(100% - 360px))`, height: `calc(100vh - ${HEADER_HEIGHT}px)`,
           display: "flex", flexDirection: "column", bgcolor: "background.default", zIndex: 1 }}>
         {open && <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>{explorer}</Box>}
         {terminalOpen && <Box sx={{ flexShrink: 0, maxHeight: open ? "60%" : "100%", overflow: "auto", ...(open ? {} : { flex: 1 }) }}>{terminal}</Box>}

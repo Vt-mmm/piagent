@@ -72,7 +72,7 @@ export function CheckpointTimeline({ sessionRef, refresh, running, locale, child
   const conflicts = receipt?.conflicts ?? preview?.conflicts ?? [];
   const uncertain = receipt?.phase === 'uncertain' || error && !!pending;
   return <Checkpoints.Provider value={{ state, busy: running || sending || storageError, open, locale }}>
-    {state && !state.available && <Typography variant="caption" color="text.secondary">{localize(locale,
+    {state && !state.available && <Typography variant="caption" color="textSecondary">{localize(locale,
       'Project không dùng Git nên không có checkpoint để khôi phục.', 'This project has no Git repository, so checkpoints are unavailable.')}</Typography>}
     {pending && !opened && <Alert severity="warning" action={<Button color="inherit" onClick={() => open(pending.payload.targetId)}>{localize(locale, 'Xem kết quả', 'Check result')}</Button>}>
       {localize(locale, 'Một lần khôi phục chưa có kết quả xác nhận.', 'A restore is awaiting a confirmed result.')}</Alert>}

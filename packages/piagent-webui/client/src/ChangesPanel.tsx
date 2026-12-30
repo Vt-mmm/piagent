@@ -1,9 +1,7 @@
 import { PlanChecklist, planProgress } from "./PlanChecklist.tsx";
 import { useEffect, useState } from "react";
 import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
-import CallSplitRounded from "@mui/icons-material/CallSplitRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
-import DifferenceRounded from "@mui/icons-material/DifferenceRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
@@ -27,9 +25,9 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 const STATUS_TONE: Record<string, Tone> = { A: "success", M: "warning", D: "error", R: "info", C: "info", U: "success" };
 
 function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return <Box component="section" sx={{ px: 2, py: 1.75, borderBottom: 1, borderColor: "divider" }}>
+  return <Box component="section" sx={{ px: 2, py: 1.25 }}>
     <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", mb: 1 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650, textTransform: "uppercase", letterSpacing: ".06em" }}>{title}</Typography>
+      <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500, fontSize: 12.5 }}>{title}</Typography>
       {action}</Stack>
     {children}
   </Box>;
@@ -65,29 +63,26 @@ export function ChangesPanel({ session, snapshot, live, locale, onOpenReview, on
   // A Harness without helpers shows no helper count.
   const helpers = session.managedHelpers?.maximum === 0 ? undefined : session.managedHelpers, plan = session.managedPlan, process = session.managedProcess;
   const helperRuns = (live?.activities ?? []).filter((activity) => liveToolKind(activity.toolLabel) === "subagent"), subagents = helperRows(live?.activities ?? [], locale);
-  return <Box role="region" sx={{ height: "100%", overflowY: "auto", bgcolor: "background.paper" }} aria-label={localize(locale, "Thay đổi và ngữ cảnh", "Changes and context")}>
-    <Stack direction="row" sx={{ alignItems: "center", gap: 1, px: 2, minHeight: 52, borderBottom: 1, borderColor: "divider" }}>
+  return <Box role="region" sx={{ height: "100%", overflowY: "auto", bgcolor: "background.default" }} aria-label={localize(locale, "Thay đổi và ngữ cảnh", "Changes and context")}>
+    <Stack direction="row" sx={{ alignItems: "center", gap: 1, px: 2, minHeight: 48 }}>
       <Typography sx={{ fontWeight: 600, flex: 1 }}>{localize(locale, "Workspace", "Workspace")}</Typography>
       {onClose && <IconButton size="small" aria-label={localize(locale, "Đóng khung bên", "Close side panel")} onClick={onClose}><CloseRounded fontSize="small" /></IconButton>}
     </Stack>
     <Section title={changes ? localize(locale, `Thay đổi · ${files.length} file`, `Changes · ${files.length} files`) : localize(locale, "Thay đổi", "Changes")}
       action={files.length > 0 ? <Tooltip title={localize(locale, "Xem diff đầy đủ, stage hoặc hoàn tác", "Full diff, stage or revert")}>
-        <Button size="small" startIcon={<DifferenceRounded fontSize="small" />} onClick={onOpenReview}>{localize(locale, "Review", "Review")}</Button></Tooltip> : undefined}>
-      {(added > 0 || removed > 0) && <Stack direction="row" sx={{ alignItems: "center", gap: .75, mb: 1, color: "text.secondary" }}>
-        <CallSplitRounded sx={{ fontSize: 15 }} /><Typography variant="caption">{localize(locale, "Chưa commit", "Uncommitted")}</Typography>
-        <Typography variant="caption" sx={{ fontFamily: MONO, ml: "auto" }}>
-          <Box component="span" sx={toneText("success")}>+{added}</Box> <Box component="span" sx={toneText("error")}>−{removed}</Box></Typography>
-      </Stack>}
-      {running && <Typography variant="caption" color="text.secondary" role="status" sx={{ display: "block", mb: .75 }}>
+        <Button size="small" color="inherit" onClick={onOpenReview}>{localize(locale, "Review", "Review")}</Button></Tooltip> : undefined}>
+      {(added > 0 || removed > 0) && <Typography variant="body2" color="textSecondary" sx={{ mb: .5 }}>{localize(locale, "Chưa commit", "Uncommitted")}{" "}
+        <Box component="span" sx={toneText("success")}>+{added}</Box> <Box component="span" sx={toneText("error")}>−{removed}</Box></Typography>}
+      {running && <Typography variant="caption" color="textSecondary" role="status" sx={{ display: "block", mb: .75 }}>
         {localize(locale, "Agent đang chạy · cập nhật trực tiếp. Thấy sai thì bấm Dừng.", "The agent is running · updating live. Stop it if it goes wrong.")}</Typography>}
       {changes === undefined && !failed && <LinearProgress sx={{ borderRadius: 1 }} />}
-      {(failed || changes?.availability.state === "unavailable") && <Typography variant="body2" color="text.secondary">
+      {(failed || changes?.availability.state === "unavailable") && <Typography variant="body2" color="textSecondary">
         {localize(locale, "Chưa đọc được thay đổi (thư mục có thể không phải git repo).", "Changes are unavailable (the folder may not be a git repository).")}</Typography>}
-      {changes && changes.availability.state !== "unavailable" && files.length === 0 && <Typography variant="body2" color="text.secondary">
+      {changes && changes.availability.state !== "unavailable" && files.length === 0 && <Typography variant="body2" color="textSecondary">
         {localize(locale, "Chưa có thay đổi nào chưa commit.", "No uncommitted changes.")}</Typography>}
       <Stack spacing={.25}>{files.slice(0, 200).map((file) => <Stack key={file.fileRef} direction="row" sx={{ alignItems: "center", gap: 1, py: .4 }}>
         <Typography variant="caption" sx={{ fontFamily: MONO, fontWeight: 650, width: 12, ...(STATUS_TONE[file.status] ? toneText(STATUS_TONE[file.status]) : { color: "text.secondary" }) }}>{file.status}</Typography>
-        <Typography variant="body2" noWrap title={file.path} sx={{ fontFamily: MONO, fontSize: 12.5, flex: 1, minWidth: 0 }}>{file.path}</Typography>
+        <Typography variant="body2" noWrap title={file.path} sx={{ fontSize: 13, flex: 1, minWidth: 0 }}>{file.path}</Typography>
         <Typography variant="caption" sx={{ fontFamily: MONO, flexShrink: 0 }}>
           {(file.stats?.additions ?? 0) > 0 && <Box component="span" sx={toneText("success")}>+{file.stats.additions} </Box>}
           {(file.stats?.deletions ?? 0) > 0 && <Box component="span" sx={toneText("error")}>−{file.stats.deletions}</Box>}</Typography>
@@ -101,24 +96,24 @@ export function ChangesPanel({ session, snapshot, live, locale, onOpenReview, on
     <Section title={localize(locale, "Ngữ cảnh", "Context")}>
       <Stack direction="row" sx={{ justifyContent: "space-between", mb: .75 }}>
         <Typography variant="body2">{percent === null || percent === undefined ? "—" : `${Math.round(percent)}%`}</Typography>
-        <Typography variant="caption" color="text.secondary">{used ? compactTokens(used) : "—"}{window_ ? ` / ${compactTokens(window_)}` : ""}</Typography></Stack>
-      <LinearProgress variant="determinate" value={Math.min(100, Math.max(0, percent ?? 0))} sx={{ height: 6, borderRadius: 1 }}
+        <Typography variant="caption" color="textSecondary">{used ? compactTokens(used) : "—"}{window_ ? ` / ${compactTokens(window_)}` : ""}</Typography></Stack>
+      <LinearProgress variant="determinate" value={Math.min(100, Math.max(0, percent ?? 0))} sx={{ height: 4, borderRadius: 1 }}
         color={(percent ?? 0) > 85 ? "warning" : "primary"} aria-label={localize(locale, "Mức dùng ngữ cảnh", "Context usage")} />
     </Section>
     {(helpers || helperRuns.length > 0 || subagents.length > 0) && <Section title="Subagent">
-      {helpers && <Typography variant="body2" color="text.secondary" sx={{ mb: helperRuns.length ? .75 : 0 }}>
+      {helpers && <Typography variant="body2" color="textSecondary" sx={{ mb: helperRuns.length ? .75 : 0 }}>
         {localize(locale, `${helpers.active ?? 0}/${helpers.maximum} đang chạy`, `${helpers.active ?? 0}/${helpers.maximum} running`)}</Typography>}
       {subagents.length > 0 && <Stack component="ul" spacing={.25} sx={{ m: 0, mb: helperRuns.length ? .75 : 0, p: 0, listStyle: "none" }} aria-label={localize(locale, "Subagent và việc đang làm", "Subagents and what they do")}>
         {subagents.map((row) => <Stack component="li" key={row.agent} direction="row" sx={{ alignItems: "flex-start", gap: .75, py: .25 }}>
           <AccountTreeOutlined sx={{ fontSize: 15, mt: .25, color: row.running ? "primary.main" : "text.secondary" }} />
           <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" sx={{ fontWeight: 600 }}>{row.role}
             <Box component="span" sx={{ ml: .75, fontWeight: 400, color: "text.secondary", fontSize: 12 }}>{row.running ? localize(locale, "đang chạy", "running") : localize(locale, "xong", "done")} · {localize(locale, `${row.steps} bước`, `${row.steps} steps`)}</Box></Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block", fontFamily: MONO, overflowWrap: "anywhere" }}>{row.doing}</Typography></Box>
+            <Typography variant="caption" color="textSecondary" sx={{ display: "block", fontFamily: MONO, overflowWrap: "anywhere" }}>{row.doing}</Typography></Box>
         </Stack>)}</Stack>}
       {subagents.length === 0 && helperRuns.map((run) => <Stack key={run.toolCallRef} direction="row" sx={{ alignItems: "center", gap: .75, py: .25 }}>
         <AccountTreeOutlined sx={{ fontSize: 15, color: "text.secondary" }} />
         <Typography variant="body2" sx={{ flex: 1 }}>{run.fileLabel ?? "subagent"}</Typography>
-        <Typography variant="caption" color={run.state === "failed" ? "error" : "text.secondary"}>{run.state === "running"
+        <Typography variant="caption" color={run.state === "failed" ? "error" : "textSecondary"}>{run.state === "running"
           ? localize(locale, "đang chạy", "running") : run.state === "failed" ? localize(locale, "lỗi", "failed") : localize(locale, "xong", "done")}</Typography>
       </Stack>)}
     </Section>}

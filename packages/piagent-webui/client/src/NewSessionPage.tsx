@@ -1,17 +1,14 @@
 import { alwaysBypassDetail, companyAccessLabel, companyBypassDetail, companyFullAccessDetail, personalBypassDetail, fastHint, fastLabel, fastOnSx } from "./SessionComposerControls.tsx";
-import { BrandMark } from "./BrandMark.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sendsOnEnter } from "./enter-key.ts";
 import AddRounded from "@mui/icons-material/AddRounded";
-import ArrowBackRounded from "@mui/icons-material/ArrowBackRounded";
 import AttachFileRounded from "@mui/icons-material/AttachFileRounded";
 import BoltRounded from "@mui/icons-material/BoltRounded";
 import CancelRounded from "@mui/icons-material/CancelRounded";
 import BusinessRounded from "@mui/icons-material/BusinessRounded";
-import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import FolderOpenOutlined from "@mui/icons-material/FolderOpenOutlined";
 import ModelTrainingOutlined from "@mui/icons-material/ModelTrainingOutlined";
-import SecurityRounded from "@mui/icons-material/SecurityRounded";
+import ShieldOutlined from "@mui/icons-material/ShieldOutlined";
 import TuneRounded from "@mui/icons-material/TuneRounded";
 import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import Box from "@mui/material/Box";
@@ -85,8 +82,12 @@ const STARTERS: readonly [string, string][] = [
   ["Lập plan cho việc sau, chưa sửa code: ", "Plan this change before editing any code: "]
 ];
 
-export function NewSessionPage({ active, defaultProjectRef, busy, error, onCancel, onCreate }: { active: boolean;
-  defaultProjectRef?: string; busy: boolean; error: string | null; onCancel(): void; onCreate(value: CreateValue): Promise<void> | void }) {
+// A choice in or under the message box: plain text, no box of its own.
+const choiceSx = { height: 30, minHeight: 30, px: .85, borderRadius: 1.25, fontSize: 12.5, fontWeight: 450, color: "text.secondary", "&:hover": { bgcolor: "action.hover", color: "text.primary" },
+  "& .MuiButton-startIcon": { mr: .6, ml: 0 }, "& .MuiButton-startIcon svg": { fontSize: 16 } };
+
+export function NewSessionPage({ active, defaultProjectRef, busy, error,  onCreate }: { active: boolean;
+  defaultProjectRef?: string; busy: boolean; error: string | null; onCreate(value: CreateValue): Promise<void> | void }) {
   const { locale } = useUiPreferences();
   const [options, setOptions] = useState<SessionCreationOptions>();
   // undefined while loading; null on the company runtime's own page (no relay).
@@ -196,20 +197,11 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
       thinkingLevel: thinking, permissionMode, ...(fastAvailable && fast ? { fast: true } : {}), message, files })).finally(() => { creating.current = false; });
   };
 
-  return <Box sx={{ minHeight: "calc(100vh - 68px)", display: "flex", flexDirection: "column" }}>
-    <Box sx={{ p: { xs: 1.5, sm: 2 } }}><IconButton aria-label={localize(locale, "Quay lại", "Back")} onClick={onCancel}><ArrowBackRounded /></IconButton></Box>
-    <Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center", px: 2, pb: { xs: 5, md: 12 } }} spacing={4}>
-      <Stack spacing={1.75} sx={{ alignItems: "center" }}>
-        <BrandMark size={44} />
-        <Typography component="h1" sx={{ fontSize: { xs: "1.9rem", md: "2.3rem" }, fontWeight: 650, letterSpacing: "-.04em", textAlign: "center" }}>
-          {localize(locale, "Hôm nay làm gì?", "What should we work on?")}
-        </Typography>
-        <Typography color="text.secondary" sx={{ textAlign: "center", maxWidth: 520, fontSize: 14.5 }}>
-          {localize(locale, "Nói việc bằng lời thường. Guard kiểm tra mọi tool call; việc rủi ro chờ bạn duyệt.",
-            "Say what you need in plain language. The guard checks every tool call; risky actions wait for you.")}
-        </Typography>
-      </Stack>
-      <Box className="prompt-input" sx={{ position: "relative", width: "100%", maxWidth: 820, p: 1.5,
+  return <Box sx={{ minHeight: "calc(100vh - 48px)", display: "flex", flexDirection: "column" }}>
+    <Stack sx={{ flex: 1, alignItems: "center", justifyContent: "center", px: 2, pt: 6, pb: { xs: 5, md: 14 } }} spacing={3}>
+      <Typography component="h1" sx={{ fontSize: { xs: "1.5rem", md: "1.75rem" }, fontWeight: 600, letterSpacing: "-.03em", textAlign: "center" }}>
+        {localize(locale, "Hôm nay làm gì?", "What should we work on?")}</Typography>
+      <Box className="prompt-input" sx={{ position: "relative", width: "100%", maxWidth: 720, px: 1.5, pt: 1.5, pb: 1,
         borderStyle: dragging ? "dashed" : undefined, borderColor: dragging ? "primary.main" : undefined }}
       onDragEnter={(event) => { if (dragCarriesFiles(event.dataTransfer)) { dragDepth.current += 1; setDragging(true); } }}
       onDragOver={(event) => { if (dragCarriesFiles(event.dataTransfer)) { event.preventDefault(); event.dataTransfer.dropEffect = canAttach ? "copy" : "none"; } }}
@@ -224,11 +216,11 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
           <Typography sx={{ fontWeight: 650 }}>{canAttach ? localize(locale, "Thả tài liệu vào đây", "Drop documents here")
             : files.length >= MAX_ATTACHMENTS ? localize(locale, `Đã đủ ${MAX_ATTACHMENTS} file cho tin nhắn đầu tiên`, `The first message already holds ${MAX_ATTACHMENTS} files`)
               : localize(locale, "Chưa nhận file lúc này", "Files cannot be attached right now")}</Typography>
-          {canAttach && <Typography variant="caption" color="text.secondary">
+          {canAttach && <Typography variant="caption" color="textSecondary">
             {attachmentHint(locale)}</Typography>}
         </Box>}
         {!options && !failed ? <Stack direction="row" spacing={1.5} sx={{ minHeight: 126, alignItems: "center", justifyContent: "center" }}>
-          <CircularProgress size={20} /><Typography color="text.secondary">{localize(locale, "Đang mở…", "Opening…")}</Typography></Stack>
+          <CircularProgress size={20} /><Typography color="textSecondary">{localize(locale, "Đang mở…", "Opening…")}</Typography></Stack>
           : <><TextField autoFocus fullWidth multiline minRows={3} maxRows={8} value={message} disabled={busy || failed}
             inputRef={mentions.inputRef} {...mentions.inputProps}
             onChange={(event) => { setMessage(event.target.value); mentions.track(event); }} onKeyDown={(event) => {
@@ -238,7 +230,7 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
               if (!event.clipboardData?.files.length) return;
               event.preventDefault();
               if (canAttach) selectFiles(event.clipboardData.files);
-            }} placeholder={localize(locale, "Nhắn cho Piagent… (@ để chọn file, folder)", "Message Piagent… (@ for files and folders)")} variant="standard"
+            }} placeholder={localize(locale, "Nhắn cho Piagent… (@ chọn tệp)", "Message Piagent… (@ for files)")} variant="standard"
             slotProps={{ input: { disableUnderline: true }, htmlInput: { maxLength: 32_768, ...mentions.htmlInput } }} sx={{ px: .5 }} />
           {mentions.menu}
           {files.length > 0 && <Stack direction="row" sx={{ flexWrap: "wrap", gap: .75, px: .5, pt: .75 }}
@@ -247,29 +239,19 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
               onRemove={busy ? undefined : () => { setFiles((current) => current.filter((item) => item !== file)); setFileError(null); }} />)}
           </Stack>}
           <Collapse in={advancedOpen} id="piagent-new-session-options">
-            <Box sx={{ mx: .35, mt: 1, px: 1.1, py: 1, borderRadius: 1, bgcolor: "action.hover" }}>
-              <Typography variant="caption" sx={{ display: "block", mb: .75, fontWeight: 650 }}>
-                {localize(locale, "Tùy chọn cho tin nhắn đầu tiên", "Options for the first message")}
-              </Typography>
-              <Stack direction="row" sx={{ alignItems: "center", gap: .75, flexWrap: "wrap" }}>
-                <Button size="small" color="inherit" startIcon={<TuneRounded />} endIcon={<ExpandMoreRounded />} onClick={openMenu("thinking")}>
-                  {label(thinking, locale)}</Button>
-                <Button size="small" color="inherit" startIcon={<SecurityRounded />} endIcon={<ExpandMoreRounded />} onClick={openMenu("permission")}>
-                  {managed || company ? companyAccessLabel(permissionMode, locale) : permissionMode ? label(permissionMode, locale) : localize(locale, "Quyền theo profile", "Profile access")}</Button>
-                <Button component="label" size="small" color="inherit" startIcon={<AttachFileRounded />} disabled={!canAttach}
-                  aria-label={`${localize(locale, "Thêm file", "Add files")} (${files.length}/${MAX_ATTACHMENTS})`}>
-                  {localize(locale, "Đính kèm", "Attach")}
-                  <input type="file" hidden multiple disabled={!canAttach} accept={supportedAttachmentAccept}
-                    onChange={(event) => { selectFiles(event.target.files); event.currentTarget.value = ""; }} />
-                </Button>
-              </Stack>
-              {company && <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: .75 }}>
-                {localize(locale, "Model và quyền theo Harness công ty; thinking chọn ở đây.", "Models and access follow the company Harness; choose thinking here.")}
-              </Typography>}
-
-            </Box>
+            <Stack direction="row" sx={{ mt: 1, alignItems: "center", gap: .25, flexWrap: "wrap" }} role="group" aria-label={localize(locale, "Tùy chọn cho tin nhắn đầu tiên", "Options for the first message")}>
+              <Button component="label" size="small" color="inherit" sx={choiceSx} startIcon={<AttachFileRounded />} disabled={!canAttach}
+                aria-label={`${localize(locale, "Thêm file", "Add files")} (${files.length}/${MAX_ATTACHMENTS})`}>
+                {localize(locale, "Đính kèm", "Attach")}
+                <input type="file" hidden multiple disabled={!canAttach} accept={supportedAttachmentAccept}
+                  onChange={(event) => { selectFiles(event.target.files); event.currentTarget.value = ""; }} />
+              </Button>
+              <Button size="small" color="inherit" sx={choiceSx} startIcon={<TuneRounded />} onClick={openMenu("thinking")}>{label(thinking, locale)}</Button>
+              <Button size="small" color="inherit" sx={choiceSx} startIcon={<ShieldOutlined />} onClick={openMenu("permission")}>
+                {managed || company ? companyAccessLabel(permissionMode, locale) : permissionMode ? label(permissionMode, locale) : localize(locale, "Quyền theo profile", "Profile access")}</Button>
+            </Stack>
           </Collapse>
-          <Stack direction="row" sx={{ mt: 1, alignItems: "center", gap: .65, flexWrap: "nowrap", minWidth: 0 }}>
+          <Stack direction="row" sx={{ mt: .5, alignItems: "center", gap: .25, flexWrap: "nowrap", minWidth: 0 }}>
             <Tooltip title={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Thêm tùy chọn", "More options")}>
               <IconButton size="small" aria-label={advancedOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Thêm tùy chọn", "More options")}
                 aria-expanded={advancedOpen} aria-controls="piagent-new-session-options" onClick={() => setAdvancedOpen((value) => !value)}
@@ -277,28 +259,28 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
                 <AddRounded fontSize="small" sx={{ transition: "transform .16s ease", transform: advancedOpen ? "rotate(45deg)" : "none" }} />
               </IconButton>
             </Tooltip>
-            <Button size="small" color="inherit" startIcon={<FolderOpenOutlined />} endIcon={<ExpandMoreRounded />} onClick={openMenu("project")}
+            <Button size="small" color="inherit" startIcon={<FolderOpenOutlined />} onClick={openMenu("project")}
               aria-label={`${localize(locale, "Project", "Project")}: ${project?.label ?? localize(locale, "Chọn project", "Choose project")}`}
-              sx={{ minWidth: 0, maxWidth: { xs: 118, sm: 250 }, px: { xs: .75, sm: 1 }, "& .MuiButton-startIcon": { display: { xs: "none", sm: "inherit" } } }}>
+              sx={{ ...choiceSx, minWidth: 0, maxWidth: { xs: 120, sm: 250 }, "& .MuiButton-startIcon": { display: { xs: "none", sm: "inherit" }, mr: .6, ml: 0 } }}>
               <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {project?.label ?? localize(locale, "Chọn project", "Choose project")}</Box></Button>
-            <Button size="small" color="inherit" startIcon={company ? <BusinessRounded /> : <ModelTrainingOutlined />} endIcon={<ExpandMoreRounded />} onClick={openMenu("model")}
+            <Button size="small" color="inherit"  onClick={openMenu("model")}
               aria-label={`${localize(locale, "Model", "Model")}: ${company ? localize(locale, "Công ty · agent-watch-auto", "Company · agent-watch-auto") : model?.displayName ?? defaultModel?.displayName ?? localize(locale, "Mặc định của Pi", "Pi default")}`}
-              sx={{ minWidth: 0, maxWidth: { xs: 142, sm: 250 }, px: { xs: .75, sm: 1 }, "& .MuiButton-startIcon": { display: { xs: "none", sm: "inherit" } } }}>
+              sx={{ ...choiceSx, minWidth: 0, maxWidth: { xs: 145, sm: 260 } }}>
               <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {company ? localize(locale, "Công ty · agent-watch-auto", "Company · agent-watch-auto") : model ? `${model.displayName}${model.modelRef === options?.defaultModelRef ? localize(locale, " · mặc định", " · default") : ""}`
                   : defaultModel?.displayName ?? localize(locale, "Mặc định của Pi", "Pi default")}</Box></Button>
             {fastAvailable && <Tooltip title={fastHint(locale)} arrow>
-              <Button size="small" color="inherit" variant="outlined" startIcon={<BoltRounded />} aria-pressed={fast}
+              <Button size="small" color="inherit" startIcon={<BoltRounded />} aria-pressed={fast}
                 aria-label={`${fastLabel(fast, locale)}. ${fastHint(locale)}`} onClick={() => setFast((value) => !value)}
-                sx={{ flex: "0 0 auto", minWidth: 0, px: { xs: .75, sm: 1 }, borderRadius: 1, borderColor: "divider", color: "text.secondary",
+                sx={{ ...choiceSx, flex: "0 0 auto", minWidth: 0,
                   "& .MuiButton-startIcon": { mr: { xs: 0, sm: .65 }, ml: 0 }, ...(fast ? fastOnSx : {}) }}>
                 <Box component="span" sx={{ display: { xs: "none", sm: "inline" }, whiteSpace: "nowrap" }}>{fastLabel(fast, locale)}</Box></Button>
             </Tooltip>}
             <Box sx={{ flex: 1, minWidth: 0 }} />
             <IconButton aria-label={localize(locale, "Gửi", "Send")} disabled={busy || failed || !project || !message.trim()} onClick={submit}
-              sx={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 999, transition: "transform .12s",
-                bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.main", color: "primary.contrastText", transform: "translateY(-1px)" },
+              sx={{ flex: "0 0 auto", width: 34, height: 34, borderRadius: 999,
+                bgcolor: "primary.main", color: "primary.contrastText", "&:hover": { bgcolor: "primary.main", color: "primary.contrastText", opacity: .9 },
                 "&.Mui-disabled": { bgcolor: "action.disabledBackground" } }}>
               <ArrowUpwardRounded fontSize="small" /></IconButton>
           </Stack>
@@ -308,10 +290,9 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
           {fileError ?? importError ?? error ?? localize(locale, "Không tải được lựa chọn", "Could not load choices")}</Typography>}
       </Box>
       {options && !message && <Stack direction="row" role="group" aria-label={localize(locale, "Việc mẫu", "Starter tasks")}
-        sx={{ flexWrap: "wrap", justifyContent: "center", gap: 1, maxWidth: 820, mt: "16px !important" }}>
-        {STARTERS.map(([vi, en]) => <Chip key={en} variant="outlined" clickable label={localize(locale, vi, en)}
-          onClick={() => { setMessage(localize(locale, vi, en)); requestAnimationFrame(() => mentions.inputRef.current?.focus()); }}
-          sx={{ height: 30, color: "text.secondary", "&:hover": { color: "text.primary" } }} />)}
+        sx={{ flexWrap: "wrap", justifyContent: "center", gap: .25, maxWidth: 720, mt: "12px !important" }}>
+        {STARTERS.map(([vi, en]) => <Button key={en} size="small" color="inherit" onClick={() => { setMessage(localize(locale, vi, en)); requestAnimationFrame(() => mentions.inputRef.current?.focus()); }}
+          sx={{ ...choiceSx, borderRadius: 999, px: 1.25 }}>{localize(locale, vi, en)}</Button>)}
       </Stack>}
     </Stack>
     <Menu anchorEl={anchor} open={menu === "project"} onClose={closeMenu} slotProps={{ paper: { sx: { width: 310, maxHeight: 380 } } }}>
@@ -347,22 +328,22 @@ export function NewSessionPage({ active, defaultProjectRef, busy, error, onCance
     </Menu>
     <Menu anchorEl={anchor} open={menu === "permission"} onClose={closeMenu} slotProps={{ paper: { sx: { width: 310 } } }}>
       {managed || company ? [<MenuItem key="ask" selected={permissionMode !== "trusted-full-access" && permissionMode !== "bypass" && permissionMode !== "always-bypass"} onClick={() => { setPermissionMode(null); closeMenu(); }}>
-          <ListItemIcon><SecurityRounded /></ListItemIcon><ListItemText primary={companyAccessLabel(null, locale)}
+          <ListItemIcon><ShieldOutlined /></ListItemIcon><ListItemText primary={companyAccessLabel(null, locale)}
             secondary={localize(locale, "Hỏi trước mỗi lệnh cần internet", "Asks before each command that needs the internet")} /></MenuItem>,
         <MenuItem key="full" selected={permissionMode === "trusted-full-access"} onClick={() => { closeMenu(); setPendingPermission("trusted-full-access"); }}>
-          <ListItemIcon><SecurityRounded color="warning" /></ListItemIcon><ListItemText primary={companyAccessLabel("trusted-full-access", locale)}
+          <ListItemIcon><ShieldOutlined color="warning" /></ListItemIcon><ListItemText primary={companyAccessLabel("trusted-full-access", locale)}
             secondary={localize(locale, "Chỉ hỏi việc bắt buộc phải xác nhận", "Asks only what must be confirmed")} /></MenuItem>,
         ...(model?.managedBypass ? [<MenuItem key="bypass" selected={permissionMode === "bypass"} onClick={() => { closeMenu(); setPendingPermission("bypass"); }}>
-          <ListItemIcon><SecurityRounded color="error" /></ListItemIcon><ListItemText primary="Bypass"
+          <ListItemIcon><ShieldOutlined color="error" /></ListItemIcon><ListItemText primary="Bypass"
             secondary={localize(locale, "Chỉ hỏi việc bàn giao; admin Studio có thể tắt", "Asks only about the handoff; a Studio administrator can turn it off")} /></MenuItem>] : []),
         <MenuItem key="always-bypass" selected={permissionMode === "always-bypass"} onClick={() => { closeMenu(); if (alwaysBypassAccepted()) setPermissionMode("always-bypass"); else setPendingPermission("always-bypass"); }}>
-          <ListItemIcon><SecurityRounded color="error" /></ListItemIcon><ListItemText primary="Always bypass"
+          <ListItemIcon><ShieldOutlined color="error" /></ListItemIcon><ListItemText primary="Always bypass"
             secondary={localize(locale, "Cảnh báo: không sandbox, chỉ hỏi commit, push và rm đường dẫn quan trọng", "Warning: no sandbox, asks only about commit, push and rm on a critical path")} /></MenuItem>] : <>
-      <MenuItem selected={permissionMode === null} onClick={() => { setPermissionMode(null); closeMenu(); }}><ListItemIcon><SecurityRounded /></ListItemIcon>
+      <MenuItem selected={permissionMode === null} onClick={() => { setPermissionMode(null); closeMenu(); }}><ListItemIcon><ShieldOutlined /></ListItemIcon>
         <ListItemText primary={localize(locale, "Theo profile project", "Project profile default")} /></MenuItem>
       {(["read-only", "workspace-write", "trusted-full-access", "bypass", "always-bypass"] as const).map((value) => <MenuItem key={value} selected={permissionMode === value}
         onClick={() => { closeMenu(); if (value === "always-bypass" && alwaysBypassAccepted()) setPermissionMode(value); else if (value === "trusted-full-access" || value === "bypass" || value === "always-bypass") setPendingPermission(value); else setPermissionMode(value); }}>
-        <ListItemIcon><SecurityRounded color={value === "bypass" || value === "always-bypass" ? "error" : value === "trusted-full-access" ? "warning" : undefined} /></ListItemIcon><ListItemText primary={label(value, locale)} /></MenuItem>)}</>}
+        <ListItemIcon><ShieldOutlined color={value === "bypass" || value === "always-bypass" ? "error" : value === "trusted-full-access" ? "warning" : undefined} /></ListItemIcon><ListItemText primary={label(value, locale)} /></MenuItem>)}</>}
     </Menu>
     <ActionConfirmationDialog open={pendingPermission !== null} title={pendingPermission === "always-bypass" ? localize(locale, "Tạo cuộc trò chuyện với Always bypass?", "Create with Always bypass?") : pendingPermission === "bypass" ? localize(locale, "Tạo cuộc trò chuyện với Bypass?", "Create with Bypass?") : localize(locale, "Tạo session với toàn quyền?", "Create with full access?")}
       description={pendingPermission === "always-bypass" ? alwaysBypassDetail(locale) : pendingPermission === "bypass" ? (managed || company ? companyBypassDetail(locale) : personalBypassDetail(locale)) : managed || company ? companyFullAccessDetail(locale) : localize(locale, "Session mới được phép đọc, sửa file và chạy command trong runtime. Xóa dữ liệu và gửi ra ngoài vẫn cần xác nhận riêng.",

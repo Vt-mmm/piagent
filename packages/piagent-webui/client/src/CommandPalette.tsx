@@ -60,9 +60,9 @@ export function CommandPalette({ open, onClose, commands, locale }: { open: bool
           <ListItemButton id={`palette-${command.id}`} role="option" aria-selected={index === active} data-index={index} selected={index === active}
             onMouseMove={() => setActive(index)} onClick={() => run(command)} sx={{ mx: .5, borderRadius: 1, gap: 2 }}>
             <Typography sx={{ flex: 1, minWidth: 0, fontSize: 14 }} noWrap>{command.label}</Typography>
-            {command.hint && <Typography variant="caption" color="text.secondary" noWrap>{command.hint}</Typography>}</ListItemButton></Fragment>;
+            {command.hint && <Typography variant="caption" color="textSecondary" noWrap>{command.hint}</Typography>}</ListItemButton></Fragment>;
       })}
-      {!shown.length && <Typography sx={{ px: 2.5, py: 3 }} color="text.secondary">{localize(locale, "Không có lệnh nào khớp.", "No matching command.")}</Typography>}
+      {!shown.length && <Typography sx={{ px: 2.5, py: 3 }} color="textSecondary">{localize(locale, "Không có lệnh nào khớp.", "No matching command.")}</Typography>}
     </List>
   </Dialog>;
 }

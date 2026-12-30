@@ -86,10 +86,10 @@ export function McpConnectionActions({ sessionRef, connection, onChanged, compac
     {error && <Typography role="status" color="error" variant="caption">{error}</Typography>}
     <Dialog open={Boolean(job)} onClose={() => void close()} fullWidth maxWidth="xs">
       <DialogTitle>{connection.name} · OAuth</DialogTitle><DialogContent><Stack spacing={1.25} sx={{ pt: .5 }}>
-        {job?.state === "running" && !job.authorizationUrl && <Typography color="text.secondary">{localize(locale, "Đang chuẩn bị đăng nhập…", "Preparing sign in…")}</Typography>}
+        {job?.state === "running" && !job.authorizationUrl && <Typography color="textSecondary">{localize(locale, "Đang chuẩn bị đăng nhập…", "Preparing sign in…")}</Typography>}
         {job?.authorizationUrl && <Button component="a" href={job.authorizationUrl} target="_blank" rel="noopener noreferrer" variant="contained"
           endIcon={<LaunchRounded />}>{localize(locale, "Mở trang đăng nhập", "Open sign in")}</Button>}
-        {job?.state === "completed" && <Typography color="success.main">{localize(locale, "Đã kết nối MCP", "MCP connected")}</Typography>}
+        {job?.state === "completed" && <Typography color="success">{localize(locale, "Đã kết nối MCP", "MCP connected")}</Typography>}
         {job && ["failed", "cancelled"].includes(job.state) && <Typography color="error">{oauthFailure(job.reasonCode, connection.name, locale)}</Typography>}
       </Stack></DialogContent><DialogActions><Button color="inherit" onClick={() => void close()}>{job?.state === "running"
         ? localize(locale, "Hủy", "Cancel") : localize(locale, "Đóng", "Close")}</Button></DialogActions>

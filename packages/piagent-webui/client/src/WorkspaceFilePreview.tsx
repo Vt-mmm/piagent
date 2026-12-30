@@ -45,7 +45,7 @@ export function WorkspaceFilePreview({ sessionRef, path }: { sessionRef: string;
   if (preview.state === "image") return <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2, display: "flex", alignItems: "flex-start", justifyContent: "center",
     bgcolor: "action.hover" }}><Box component="img" src={preview.src} alt={path} sx={{ maxWidth: "100%", height: "auto", boxShadow: 1, bgcolor: "background.paper" }} /></Box>;
   if (preview.state === "document") return <Box sx={{ flex: 1, minHeight: 0, overflow: "auto", p: 2 }}>
-    <Typography variant="caption" color="text.secondary">{localize(locale, "Nội dung chữ của tài liệu (chỉ đọc)", "The document's text (read-only)")}
+    <Typography variant="caption" color="textSecondary">{localize(locale, "Nội dung chữ của tài liệu (chỉ đọc)", "The document's text (read-only)")}
       {preview.truncated ? localize(locale, " · đã rút gọn", " · truncated") : ""}</Typography>
     <Box component="pre" sx={{ m: 0, mt: 1, whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontFamily: "inherit", fontSize: ".92rem", lineHeight: 1.6 }}>{preview.text}</Box>
   </Box>;

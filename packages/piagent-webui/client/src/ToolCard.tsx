@@ -4,7 +4,6 @@ import AccountTreeOutlined from "@mui/icons-material/AccountTreeOutlined";
 import BuildOutlined from "@mui/icons-material/BuildOutlined";
 import ChecklistRounded from "@mui/icons-material/ChecklistRounded";
 import CallSplitRounded from "@mui/icons-material/CallSplitRounded";
-import CheckRounded from "@mui/icons-material/CheckRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
@@ -81,17 +80,16 @@ export function ToolCard({ tool, locale, waiting }: { tool: Tool; locale: UiLoca
         className="trace-row" sx={{ flex: 1, minWidth: 0, cursor: expandable ? "pointer" : "default" }}>
         <Icon sx={{ fontSize: 16, flexShrink: 0, color: failed ? "error.main" : "text.secondary" }} />
         <Typography variant="caption" noWrap className={running ? "chat-shimmer" : undefined}
-          sx={{ fontWeight: 600, color: failed ? "error.main" : "text.secondary", maxWidth: summary.target ? "50%" : undefined }}>{title}</Typography>
+          sx={{ fontSize: 13, fontWeight: 450, color: failed ? "error.main" : "text.secondary", maxWidth: summary.target ? "50%" : undefined }}>{title}</Typography>
         {summary.target && <Typography variant="caption" noWrap title={summary.target}
-          sx={{ fontFamily: summary.kind === "plan" ? "inherit" : MONO, minWidth: 0, color: "text.secondary" }}>{summary.target}</Typography>}
-        {summary.kind === "read" && summary.detail && <Typography variant="caption" noWrap color="text.secondary" sx={{ display: { xs: "none", sm: "block" }, minWidth: 0 }}>
+          sx={{ fontFamily: summary.kind === "plan" ? "inherit" : MONO, fontSize: summary.kind === "plan" ? 13 : 12, minWidth: 0, color: "text.disabled" }}>{summary.target}</Typography>}
+        {summary.kind === "read" && summary.detail && <Typography variant="caption" noWrap color="textSecondary" sx={{ display: { xs: "none", sm: "block" }, minWidth: 0 }}>
           {localize(locale, `dòng ${summary.detail}`, `lines ${summary.detail}`)}</Typography>}
-        <Box sx={{ flex: 1 }} />
         {change && (change.added > 0 || change.removed > 0) && <Typography variant="caption" sx={{ fontFamily: MONO, flexShrink: 0 }}>
           {change.added > 0 && <Box component="span" sx={toneText("success")}>+{change.added} </Box>}
           {change.removed > 0 && <Box component="span" sx={toneText("error")}>−{change.removed}</Box>}</Typography>}
         {failed ? <CloseRounded sx={{ fontSize: 15, color: "error.main" }} aria-label={status} />
-          : done ? <CheckRounded sx={{ fontSize: 15, color: "text.secondary" }} aria-label={status} />
+          : done ? <Box component="span" role="img" aria-label={status} />
             : <MoreHorizRounded sx={{ fontSize: 15, color: "text.secondary" }} aria-label={status} />}
         {expandable && <ExpandMoreRounded className="trace-chevron" sx={{ fontSize: 16, color: "text.secondary", transform: open ? "rotate(180deg)" : "none" }} />}
       </ButtonBase>
@@ -101,19 +99,19 @@ export function ToolCard({ tool, locale, waiting }: { tool: Tool; locale: UiLoca
     </Box>
     <Collapse in={open && expandable} unmountOnExit>
       <Box className="trace-detail" sx={{ borderColor: failed ? "error.main" : "divider", maxHeight: 360, overflow: "auto" }}>
-        {summary.detail && summary.kind !== "read" && <Typography variant="body2" color="text.secondary" sx={{ px: 1.25, py: .75, whiteSpace: "pre-wrap",
+        {summary.detail && summary.kind !== "read" && <Typography variant="body2" color="textSecondary" sx={{ px: 1.25, py: .75, whiteSpace: "pre-wrap",
           overflowWrap: "anywhere", ...(summary.kind === "command" ? { fontFamily: MONO, fontSize: 12 } : {}) }}>
           {summary.detail}</Typography>}
         {failure?.copy && <Box sx={{ px: 1.25, py: .75 }}>
           <Typography variant="body2" sx={{ fontWeight: 650, ...toneText("error") }}>{failureRole(failure.detail.role, locale)} {localize(locale, "lỗi", "failed")} · {failure.copy.title}</Typography>
-          <Typography variant="body2" color="text.secondary">{failure.copy.text}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO, overflowWrap: "anywhere" }} title={failure.detail.requestRef ?? undefined}>
+          <Typography variant="body2" color="textSecondary">{failure.copy.text}</Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO, overflowWrap: "anywhere" }} title={failure.detail.requestRef ?? undefined}>
             {localize(locale, "Mã", "Code")}: {failure.detail.code}{failure.detail.requestRef ? ` · request ${failure.detail.requestRef.slice(0, 8)}` : ""}</Typography>
         </Box>}
         {change?.preview && <Box sx={{ py: .5 }}><Diff preview={change.preview} /></Box>}
         {result?.text && !failure?.copy && <Box component="pre" sx={{ m: 0, px: 1.25, py: .75, fontFamily: MONO, fontSize: 12, lineHeight: 1.55, whiteSpace: "pre-wrap",
           overflowWrap: "anywhere", color: result.isError ? "error.main" : "text.secondary" }}>{result.text}</Box>}
-        {(change?.truncated || result?.truncated) && <Typography variant="caption" color="text.disabled" sx={{ display: "block", px: 1.25, pb: .75 }}>
+        {(change?.truncated || result?.truncated) && <Typography variant="caption" color="textDisabled" sx={{ display: "block", px: 1.25, pb: .75 }}>
           {localize(locale, "Đã rút gọn", "Truncated")}</Typography>}
       </Box>
     </Collapse>

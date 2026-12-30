@@ -66,7 +66,7 @@ export function ImageThumb({ url, name, detail, locale, onRemove }: { url: strin
       sx={{ display: "block", width: 120, height: 90, borderRadius: 1, overflow: "hidden", border: 1, borderColor: "divider", bgcolor: "background.paper" }}>
       <Box component="img" src={url} alt={name} sx={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
     </ButtonBase>
-    <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ mt: .25 }}>{name}</Typography>
+    <Typography variant="caption" color="textSecondary" noWrap component="div" sx={{ mt: .25 }}>{name}</Typography>
     {onRemove && <IconButton size="small" onClick={onRemove} aria-label={`${localize(locale, "Bỏ", "Remove")} ${name}`}
       sx={{ position: "absolute", top: 2, right: 2, p: .25, bgcolor: "background.paper", "&:hover": { bgcolor: "background.paper" } }}><CloseRounded sx={{ fontSize: 16 }} /></IconButton>}
     <ImageLightbox open={open} onClose={() => setOpen(false)} url={url} name={name} locale={locale} />

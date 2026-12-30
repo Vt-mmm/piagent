@@ -537,6 +537,7 @@ test("keeps session B authoritative when a delayed session A snapshot resolves l
     await expect(page.getByRole("heading", { name: "Release preparation" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Context · 22%" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Context · 11%" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Thêm tùy chọn" }).click();
     await expect(page.getByRole("button", { name: "Source Changes · 22" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Source Changes · 11" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Đổi quyền truy cập" })).toContainText("Chỉ đọc");
@@ -622,6 +623,7 @@ test("renders the session-first hub, compact New chat, popovers, modal Settings,
   await expect(page.getByText("1.000", { exact: true })).toBeVisible();
   await expect(page.getByText("200.000", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Thêm tùy chọn" }).click();
   await page.getByRole("button", { name: "Source Changes", exact: true }).click();
   await expect(page.getByRole("button", { name: "Mở Source Changes" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -893,17 +895,19 @@ test("attaches source files such as .html like a coding agent does, and says why
   await page.goto(server.issueLaunchUrl());
   await page.getByRole("button", { name: /Release prep/ }).first().click();
   await page.getByRole("button", { name: "Thêm tùy chọn" }).click();
+  // A chosen file closes the menu, so each attachment opens it again.
+  const attach = async (files) => { await page.getByRole("button", { name: "Thêm tùy chọn" }).click(); await page.getByRole("button", { name: /Đính kèm/ }).locator('input[type="file"]').setInputFiles(files); };
   const input = page.getByRole("button", { name: /Đính kèm/ }).locator('input[type="file"]');
   // The picker offers every file: code has hundreds of extensions.
   assert.ok(!(await input.getAttribute("accept")), "no accept filter");
   await input.setInputFiles({ name: "build.zip", mimeType: "application/zip", buffer: Buffer.from("PK\u0003\u0004binary") });
   await expect(page.getByText(/build\.zip: file nhị phân không gửi vào chat được/)).toBeVisible();
-  await page.getByRole("button", { name: /Đính kèm/ }).locator('input[type="file"]').setInputFiles({ name: "budget.xls", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
+  await attach({ name: "budget.xls", mimeType: "application/octet-stream", buffer: Buffer.from("PK") });
   await expect(page.getByText(/budget\.xls: định dạng bảng tính này chưa đọc trực tiếp được; hãy lưu sang \.xlsx hoặc \.csv/)).toBeVisible();
   // An unknown extension is tried as text; the host refuses bytes that are not.
-  await page.getByRole("button", { name: /Đính kèm/ }).locator('input[type="file"]').setInputFiles({ name: "blob.dat", mimeType: "application/octet-stream", buffer: Buffer.from([0, 159, 146, 150, 0, 255, 254, 0]) });
+  await attach({ name: "blob.dat", mimeType: "application/octet-stream", buffer: Buffer.from([0, 159, 146, 150, 0, 255, 254, 0]) });
   await expect(page.getByText(/blob\.dat: Nội dung file không phải văn bản/)).toBeVisible();
-  await page.getByRole("button", { name: /Đính kèm/ }).locator('input[type="file"]').setInputFiles([
+  await attach([
     { name: "index.html", mimeType: "text/html", buffer: Buffer.from("<!doctype html><title>Landing</title><h1 id=hero>Xin chao</h1>\n") },
     { name: "Dockerfile", mimeType: "", buffer: Buffer.from("FROM node:22-alpine\nCMD [\"node\", \"server.js\"]\n") }]);
   await expect(page.getByText(/index\.html · File · /)).toBeVisible();
@@ -973,7 +977,6 @@ test("chooses the company model in the dashboard and creates the session through
   await expect(page.getByRole("button", { name: "Model: Công ty · agent-watch-auto" })).toBeVisible();
   assert.equal(companyConnects, 1);
   await page.getByRole("button", { name: "Thêm tùy chọn" }).click();
-  await expect(page.getByText("Model và quyền theo Harness công ty; thinking chọn ở đây.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Quyền theo profile" })).toHaveCount(0);
   await page.getByPlaceholder("Nhắn cho Piagent…").fill("Rà soát module thanh toán");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
@@ -1009,7 +1012,7 @@ test("shows the agent's plan, each time the harness sent the agent back, and how
       await expect(page.getByText("Harness: review tìm thấy 1 lỗi blocking, gửi lại agent để fix hoặc giải thích (vòng 2/2)")).toBeVisible();
       await expect(page.getByText("Giảm giá bị trừ hai lần", { exact: false })).toBeVisible();
       await expect(page.getByRole("status", { name: "Tiến trình của lượt" })).toHaveText("Check đã pass trên code cuối · Còn 1 lỗi blocking chưa fix");
-      if (width < 1200) await page.getByRole("button", { name: "Khung Workspace" }).click();
+      await page.getByRole("button", { name: "Khung Workspace" }).click();
       const plan = page.getByRole("list", { name: "Plan của agent" }).filter({ visible: true });
       await expect(plan.getByRole("listitem")).toHaveCount(3);
       await expect(page.getByText("Plan · 1/3").filter({ visible: true })).toBeVisible();
@@ -1113,7 +1116,8 @@ test("keeps many conversations readable: running first, filter by kind, folding 
   try {
     await page.goto(server.issueLaunchUrl());
     const sidebar = page.getByRole("complementary").or(page.locator("nav")).first();
-    await expect(page.getByRole("button", { name: "Công ty · 8", exact: true })).toBeVisible();
+    // The kinds sit behind one filter button, not in a row of their own.
+    const kind = async (name) => { await page.getByRole("button", { name: /^Lọc theo loại/ }).click(); await page.getByRole("menuitemradio", { name }).click(); };
     const running = page.getByRole("region", { name: "Đang chạy hoặc cần chú ý" });
     await expect(running.getByText("Kịch bản 1")).toBeVisible(); await expect(running.getByText("harness-edge-cases", { exact: false })).toBeVisible();
     // The running conversation is listed once, above its project.
@@ -1130,10 +1134,10 @@ test("keeps many conversations readable: running first, filter by kind, folding 
     await page.reload(); await expect(page.getByRole("region", { name: "harness-edge-cases" }).getByText(/^Kịch bản \d$/)).toHaveCount(0);
     await page.getByRole("region", { name: "harness-edge-cases" }).getByRole("button", { name: /harness-edge-cases/ }).click();
     // Company only: personal conversations leave the list.
-    await page.getByRole("button", { name: "Công ty · 8", exact: true }).click();
+    await kind("Công ty · 8");
     await expect(page.getByText("Review source changes", { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: /^Cá nhân/ }).click(); await expect(page.getByRole("region", { name: "harness-edge-cases" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Tất cả" }).click();
+    await kind(/^Cá nhân/); await expect(page.getByRole("region", { name: "harness-edge-cases" })).toHaveCount(0);
+    await kind("Tất cả");
     await page.screenshot({ path: path.join(root, ".tmp/playwright-webui/sidebar-organized.png") });
     void sidebar;
   } finally {
@@ -1165,11 +1169,12 @@ test("shows the Git branch a conversation's project stands on, and a detached HE
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
         const bar = page.getByRole("contentinfo", { name: "Thanh trạng thái" });
         if (width >= 900) {
-          await expect(bar.getByRole("button", { name: /đang ở feature\/show/ })).toBeVisible();
-          await expect(page.getByRole("navigation").getByLabel(/Nhánh Git của project: feature\/show/)).toBeVisible();
+          await expect(bar).toBeVisible();
+          await expect(page.getByRole("navigation").getByTitle(/Nhánh Git của project: feature\/show/)).toBeVisible();
           await page.getByRole("navigation").getByText("Review source changes", { exact: true }).click();
           await expect(header.getByRole("button", { name: "Đổi nhánh Git của sample-project (detached HEAD tại 3f6edf8)" })).toBeVisible();
-          await expect(bar.getByText("3f6edf8", { exact: true })).toBeVisible();
+          // A detached HEAD is said beside the project, not only in its tooltip.
+          await expect(page.getByRole("navigation").getByText("3f6edf8", { exact: true })).toBeVisible();
         } else await expect(bar).toHaveCount(0);
         await page.screenshot({ path: path.join(root, `.tmp/playwright-webui/git-branch-${width}.png`) });
       } finally { await page.close(); }
@@ -1233,11 +1238,7 @@ test("switches the project's Git branch from the header: an existing one, a new 
     await page.screenshot({ path: path.join(root, ".tmp/playwright-webui/git-branch-blocked.png") });
     await page.keyboard.press("Escape");
 
-    // The status bar opens the same menu.
     branchRunning = 0;
-    await page.getByRole("contentinfo", { name: "Thanh trạng thái" }).getByRole("button", { name: /Đổi nhánh Git/ }).click();
-    await expect(menu).toBeVisible();
-    await page.keyboard.press("Escape");
     for (const width of [390]) {
       await page.setViewportSize({ width, height: 800 });
       await page.getByRole("banner").getByRole("button", { name: /Đổi nhánh Git/ }).click();
@@ -1275,7 +1276,7 @@ test("a folder holding several repositories shows them with their branches and s
     const header = page.getByRole("banner");
     const chip = header.getByRole("button", { name: "2 repo Git trong sample-project" });
     await expect(chip).toHaveText(/2 repo/);
-    await expect(page.getByRole("navigation").getByText("2 repo", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("navigation").getByTitle(/^BE · develop\nFE · main$/).first()).toBeVisible();
     await chip.click();
     const menu = page.getByRole("dialog", { name: "Nhánh Git" });
     await expect(menu.getByText("Repo Git", { exact: true })).toBeVisible();
@@ -1551,7 +1552,11 @@ for (const theme of ["gon-dark", "gon-light"]) {
       await expect(page.getByText("File preview for the test")).toBeVisible();
       await page.getByText("Ghi chú tiến độ", { exact: true }).click();
       await expect(page.locator(".trace-note .markdown-message strong")).toHaveText("ca kiểm tra");
+      await expect(page.getByRole("button", { name: /Đính kèm/ })).toBeHidden();
+      await page.getByRole("button", { name: "Thêm tùy chọn" }).click();
       await expect(page.getByRole("button", { name: /Đính kèm/ })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: /Đính kèm/ })).toBeHidden();
       await expect(page.getByRole("button", { name: "Đổi model và mức suy luận" })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const style = await page.evaluate(() => ({
@@ -1641,7 +1646,7 @@ test("the status bar offers the update, Settings explains it, and the palette an
     await expect(settings.getByRole("navigation").getByRole("button", { name: "Cập nhật" })).toHaveCount(0);
     await search.press("Enter");
     await expect(settings.getByRole("heading", { name: "Giao diện" })).toBeVisible();
-    await expect(settings.getByText("Sáng hoặc tối, lưu trên trình duyệt này.", { exact: true })).toBeVisible();
+    await expect(settings.getByRole("radiogroup", { name: "Chủ đề màu" })).toBeVisible();
     await search.fill("");
     await settings.getByRole("navigation").getByRole("button", { name: /^Cập nhật/ }).click();
     // While a conversation runs, the update waits for it.
@@ -2854,7 +2859,7 @@ test("names the end-of-turn review and lets the member write the next message me
     // A turn that did not finish keeps the message for the member to decide.
     await expect(composer).toBeEnabled();
     protocol.events.publish("runtime.changed", { sessionRef, sessionRevision, liveState: "running", operationRef: "operation_review_stopped", reasonCode: null });
-    await expect(page.getByText(/Enter để gửi khi lượt này xong/)).toBeVisible();
+    await expect(page.getByPlaceholder(/gửi khi lượt này xong/)).toBeVisible();
     await composer.fill("Only after a clean end");
     await composer.press("Enter");
     settle("operation_review_stopped", "aborted");
@@ -2930,6 +2935,7 @@ test("shows the agent's edits while it runs, so a run going wrong can be reviewe
   protocol.events.publish("runtime.changed", { sessionRef: "session_release_prep",
     sessionRevision: "revision_session_release_prep", liveState: "running", operationRef, reasonCode: null });
   try {
+    await page.getByRole("button", { name: "Khung Workspace" }).click();
     const panel = page.getByRole("region", { name: "Thay đổi và ngữ cảnh" });
     await expect(panel.getByText("Agent đang chạy · cập nhật trực tiếp. Thấy sai thì bấm Dừng.")).toBeVisible();
     await expect(panel.getByText("src/example.ts")).toBeVisible();

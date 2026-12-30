@@ -4,9 +4,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ErrorOutlineRounded from "@mui/icons-material/ErrorOutlineRounded";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import Alert from "@mui/material/Alert";
+import IconButton from "@mui/material/IconButton";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
+import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
 import Skeleton from "@mui/material/Skeleton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
@@ -43,14 +44,14 @@ function RunningStatus({ live, locale, helpers, onOpenActivity }: { live: LiveCo
   const status = liveProgressStatus(live, locale, now, helpers), rate = useLiveRate(live.assistant ?? "");
   // Tools and streamed answers already carry a progress indicator.
   const busyElsewhere = live.activities.some((activity) => activity.state === "running" && !activity.agent) || Boolean(live.assistant);
-  return <Stack direction="row" spacing={1.25} role="status" aria-live="polite" sx={{ alignItems: "center", color: "text.secondary", py: .5, minHeight: 36 }}>
-    <Box sx={{ width: 18, display: "grid", placeItems: "center", flexShrink: 0 }}>{busyElsewhere
-      ? <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "primary.main", opacity: .7 }} />
-      : <MoreHorizRounded sx={{ fontSize: 16 }} />}</Box>
-    <Box sx={{ minWidth: 0 }}><Typography variant="body2" className={busyElsewhere ? undefined : "chat-shimmer"} sx={{ fontWeight: 600 }}><span>{status.label}</span><RunClock startedAt={live.startedAt} before=" · " /></Typography>
-      <Typography variant="caption" color="text.disabled">{status.detail}{rate !== null && ` · ≈ ${rate} tok/s`}</Typography></Box>
-    {onOpenActivity && <Button size="small" variant="text" onClick={onOpenActivity} sx={{ ml: "auto !important" }}>
-      {localize(locale, "Xem Activity", "View Activity")}</Button>}
+  // One line: what runs and for how long. The detail follows in grey, the
+  // steps are a press away.
+  return <Stack direction="row" role="status" aria-live="polite" sx={{ alignItems: "center", gap: 1, minHeight: 28, color: "text.secondary", fontSize: 13 }}>
+    <Box component="span" aria-hidden="true" sx={{ width: 7, height: 7, flexShrink: 0, borderRadius: "50%", bgcolor: "primary.main" }} />
+    <Box component="span" className={busyElsewhere ? undefined : "chat-shimmer"} sx={{ flexShrink: 0, fontWeight: 500, whiteSpace: "nowrap" }}><span>{status.label}</span><RunClock startedAt={live.startedAt} before=" · " /></Box>
+    <Box component="span" title={status.detail} sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12.5, color: "text.disabled" }}>{status.detail}{rate !== null && ` · ≈ ${rate} tok/s`}</Box>
+    {onOpenActivity && <IconButton size="small" aria-label={localize(locale, "Xem Activity", "View Activity")} title={localize(locale, "Xem Activity", "View Activity")} onClick={onOpenActivity} sx={{ ml: "auto", color: "text.secondary" }}>
+      <ChevronRightRounded sx={{ fontSize: 18 }} /></IconButton>}
   </Stack>;
 }
 
@@ -96,12 +97,14 @@ function useConversationScroll(sessionRef: string, ready: boolean) {
     let lastY = window.scrollY;
     const remember = () => {
       if (!restored.current) return;
-      if (window.scrollY < lastY - 2) scrolledUp.current = true;
+      const up = window.scrollY < lastY - 2; if (up) scrolledUp.current = true;
       lastY = window.scrollY;
       // The reader moved the page: the pinned turn stays where they put it.
       const held = anchor.current;
       if (held) { const node = content.current?.querySelector<HTMLElement>(`[data-turn="${CSS.escape(held.key)}"]`); if (node) held.top = node.getBoundingClientRect().top; }
-      following.current = atEnd();
+      // Only the reader scrolling up ends the follow. A turn can grow by more
+      // than the slack before the event of our own scroll arrives.
+      following.current = atEnd() || following.current && !up;
       scrollPlaces.set(sessionRef, following.current ? "end" : window.scrollY);
     };
     window.addEventListener("scroll", remember, { passive: true });
@@ -247,7 +250,7 @@ export function SessionTranscript({ sessionRef, sessionRevision, live, helpers, 
       : <Box sx={{ textAlign: "center" }}><Button size="small" variant="text" color="inherit" startIcon={<HistoryRounded />} onClick={() => void loadOlder()}
         sx={{ color: olderError ? "warning.main" : "text.secondary" }}>
         {olderError ? localize(locale, "Chưa tải được tin cũ · thử lại", "Older messages did not load · retry") : localize(locale, "Tải tin cũ hơn", "Load older messages")}</Button></Box>}</Box>}
-    {transcript?.state === "ready" && !transcript.page.hasOlder && turns.length > 3 && <Typography variant="caption" color="text.disabled"
+    {transcript?.state === "ready" && !transcript.page.hasOlder && turns.length > 3 && <Typography variant="caption" color="textDisabled"
       sx={{ textAlign: "center", display: "block" }}>{localize(locale, "Đầu cuộc trò chuyện", "Start of the conversation")}</Typography>}
     {loading && !transcript && <TranscriptSkeleton turns={3} label={localize(locale, "Đang tải cuộc trò chuyện", "Loading the conversation")} />}
     {error && !transcript && <Alert severity="warning" icon={<ErrorOutlineRounded />}>

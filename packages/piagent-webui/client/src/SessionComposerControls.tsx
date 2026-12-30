@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import AddRounded from "@mui/icons-material/AddRounded";
 import BoltRounded from "@mui/icons-material/BoltRounded";
 import DataUsageRounded from "@mui/icons-material/DataUsageRounded";
-import DifferenceRounded from "@mui/icons-material/DifferenceRounded";
-import HubRounded from "@mui/icons-material/HubRounded";
-import ModelTrainingOutlined from "@mui/icons-material/ModelTrainingOutlined";
-import ShieldOutlined from "@mui/icons-material/ShieldOutlined";
+import DifferenceOutlined from "@mui/icons-material/DifferenceOutlined";
+import HubOutlined from "@mui/icons-material/HubOutlined";
 import Alert from "@mui/material/Alert";
-import Badge from "@mui/material/Badge";
 import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
+import ClickAwayListener from "@mui/material/ClickAwayListener";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
@@ -37,12 +37,12 @@ type Panel = "model" | "context" | "connections" | "permission" | "changes" | nu
 
 function Stat({ name, value }: { name: string; value: string }) {
   return <Stack direction="row" sx={{ justifyContent: "space-between", gap: 3, py: .65 }}>
-    <Typography variant="body2" color="text.secondary">{name}</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
+    <Typography variant="body2" color="textSecondary">{name}</Typography><Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
   </Stack>;
 }
 
 // Fast mode (fast-mode.mjs), the same words on the new chat page and in a
-// conversation's header. On, it is amber so the member sees it at a glance.
+// conversation's composer. On, it is amber so the member sees it at a glance.
 export const fastLabel = (on: boolean, locale: UiLocale) => on ? localize(locale, "Fast: bật", "Fast: on") : localize(locale, "Fast: tắt", "Fast: off");
 export const fastHint = (locale: UiLocale) => localize(locale,
   "Fast: main agent và subagent chạy nhanh hơn trên model GPT (Codex), model khác giữ tốc độ thường; token chạy Fast tính vào quota gấp 2,5 lần. Model và mức suy luận không đổi.",
@@ -50,36 +50,45 @@ export const fastHint = (locale: UiLocale) => localize(locale,
 export const fastOnSx = { borderColor: "warning.main", color: "warning.main", fontWeight: 650,
   bgcolor: (theme: Theme) => alpha(theme.palette.warning.main, .14), "&:hover": { bgcolor: (theme: Theme) => alpha(theme.palette.warning.main, .22), color: "warning.main" } };
 
-// `compact` (a narrow header beside the inspector) keeps the icon and the
-// tooltip and drops the text.
-function ComposerControl({ title, label: fullLabel, icon, active, badge, tone, onClick, compact = false, showLabelOnMobile = false }: { title: string; label?: string; compact?: boolean; showLabelOnMobile?: boolean;
-  icon: React.ReactNode; active: boolean; badge?: number; tone?: "warning"; onClick(event: React.MouseEvent<HTMLElement>): void }) {
-  const controlLabel = compact ? undefined : fullLabel;
-  const shared = { border: 1, borderColor: active ? (theme: Theme) => alpha(theme.palette.primary.main, .45) : "transparent",
-    bgcolor: active ? (theme: Theme) => alpha(theme.palette.primary.main, .12) : "action.hover",
-    color: active ? "primary.main" : "text.secondary", borderRadius: 1, fontWeight: 500, "&:hover": { bgcolor: "action.selected", color: "text.primary" },
-    ...(active && tone === "warning" ? fastOnSx : {}) };
-  const button = controlLabel ? <Button size="small" aria-label={title} onClick={onClick} startIcon={icon} sx={{ ...shared, minHeight: 30,
-    minWidth: 30, maxWidth: 260, px: {xs:.75,md:1.15}, "& .MuiButton-startIcon": { mr: {xs:0,md:.65}, ml:0 }, "& .MuiButton-startIcon svg": { fontSize: 16 } }}>
-    <Box component="span" sx={{ display: showLabelOnMobile ? "inline" : { xs: "none", md: "inline" }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{controlLabel}</Box>
-  </Button> : <IconButton size="small" aria-label={title} onClick={onClick} sx={{ ...shared, width: 30, height: 30 }}>{icon}</IconButton>;
-  return <Tooltip title={title}>{!badge ? button : <Badge badgeContent={badge} color="primary" max={9999}
-    sx={{ "& .MuiBadge-badge": { height: 16, minWidth: 16, px: .4, fontSize: 9, fontWeight: 650 } }}>{button}</Badge>}</Tooltip>;
+// A choice under the message: plain text (or an icon) until it is open. A
+// tone marks a choice the member should not forget: Fast, wide access.
+function ComposerControl({ title, label: text, icon, active, tone, onClick }: { title: string; label?: string; icon?: React.ReactNode; active: boolean; tone?: "warning" | "error"; onClick(event: React.MouseEvent<HTMLElement>): void }) {
+  const sx = { height: 30, minHeight: 30, minWidth: 0, px: text ? .85 : 0, borderRadius: 1.25, fontSize: 12.5, fontWeight: 450, color: tone ? `${tone}.main` : active ? "text.primary" : "text.secondary",
+    bgcolor: active ? "action.selected" : "transparent", "&:hover": { bgcolor: "action.hover", color: tone ? `${tone}.main` : "text.primary" }, "& svg": { fontSize: 17 } };
+  return <Tooltip title={title}>{text ? <Button size="small" aria-label={title} onClick={onClick} startIcon={icon} sx={{ ...sx, maxWidth: { xs: 150, sm: 260 }, "& .MuiButton-startIcon": { mr: .5, ml: 0 } }}>
+    <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{text}</Box></Button>
+    : <IconButton size="small" aria-label={title} onClick={onClick} sx={{ ...sx, width: 30, flexShrink: 0 }}>{icon}</IconButton>}</Tooltip>;
+}
+
+// How full the context is, as a ring; amber when it is nearly full.
+function ContextRing({ percent }: { percent: number }) {
+  const value = Math.min(100, Math.max(0, percent));
+  return <Box component="span" sx={{ position: "relative", display: "inline-flex" }}><CircularProgress variant="determinate" value={100} size={16} thickness={6} sx={{ color: "divider" }} />
+    <CircularProgress variant="determinate" value={value} size={16} thickness={6} sx={{ position: "absolute", left: 0, color: value >= 80 ? "warning.main" : "text.secondary" }} /></Box>;
+}
+
+// One line of the "+" menu: an icon, its name, and a count when there is one.
+export const toolItemSx = { justifyContent: "flex-start", minHeight: 34, px: 1.25, borderRadius: 1.25, fontSize: 13, fontWeight: 450, color: "text.primary",
+  "& .MuiButton-startIcon": { mr: 1.25, ml: 0, color: "text.secondary" }, "& .MuiButton-startIcon svg": { fontSize: 18 } };
+function ToolItem({ title, text, icon, count, onClick }: { title: string; text: string; icon: React.ReactNode; count?: number; onClick(event: React.MouseEvent<HTMLElement>): void }) {
+  return <Button size="small" color="inherit" aria-label={title} startIcon={icon} onClick={onClick} sx={toolItemSx}>{text}
+    {Boolean(count) && <Box component="span" sx={{ ml: "auto", pl: 3, color: "text.disabled", fontSize: 12 }}>{count}</Box>}</Button>;
 }
 
 export function SessionComposerControls({ session, snapshot, options, connections, locale, onOpenChanges, canSetModel, canSetThinking, canSetPermission, onSetModel, onSetThinking, onSetPermission, onSetFast,
-  onConnectionsChanged, placement = "composer", compact = false, toolsOpen = false }: { session: SessionRow; compact?: boolean; toolsOpen?: boolean;
+  onConnectionsChanged, toolsOpen, onToolsOpen, attach }: { session: SessionRow; toolsOpen: boolean; onToolsOpen(open: boolean): void; attach?: React.ReactNode;
   snapshot?: PiagentWebUICanonicalSnapshotV1; options?: SessionCreationOptions; connections?: SessionConnections; locale: UiLocale; onOpenChanges(): void;
   canSetModel?: boolean; canSetThinking?: boolean; canSetPermission?: boolean; onSetModel?(modelRef: string): Promise<unknown>;
   onSetThinking?(thinking: string): Promise<unknown>; onSetPermission?(mode: "read-only" | "workspace-write" | "trusted-full-access" | "bypass" | "always-bypass"): Promise<unknown>; onSetFast?(fast: boolean): Promise<unknown>;
-  onConnectionsChanged?(value?: SessionConnections): void; placement?: "header" | "composer" }) {
+  onConnectionsChanged?(value?: SessionConnections): void }) {
   const [panel, setPanel] = useState<Panel>(null), [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const toolsButton = useRef<HTMLButtonElement>(null);
   const [optionBusy, setOptionBusy] = useState(false), [optionError, setOptionError] = useState<string | null>(null);
   const [pendingPermission, setPendingPermission] = useState<"trusted-full-access" | "bypass" | "always-bypass" | null>(null);
   // What became of an access change, shown outside the panel (Bypass closes it for its confirmation).
   const [permissionNotice, setPermissionNotice] = useState<{ tone: "success" | "info" | "error"; text: string } | null>(null);
   const open = (value: Exclude<Panel, null>) => (event: React.MouseEvent<HTMLElement>) => { setPanel(value); setAnchor(event.currentTarget); };
-  const close = () => { setPanel(null); setAnchor(null); };
+  const close = () => { setPanel(null); setAnchor(null); onToolsOpen(false); };
   const source = snapshot?.sourceChanges;
   const sourceCount = source?.workingTree.counts.files ?? 0;
   const permission = snapshot?.session.permissionProfile as { state?: string; value?: string | null } | undefined;
@@ -109,6 +118,7 @@ export function SessionComposerControls({ session, snapshot, options, connection
   // Fast mode of a company conversation: the row carries it only where the
   // team's Harness allows it, and a conversation starts with it off.
   const fastOn = session.managedFast === "on";
+  const canFast = Boolean(managed && session.managedFast && onSetFast);
   const toggleFast = async () => {
     if (!onSetFast || optionBusy) return;
     setOptionBusy(true);
@@ -151,45 +161,45 @@ export function SessionComposerControls({ session, snapshot, options, connection
     : panel === "connections" ? localize(locale, "MCP & kết nối", "MCP & connections") : panel === "permission" ? localize(locale, "Quyền", "Access")
       : localize(locale, "Source Changes", "Source Changes");
   return <>
-    <Box sx={{ display: "flex", gap: .65, px: .1, flexWrap: placement === "header" ? "nowrap" : "wrap", minWidth: 0, alignItems: "center",
-      justifyContent: placement === "header" ? "flex-end" : "flex-start" }}>
-      {placement === "header" && managed && (session.managedHelpers?.maximum ?? 2) > 0 && <Typography variant="caption" color="text.secondary" title={localize(locale,
-        "Subagent đang chạy trong phiên này; Studio giới hạn tổng số theo thành viên.", "Subagents running in this session; Studio caps the total per member.")}
-        sx={{ whiteSpace: "nowrap", display: { xs: "none", sm: "block" }, mr: .5 }}>{localize(locale, "Subagent", "Subagents")} {session.managedHelpers?.active ?? 0}/{session.managedHelpers?.maximum ?? 2}</Typography>}
-      {placement === "composer" && <ComposerControl compact={compact} active={panel === "model"} onClick={open("model")} icon={<ModelTrainingOutlined fontSize="small" />}
+    <Box sx={{ display: "flex", gap: .25, flexWrap: "wrap", minWidth: 0, alignItems: "center" }}>
+      <ClickAwayListener onClickAway={() => toolsOpen && panel === null && onToolsOpen(false)}><Box onKeyDown={(event) => { if (event.key === "Escape" && toolsOpen) { event.stopPropagation(); onToolsOpen(false); toolsButton.current?.focus(); } }}>
+        <Tooltip title={toolsOpen ? "" : localize(locale, "Thêm: tệp, kết nối, thay đổi", "More: files, connections, changes")}>
+          <IconButton ref={toolsButton} size="small" aria-label={toolsOpen ? localize(locale, "Ẩn tùy chọn", "Hide options") : localize(locale, "Thêm tùy chọn", "More options")}
+            aria-expanded={toolsOpen} aria-controls="piagent-message-options" onClick={() => onToolsOpen(!toolsOpen)} sx={{ width: 30, height: 30, color: "text.secondary", bgcolor: toolsOpen ? "action.selected" : "transparent" }}>
+            <AddRounded sx={{ fontSize: 20, transition: "transform .16s ease", transform: toolsOpen ? "rotate(45deg)" : "none" }} /></IconButton></Tooltip>
+        <Box id="piagent-message-options" hidden={!toolsOpen} sx={{ display: toolsOpen ? "flex" : "none", flexDirection: "column", position: "absolute", left: 8, bottom: 46, zIndex: 4, minWidth: 220, maxWidth: "calc(100% - 16px)", p: .75,
+          border: 1, borderColor: "divider", borderRadius: 2, bgcolor: "background.paper", boxShadow: "0 8px 28px -12px rgb(0 0 0 / .35)" }}>
+          {attach}
+          <ToolItem onClick={open("connections")} icon={<HubOutlined />} count={connections?.summary.configured} text={localize(locale, "MCP & kết nối", "MCP & connections")}
+            title={(connections?.summary.configured ?? 0) > 0 ? localize(locale, `MCP & kết nối · ${connections?.summary.configured}`, `MCP & connections · ${connections?.summary.configured}`) : localize(locale, "MCP & kết nối", "MCP & connections")} />
+          <ToolItem onClick={open("changes")} icon={<DifferenceOutlined />} count={sourceCount} text={localize(locale, "Thay đổi", "Changes")} title={`Source Changes${sourceCount ? ` · ${sourceCount}` : ""}`} />
+          {contextPercent === null && <ToolItem onClick={open("context")} icon={<DataUsageRounded />} text="Context" title="Context" />}
+          {canFast && !fastOn && <ToolItem onClick={() => { onToolsOpen(false); void toggleFast(); }} icon={<BoltRounded />} text={fastLabel(false, locale)}
+            title={localize(locale, "Bật Fast: trả lời nhanh hơn, token tính vào quota gấp 2,5 lần", "Turn Fast on: faster answers, tokens count 2.5 times toward the quota")} />}
+          {managed && (session.managedHelpers?.maximum ?? 2) > 0 && <Typography variant="caption" color="textDisabled" title={localize(locale,
+            "Subagent đang chạy trong phiên này; Studio giới hạn tổng số theo thành viên.", "Subagents running in this session; Studio caps the total per member.")}
+            sx={{ px: 1.25, py: .75 }}>{localize(locale, "Subagent", "Subagents")} {session.managedHelpers?.active ?? 0}/{session.managedHelpers?.maximum ?? 2}</Typography>}
+        </Box></Box></ClickAwayListener>
+      <ComposerControl active={panel === "model"} onClick={open("model")}
         label={`${(managed ? "agent-watch-auto" : session.modelLabel) ?? localize(locale, "Model session", "Session model")} · ${
           session.thinkingLevel === "unknown" || thinkingLevels.length > 0 && !thinkingLevels.includes(session.thinkingLevel) ? "—" : label(session.thinkingLevel, locale)}`}
-        title={managed ? 'agent-watch-auto · Thinking' : localize(locale, "Đổi model và mức suy luận", "Change model and thinking level")} />}
-      {placement === "header" && <ComposerControl compact={compact} active={panel === "permission"} onClick={open("permission")} icon={<ShieldOutlined fontSize="small" />}
+        title={managed ? 'agent-watch-auto · Thinking' : localize(locale, "Đổi model và mức suy luận", "Change model and thinking level")} />
+      <ComposerControl active={panel === "permission"} onClick={open("permission")} tone={permissionValue === "always-bypass" || permissionValue === "bypass" ? "error" : permissionValue === "trusted-full-access" ? "warning" : undefined}
         label={managed ? companyAccessLabel(permissionValue, locale) : permissionValue ? label(permissionValue, locale) : localize(locale, "Quyền", "Access")}
-        title={localize(locale, "Đổi quyền truy cập", "Change access level")} />}
-      {placement === "header" && managed && session.managedFast && onSetFast && <ComposerControl compact={compact} active={fastOn} tone="warning" onClick={() => void toggleFast()} icon={<BoltRounded fontSize="small" />}
-        label={fastLabel(fastOn, locale)}
-        title={fastOn ? localize(locale, "Fast đang bật: bấm để tắt (về tốc độ thường). Token tính vào quota gấp 2,5 lần.", "Fast is on: click to turn it off (standard speed). Tokens count 2.5 times toward the quota.")
-          : localize(locale, "Bật Fast: trả lời nhanh hơn, token tính vào quota gấp 2,5 lần", "Turn Fast on: faster answers, tokens count 2.5 times toward the quota")} />}
-      {placement === "composer" && contextPercent && <ComposerControl active={panel === "context"} onClick={open("context")} icon={<DataUsageRounded fontSize="small" />}
-        showLabelOnMobile label={contextPercent} title={`Context · ${contextPercent}`} />}
-      {placement === "composer" && <Box id="piagent-message-options" hidden={!toolsOpen}
-        sx={{ display: toolsOpen ? "flex" : "none", alignItems: "center", gap: .65 }}>
-        {!contextPercent && <ComposerControl active={panel === "context"} onClick={open("context")} icon={<DataUsageRounded fontSize="small" />} title="Context" />}
-        <ComposerControl active={panel === "connections"} onClick={open("connections")} icon={<HubRounded fontSize="small" />}
-          badge={connections?.summary.configured ?? 0} title={(connections?.summary.configured ?? 0) > 0
-            ? localize(locale, `MCP & kết nối · ${connections?.summary.configured}`, `MCP & connections · ${connections?.summary.configured}`)
-            : localize(locale, "MCP & kết nối", "MCP & connections")} />
-        <ComposerControl active={panel === "changes"} onClick={open("changes")} icon={<DifferenceRounded fontSize="small" />}
-          badge={sourceCount} title={`Source Changes${sourceCount ? ` · ${sourceCount}` : ""}`} />
-      </Box>}
+        title={localize(locale, "Đổi quyền truy cập", "Change access level")} />
+      {canFast && fastOn && <ComposerControl active={false} tone="warning" onClick={() => void toggleFast()} icon={<BoltRounded />} label={fastLabel(true, locale)}
+        title={localize(locale, "Fast đang bật: bấm để tắt (về tốc độ thường). Token tính vào quota gấp 2,5 lần.", "Fast is on: click to turn it off (standard speed). Tokens count 2.5 times toward the quota.")} />}
+      {contextPercent && <ComposerControl active={panel === "context"} onClick={open("context")} icon={<ContextRing percent={contextPercentValue as number} />} title={`Context · ${contextPercent}`} />}
     </Box>
-    <Popover open={panel !== null} anchorEl={anchor} onClose={close} anchorOrigin={{ vertical: placement === "header" ? "bottom" : "top", horizontal: "left" }}
-      transformOrigin={{ vertical: placement === "header" ? "top" : "bottom", horizontal: "left" }}
-      slotProps={{ paper: { sx: { width: 330, maxWidth: "calc(100vw - 24px)", p: 1.5,
-        mt: placement === "header" ? 1 : 0 } } }}>
+    <Popover open={panel !== null} anchorEl={anchor} onClose={close} anchorOrigin={{ vertical: "top", horizontal: "left" }}
+      transformOrigin={{ vertical: "bottom", horizontal: "left" }}
+      slotProps={{ paper: { sx: { width: 330, maxWidth: "calc(100vw - 24px)", p: 1.5 } } }}>
       <Typography sx={{ px: .5, pb: 1, fontWeight: 600 }}>{panelTitle}</Typography><Divider />
       {panel === "model" && <Stack sx={{ px: .5, pt: 1 }} spacing={1.25}>
-        {managed ? <Box><Typography>agent-watch-auto</Typography><Stat name="Context" value={contextWindow ? new Intl.NumberFormat().format(contextWindow) : '—'} /></Box> : <Box><Typography variant="caption" color="text.secondary">Model</Typography><Select fullWidth size="small" value={activeModelRef}
+        {managed ? <Box><Typography>agent-watch-auto</Typography><Stat name="Context" value={contextWindow ? new Intl.NumberFormat().format(contextWindow) : '—'} /></Box> : <Box><Typography variant="caption" color="textSecondary">Model</Typography><Select fullWidth size="small" value={activeModelRef}
           disabled={!canSetModel || optionBusy || session.liveState === "running"} onChange={(event) => void changeModel(event.target.value)} sx={{ mt: .5 }}>
           {(options?.models ?? []).map((model) => <MenuItem key={model.modelRef} value={model.modelRef}>{model.displayName}</MenuItem>)}</Select></Box>}
-        <Box><Typography variant="caption" color="text.secondary">Thinking</Typography><Select fullWidth size="small" inputProps={{"aria-label":"Thinking"}} value={session.thinkingLevel === "unknown" ? "" : session.thinkingLevel}
+        <Box><Typography variant="caption" color="textSecondary">Thinking</Typography><Select fullWidth size="small" inputProps={{"aria-label":"Thinking"}} value={session.thinkingLevel === "unknown" ? "" : session.thinkingLevel}
           disabled={!canSetThinking || optionBusy || session.liveState === "running"} onChange={(event) => void changeThinking(event.target.value)} sx={{ mt: .5 }}>
           {thinkingLevels.map((value) => <MenuItem key={value} value={value}>{label(value, locale)}</MenuItem>)}</Select></Box>
         {optionError && <Typography role="status" color="error" variant="caption">{optionError}</Typography>}
@@ -211,7 +221,7 @@ export function SessionComposerControls({ session, snapshot, options, connection
       {panel === "changes" && <Box sx={{ px: .5, pt: .75 }}><Stat name={localize(locale, "Task changes", "Task changes")} value={String(source?.task?.counts.files ?? 0)} />
         <Stat name={localize(locale, "Working tree", "Working tree")} value={String(source?.workingTree.counts.files ?? 0)} />
         <Stat name={localize(locale, "Staged", "Staged")} value={String(source?.staged.counts.files ?? 0)} />
-        <Button fullWidth variant="outlined" startIcon={<DifferenceRounded />} sx={{ mt: 1 }} onClick={() => { close(); onOpenChanges(); }}>
+        <Button fullWidth variant="outlined" startIcon={<DifferenceOutlined />} sx={{ mt: 1 }} onClick={() => { close(); onOpenChanges(); }}>
           {localize(locale, "Mở Source Changes", "Open Source Changes")}</Button></Box>}
     </Popover>
     <ActionConfirmationDialog open={pendingPermission !== null} title={pendingPermission === "always-bypass" ? localize(locale, "Bật Always bypass?", "Turn on Always bypass?") : pendingPermission === "bypass" ? localize(locale, "Bật Bypass?", "Turn on Bypass?") : localize(locale, "Bật toàn quyền?", "Enable full access?")}
