@@ -87,6 +87,13 @@ const basesName = extra.find(a => a.startsWith('bases-'));
 if (basesName !== undefined && !/^bases-[0-9a-f-]{36}\.json$/.test(basesName)) throw Error('review-scope-invalid');
 const bases = basesName ? JSON.parse(fs.readFileSync(path.join(os.tmpdir(), basesName), 'utf8')) : {};
 const baseOf = repository => /^[0-9a-f]{40}([0-9a-f]{24})?$/.test(bases[repository] ?? '') ? bases[repository] : 'HEAD';
+// What a changed file holds now.
+function print(name) {
+  let stat; try { stat = fs.lstatSync(name); } catch { return 'deleted'; }
+  if (stat.isSymbolicLink()) return 'link:' + sha256(fs.readlinkSync(name));
+  if (stat.isDirectory()) return 'dir:' + (fs.existsSync(path.join(name, '.git')) ? repoHead(name) : '') + sha256(fs.readdirSync(name).sort().join('\0'));
+  return stat.size > HASHED_FILE ? `size:${stat.size}:${stat.mtimeMs}` : sha256(fs.readFileSync(name)) + ':' + (stat.mode & 0o777);
+}
 // "files": what each changed or new file holds now (a hash, "deleted"), so
 // the runtime can tell which files one conversation's command changed.
 if (mode === 'files') {
@@ -97,12 +104,6 @@ if (mode === 'files') {
   const listed = (run, from, prefix) => [...run(['diff', '--name-only', '--no-renames', '--relative', '-z', from, '--', '.']).split('\0'), ...run(['ls-files', '--others', '--exclude-standard', '-z']).split('\0')].filter(Boolean).map(name => prefix + name);
   const all = repositories.length ? repositories.flatMap(r => { try { return listed(args => repoGit(r, args), baseOf(r), `${r}/`); } catch { return []; } }) : listed(git, base, '');
   if (all.length > MAX_UNTRACKED * 4) throw Error('review-untracked-limit');
-  const print = name => {
-    let stat; try { stat = fs.lstatSync(name); } catch { return 'deleted'; }
-    if (stat.isSymbolicLink()) return 'link:' + sha256(fs.readlinkSync(name));
-    if (stat.isDirectory()) return 'dir:' + sha256(fs.readdirSync(name).sort().join('\0'));
-    return stat.size > HASHED_FILE ? `size:${stat.size}:${stat.mtimeMs}` : sha256(fs.readFileSync(name)) + ':' + (stat.mode & 0o777);
-  };
   const files = Object.fromEntries([...new Set(all)].sort().map(name => [name, print(name)]));
   const name = `files-${randomUUID()}.json`, data = Buffer.from(JSON.stringify(files));
   fs.writeFileSync(path.join(os.tmpdir(), name), data, { mode: 0o600, flag: 'wx' });
@@ -121,6 +122,13 @@ if (scope && [...scope].some(p => typeof p !== 'string' || !p || path.isAbsolute
 // repository holds is named, not read. With no scope, every repository's
 // changes make the patch; a conversation with no change yet has an empty one.
 const repositories = [], outside = [];
+// The digest names the state of the code, not how Git holds it: each changed
+// file and what it holds. A commit changes neither, so the check that passed
+// and the review that read this code still count after it (owner, 2026-12-31).
+// Read before the patch: a file changed in between makes the review stale.
+const states = [], state = (run, from, spec, prefix = '') => {
+  for (const name of [...run(['diff', '--name-only', '--no-renames', '--relative', '-z', from, '--', ...spec]).split('\0'), ...run(['ls-files', '--others', '--exclude-standard', '-z', '--', ...spec]).split('\0')]) if (name) states.push([prefix + name, print(prefix + name)]);
+};
 let patch = '', paths;
 const several = insideWorkTree() ? [] : childRepositories();
 if (scope && !scope.size && several.length) paths = [];
@@ -137,13 +145,15 @@ else if ((scope ? scope.size : several.length) && !insideWorkTree()) {
   paths = [];
   for (const [repository, files] of groups) {
     const spec = files.map(p => p === '.' ? '.' : ':(literal)' + p), run = args => repoGit(repository, args);
-    repositories.push(repository);
+    repositories.push(repository); state(run, baseOf(repository), spec, `${repository}/`);
     patch += run(['diff', '--binary', '--no-ext-diff', '--no-textconv', '--no-renames', `--src-prefix=a/${repository}/`, `--dst-prefix=b/${repository}/`, baseOf(repository), '--', ...spec]);
     paths.push(...run(['ls-files', '--others', '--exclude-standard', '-z', '--', ...spec]).split('\0').filter(Boolean).map(p => `${repository}/${p}`));
   }
   paths.sort();
 } else {
-  patch = scope && !scope.size ? '' : git(['diff', '--binary', '--no-ext-diff', '--no-textconv', '--no-renames', base, '--', ...(scope ? [...scope].sort().map(p => ':(literal)' + p) : ['.'])]);
+  const spec = scope ? [...scope].sort().map(p => ':(literal)' + p) : ['.'];
+  if (spec.length) state(git, base, spec);
+  patch = spec.length ? git(['diff', '--binary', '--no-ext-diff', '--no-textconv', '--no-renames', base, '--', ...spec]) : '';
   paths = git(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean).filter(p => !scope || scope.has(p)).sort();
 }
 if (paths.length + outside.length > MAX_UNTRACKED) throw Error('review-untracked-limit');
@@ -169,13 +179,15 @@ function read(name) {
 }
 const snapshot = Buffer.from(JSON.stringify(repositories.length ? { repositories, patch, untracked } : base === 'HEAD' ? { patch, untracked } : { base, patch, untracked }));
 if (snapshot.length > MAX_SNAPSHOT) throw Error('review-patch-limit');
+for (const file of untracked) if (file.mode === 'outside') states.push([file.path, file.sha256]);
+const digest = sha256(JSON.stringify([...new Map(states)].sort(([a], [b]) => a < b ? -1 : 1)));
 // "digest": the digest and size only (is a review still current?). "file":
 // the snapshot goes to a new file in this boundary's temporary directory,
-// named on stdout with its digest; the runtime reads it once, checks the
-// digest and removes it. No argument: the snapshot itself.
-if (mode === 'digest') process.stdout.write(`${sha256(snapshot)} ${snapshot.length}`);
+// named on stdout with its hash and the digest; the runtime reads it once,
+// checks the hash and removes it. No argument: the snapshot itself.
+if (mode === 'digest') process.stdout.write(`${digest} ${snapshot.length}`);
 else if (mode === 'file') {
   const name = `review-${randomUUID()}.json`;
   fs.writeFileSync(path.join(os.tmpdir(), name), snapshot, { mode: 0o600, flag: 'wx' });
-  process.stdout.write(`${sha256(snapshot)} ${snapshot.length} ${name}`);
+  process.stdout.write(`${sha256(snapshot)} ${snapshot.length} ${name} ${digest}`);
 } else process.stdout.write(snapshot);

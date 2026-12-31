@@ -50,7 +50,7 @@ test('policy, checks and review findings are read conservatively', () => {
   assert.equal(reviewFindings('No JSON here'), null);
   assert.deepEqual(reviewFindings('```json\n{"findings":[]}\n```'), []);
   const prompt = workflowPrompt({ plan: 'require', verify: 'suggest', review: 'require', maxFixLoops: 2 }, { source: 'detected', commands: ['npm test'] });
-  assert.match(prompt, /update_plan/); assert.match(prompt, /`npm test` \(detected/); assert.match(prompt, /harness reviews the final patch/);
+  assert.match(prompt, /update_plan/); assert.match(prompt, /`npm test` \(detected/); assert.match(prompt, /reviewed by an independent reviewer before your commit or push/);
   assert.match(prompt, /stops after 10 minutes .* stops when the turn ends: run the checks that cover your change first and a long suite in parts/);
   assert.equal(workflowPrompt({ plan: 'off', verify: 'off', review: 'off', maxFixLoops: 0 }, { source: 'detected', commands: [] }), '');
   // The plan guard refuses every edit of a complex task without a plan, for
@@ -388,10 +388,11 @@ test('a run that cannot be closed ends the turn as failed instead of throwing', 
 });
 
 // A turn that commits its change is still a code-changing turn: the change is
-// taken against the commit the turn started from.
+// taken against the commit the turn started from, also where the harness did
+// not see the commit coming (a script, a quoted command).
 test('a change the agent commits during the turn is still checked and reviewed', { skip: !supported, timeout: 180000 }, async () => {
   const root = project(), agent = broker({ plan: 'off', verify: 'require', review: 'require', max_fix_loops: 1 });
-  const commit = { tool: 'bash', input: { command: 'git add -A && git -c user.name=Agent -c user.email=agent@example.com commit -qm fix && git log --oneline | head -1' } };
+  const commit = { tool: 'bash', input: { command: 'sh -c "git add -A && git -c user.name=Agent -c user.email=agent@example.com commit -qm fix"' } };
   const script = { roleOf: id => Object.keys(agent.roles).find(r => agent.roles[r] === id),
     main: [{ tool: 'write', input: { path: 'a.txt', content: 'fixed\n' } }, commit, 'Committed.', { tool: 'bash', input: { command: 'sh check.sh' } }, 'Check passes.'],
     review: ['Fine.\n```json\n{"findings":[],"summary":"clean"}\n```'] };
@@ -407,6 +408,31 @@ test('a change the agent commits during the turn is still checked and reviewed',
     // The reviewer read the committed change.
     const review = server.requests.find(r => r.role === 'review');
     assert.match(JSON.stringify(review.body.messages), /diff against the commit the turn started from/);
+    assert.match(JSON.stringify(review.body.messages), /\+fixed/);
+  } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+// Owner, 2026-12-31: one commit, with what the check and the review found in it.
+test('the checks and the review come before the commit, and the turn ends with nothing left to do', { skip: !supported, timeout: 180000 }, async () => {
+  const root = project(), agent = broker({ plan: 'off', verify: 'require', review: 'require', max_fix_loops: 1 });
+  const commit = { tool: 'bash', input: { command: 'git add -A && git -c user.name=Agent -c user.email=agent@example.com commit -qm fix && git log --oneline | head -1' } };
+  const script = { roleOf: id => Object.keys(agent.roles).find(r => agent.roles[r] === id),
+    main: [{ tool: 'write', input: { path: 'a.txt', content: 'fixed\n' } }, commit, { tool: 'bash', input: { command: 'sh check.sh' } }, commit, 'Committed.'],
+    review: ['Fine.\n```json\n{"findings":[],"summary":"clean"}\n```'] };
+  const server = await studio(script);
+  const managed = await ManagedSession.create({ sdkRoot, cwd: root, origin: server.origin, broker: agent });
+  try {
+    await managed.session.prompt('Make a.txt say fixed and commit it');
+    assert.match(execFileSync('git', ['-C', root, 'log', '--oneline']).toString(), /fix/);
+    assert.equal(execFileSync('git', ['-C', root, 'status', '--porcelain']).toString().trim(), '');
+    assert.deepEqual(processNotes(managed).map(n => n.details.phase), ['final']);
+    assert.equal(server.requests.filter(r => r.role === 'review').length, 1);
+    assert.equal(execFileSync('git', ['-C', root, 'log', '--oneline']).toString().trim().split('\n').length, 2);
+    assert.match(JSON.stringify(server.requests.filter(r => r.role === 'main').at(-1).body.messages), /managed-check-before-commit/);
+    const report = runReport(agent);
+    assert.deepEqual([report.changed, report.verified, report.reviewed, report.outcome], [true, true, true, 'clean']);
+    const review = server.requests.find(r => r.role === 'review');
+    assert.match(JSON.stringify(review.body.messages), /about to commit it/);
     assert.match(JSON.stringify(review.body.messages), /\+fixed/);
   } finally { await managed.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
@@ -830,7 +856,7 @@ test('member workflow survives reopening, reaches reviewers, and can be cleared 
     const fresh = JSON.stringify(server.requests.at(-1).body.system);
     assert.doesNotMatch(fresh, /team-specs\/fix-plan.md/, 'cleared selection not revived by history');
     assert.match(fresh, /member chooses how to do requirements/);
-    assert.match(fresh, /harness reviews the final patch/);
+    assert.match(fresh, /reviewed by an independent reviewer before your commit or push/);
   } finally { await managed?.dispose(); await server.close(); fs.rmSync(root, { recursive: true, force: true }); }
 });
 

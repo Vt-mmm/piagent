@@ -84,6 +84,7 @@ export function asksToContinue(text) {
   return normal.length <= 60 && CONTINUE.test(normal);
 }
 const fresh = (self, manager, text) => {
+  self.memberRequest = text; // rounds the harness adds keep it (delivery-gate.mjs)
   const continuation = new Continuation(workflowPolicy(self.manifest));
   if (asksToContinue(text) && unfinished(currentPlan(manager))) continuation.touched = true;
   return continuation;

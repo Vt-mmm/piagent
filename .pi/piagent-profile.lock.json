@@ -123,7 +123,7 @@
   ],
   "core": {
     "apiVersion": 1,
-    "packageDigest": "sha256:f39cfd116509627e96ae0b55205658203183f1eae2f5c512971549b95cfd49b7",
+    "packageDigest": "sha256:1aab9e64488fa60d68329424870a36fd889f2f373ee695280810958f4ef6c50c",
     "packageSource": "../",
     "packageVersion": "1.57.1",
     "runtimeFiles": [
@@ -1238,13 +1238,13 @@
         "path": "packages/piagent-core/managed/capabilities.mjs"
       },
       {
-        "byteSize": 8649,
-        "digest": "sha256:f699156f60ac0a2bf7e8cddae96e63ab4a02943f0f6e8af85cb264ca27e7011f",
+        "byteSize": 6598,
+        "digest": "sha256:f804ddc9e19e7d6ed1c36b3a0e1ed7b076fd1167552d733470518fb7f2ebeb05",
         "path": "packages/piagent-core/managed/check-evidence.mjs"
       },
       {
-        "byteSize": 8693,
-        "digest": "sha256:5d675b0da9b4e391231fdd98ace3ce843ac50f07125c7ee5316dd4c9b4ac60a6",
+        "byteSize": 8897,
+        "digest": "sha256:9603af1f28b588e3b391c7e7b1037ad9eba528ddb08edbab9fc3e790739250fb",
         "path": "packages/piagent-core/managed/check-questions.mjs"
       },
       {
@@ -1278,8 +1278,8 @@
         "path": "packages/piagent-core/managed/client-agent.mjs"
       },
       {
-        "byteSize": 25226,
-        "digest": "sha256:1ab805e53846da450d3a11e3e861e9318c1e80b1ba7530978576d1fcd2587d59",
+        "byteSize": 25386,
+        "digest": "sha256:4f9d4e39bd9a2aa3e9fa8481218da9c63e993d31ffafd2e0fcafe6f1f328d19c",
         "path": "packages/piagent-core/managed/command-tools.mjs"
       },
       {
@@ -1303,8 +1303,8 @@
         "path": "packages/piagent-core/managed/container-engine.mjs"
       },
       {
-        "byteSize": 12892,
-        "digest": "sha256:6fcd17a1e7f528da0e78a1aa6f38fececc025c7429320934ad083b68b70fc906",
+        "byteSize": 12976,
+        "digest": "sha256:abd09bcf6498ebea71a1f6af629ba359f628036644dd49f073e2249ed18e47f9",
         "path": "packages/piagent-core/managed/continuation.mjs"
       },
       {
@@ -1316,6 +1316,11 @@
         "byteSize": 11524,
         "digest": "sha256:4e4fcf6539087ed496f24cb3886e898199b0c8bfc3e7c8d5fadfafd95fa79b63",
         "path": "packages/piagent-core/managed/delivery-context.mjs"
+      },
+      {
+        "byteSize": 7661,
+        "digest": "sha256:6775fd644a173c4c55b59b4589e59d80e6b9f2b266f6a8e8f38de8cfc7bf0cc6",
+        "path": "packages/piagent-core/managed/delivery-gate.mjs"
       },
       {
         "byteSize": 11699,
@@ -1393,8 +1398,8 @@
         "path": "packages/piagent-core/managed/language-environment.mjs"
       },
       {
-        "byteSize": 14372,
-        "digest": "sha256:f04107c12ddce55a9bae11936193aba79b7e21896b19235d65d0028cfce33461",
+        "byteSize": 14534,
+        "digest": "sha256:9168e1499a4780695cdfa566df69cbf27e2f985bb52d12a4e62092661459a663",
         "path": "packages/piagent-core/managed/ledger.mjs"
       },
       {
@@ -1478,8 +1483,8 @@
         "path": "packages/piagent-core/managed/package-proxy.mjs"
       },
       {
-        "byteSize": 15587,
-        "digest": "sha256:48d5c40e628a844200e3871d3b804b8f141dee6595ed4c4c3083f4d83aa70c4a",
+        "byteSize": 15654,
+        "digest": "sha256:ad8fd30ea90bb2b831225210d2dcf97510a799f3b4f9bb5d3314b7199b2adc52",
         "path": "packages/piagent-core/managed/patch-snapshot.mjs"
       },
       {
@@ -1533,8 +1538,8 @@
         "path": "packages/piagent-core/managed/review-snapshot-request.mjs"
       },
       {
-        "byteSize": 13144,
-        "digest": "sha256:36701043223c59dab473e292876c906086ce72aa98cb11936b22dda87044d13f",
+        "byteSize": 14197,
+        "digest": "sha256:c9c2bb81ec2fe6e7fb87ba3b7523b309b01a5427159032947278a73e115ea0b1",
         "path": "packages/piagent-core/managed/review-snapshot-worker.mjs"
       },
       {
@@ -1678,8 +1683,8 @@
         "path": "packages/piagent-core/managed/workflow-context.mjs"
       },
       {
-        "byteSize": 43782,
-        "digest": "sha256:fa3749fb5afd19618325adff3b2837412d5914c88bf753fccb16e543f7e83dce",
+        "byteSize": 44311,
+        "digest": "sha256:d11168d48450edaa117bbf55be65be73336625bc3fa0f6fe334a2d27c4f07373",
         "path": "packages/piagent-core/managed/workflow.mjs"
       },
       {

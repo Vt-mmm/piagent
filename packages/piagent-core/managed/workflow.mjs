@@ -12,6 +12,7 @@ import { briefCounts, decisionsText, ledgerGuard, ledgerOf, ledgerWords, reviewF
 import { planPhase, phaseHead, PHASE_PROMPT } from './plan-phase.mjs';
 import { reviewOvertaken } from './review-overtaken.mjs';
 import { alwaysBypass } from './permission.mjs';
+import { orderText, reviewCovers, reviewFresh } from './delivery-gate.mjs';
 
 // The process layer of the company harness: a plan for multi-step work, the
 // repository's checks after a code change, an independent review of the patch.
@@ -93,8 +94,8 @@ export function workflowPrompt(policy, checks) {
   }
   // What each severity asks: blocking is fixed or argued, major decided, minor only listed.
   const severities = ' Blocking findings: fix them, or reject one with resolve_objection and the reviewer judges your reason; a disagreement that remains goes to the member. Major findings: fix them or reject them with resolve_objection; no new review follows. Minor findings are listed for the member and need nothing.';
-  if (policy.review !== 'off') lines.push(policy.review === 'require' ? `- Review: when you finish, the harness reviews the final patch with an independent reviewer, and after a fix only what you changed; do not ask for a review yourself.${severities}`
-    : `- Review: when your code change is finished, ask the review helper (delegate role "review") once; ask again only after fixing blocking findings.${severities}`);
+  if (policy.review !== 'off') lines.push(policy.review === 'require' ? `- Review: the harness has the change reviewed by an independent reviewer before your commit or push goes through (or when you finish, without one), and after a fix of blocking findings only what you changed; do not ask for a review yourself. Finish the change and run its checks first, then commit once: a commit or push it holds is repeated after you answered the findings.${severities}`
+    : `- Review: when your code change is finished, ask the review helper (delegate role "review") once, before you commit; ask again only after fixing blocking findings.${severities}`);
   if (policy.lanes && (policy.verify !== 'off' || policy.review !== 'off')) {
     const L = LANE_LIMITS;
     lines.push(`- Size: the process follows the size of your change. A small change (at most ${L.tinyFiles} files and ${L.tinyLines} changed lines, no migration, auth, security, CI, dependency or AGENTS.md file) ends after its checks, without a review: do not ask for one. A risky change (a complex request, one of those files, more than ${L.riskyFiles} files or ${L.riskyLines} lines) must pass the checks${policy.review !== 'off' ? ' and the harness review' : ''} even where they are only suggested.`);
@@ -107,7 +108,7 @@ function openPrompt(policy, checks) {
   const lines = [];
   if (policy.plan !== 'off') lines.push('- For work with several steps keep a short checklist with update_plan and work through all of it; do not end your turn to report between items.');
   if (policy.verify !== 'off') lines.push(`- After changing code, run the tests that cover the change and fix what fails; run the whole suite only when the change or the member calls for it.${checks.commands.length ? ` Repository checks: ${checks.commands.map(c => '`' + c + '`').join(', ')}.` : ''} Say in your answer what you did not check.`);
-  if (policy.review !== 'off') lines.push('- For a large or risky change you may ask the review helper (delegate role "review") once; a small change needs none.');
+  if (policy.review !== 'off') lines.push('- For a large or risky change you may ask the review helper (delegate role "review") once, before you commit; a small change needs none.');
   return lines.length ? `\n\nProcess for code changes (advice: in Always bypass nothing here is enforced):\n${lines.join('\n')}\nA bash command stops after 10 minutes unless you pass timeout in seconds, at most 1800. A server or watcher you need across turns runs with start_process. When the machine lacks something a check needs, install or start it.` : '';
 }
 
@@ -292,8 +293,8 @@ export async function completionGate(managed, run, signal) {
     if (stopped()) { interrupted = run.changed; break; }
     if (run.changed) {
       const reviewDigest = managed.review ? await reviewDigestOf() : null;
-      const review = managed.review, fresh = !!review && !review.stale && reviewDigest !== null && review.patchDigest === reviewDigest;
-      run.reviewed = fresh;
+      const review = managed.review, fresh = reviewFresh(managed, reviewDigest) || await reviewCovers(managed, run, reviewDigest);
+      run.reviewed = fresh; run.fixedAfterReview = fresh && !reviewFresh(managed, reviewDigest);
       run.blockingOpen = fresh ? review.blocking ?? 0 : run.blockingOpen;
       // Out of fix rounds the check stays unmet, but a required review still runs.
       if (policy.verify === 'require' && !run.verified && !verifyGaveUp && run.fixLoops >= policy.maxFixLoops) verifyGaveUp = true;
@@ -319,7 +320,7 @@ export async function completionGate(managed, run, signal) {
         const ask = words ? `The member answered about testing: "${String(words).slice(0, 500)}". Follow that and fix what fails.`
           : run.scopeChoice === 'partial' ? 'Run only the tests that cover your change (one file, a filter, one package), not the whole suite, and fix what fails.'
             : `Run the checks that cover your change (${list}) and fix what fails.${run.fullAsked || run.scopeChoice === 'full' ? ' The member wants the whole suite: a partial run does not count.' : ''}`;
-        await send(`Harness process check: code changed in this turn, but no check has passed on the current code. ${ask} If a check cannot run because the machine lacks something (a runtime such as a JDK, Docker, a database or another service, the network), request the approval that makes it run (run_with_network, run_with_docker, start_docker, run_on_host) or ask the member with ask_user, then run it; install or start nothing without that approval. If it fails for a reason unrelated to your change, say so plainly.`,
+        await send(`Harness process check: code changed in this turn, but no check has passed on the current code. ${ask} If a check cannot run because the machine lacks something (a runtime such as a JDK, Docker, a database or another service, the network), request the approval that makes it run (run_with_network, run_with_docker, start_docker, run_on_host) or ask the member with ask_user, then run it; install or start nothing without that approval. If it fails for a reason unrelated to your change, say so plainly.${orderText(managed, run)}`,
           { phase: 'verify', loop: run.fixLoops, maxLoops: policy.maxFixLoops, lastCheckFailed: run.lastCheck?.ok === false });
         continue;
       }
@@ -368,7 +369,7 @@ export async function completionGate(managed, run, signal) {
         } else if (run.fixLoops >= policy.maxFixLoops) run.reviewSettled = true;
         else {
           run.fixLoops += 1; run.sentDigest = digest; run.sentAt = session.messages.length;
-          await send(`Harness review of the current patch found ${blocking.length} blocking issue(s):\n${list}\nFix them, or reject one with resolve_objection (what you checked and why): a rejection without a code change goes back to the reviewer, who judges it. After your fix the reviewer checks these findings and the files you changed, not the whole patch again.`,
+          await send(`Harness review of the current patch found ${blocking.length} blocking issue(s):\n${list}\nFix them, or reject one with resolve_objection (what you checked and why): a rejection without a code change goes back to the reviewer, who judges it. After your fix the reviewer checks these findings and the files you changed, not the whole patch again.${orderText(managed, run)}`,
             { phase: 'review', loop: run.fixLoops, maxLoops: policy.maxFixLoops, findings: blocking.slice(0, 10) });
           continue;
         }
@@ -399,7 +400,7 @@ export async function completionGate(managed, run, signal) {
     ...(planOpen ? { planOpen } : {}), ...(run.planSkipped ? { planSkipped: true } : {}), ...(!run.verified && run.waivedDigest === digest ? { checksWaived: true } : {}), ...(run.verified && run.partOnlyOn(digest) ? { partOnly: true } : {}), ...(run.disputes.length ? { disputes: run.disputes.length } : {}), ...(run.changed ? {} : { unchanged: true }) };
   run.uncheckedEnd = run.changed && !run.verified && policy.verify !== 'off' && !run.docsOnly && run.waivedDigest !== digest; // the turn's end says it (continuation.mjs)
   const words = [...(run.changed ? [run.partOnlyOn(digest) && run.verified ? 'only part of the test suite passed on the final code' : run.verified ? 'a check passed on the final code' : policy.verify === 'off' ? null : run.docsOnly ? 'only documentation changed: no check needed' : run.waivedDigest === digest ? 'no check passed on the final code: the member waived the checks' : 'no check passed on the final code',
-    run.reviewOvertaken ? `not reviewed: files changed during each review by something other than this conversation (${run.reviewOvertaken.slice(0, 5).join(', ')})` : run.reviewed ? (run.blockingOpen ? `review: ${run.blockingOpen} blocking issue(s) still open` : 'review: no blocking issue') : policy.review === 'off' ? null : run.reviewUnavailable ? `review could not run (${run.reviewUnavailableReason})` : 'not reviewed',
+    run.reviewOvertaken ? `not reviewed: files changed during each review by something other than this conversation (${run.reviewOvertaken.slice(0, 5).join(', ')})` : run.reviewed ? (run.blockingOpen ? `review: ${run.blockingOpen} blocking issue(s) still open` : `review: no blocking issue${run.fixedAfterReview ? '; what it found was answered after it, not reviewed again' : ''}`) : policy.review === 'off' ? null : run.reviewUnavailable ? `review could not run (${run.reviewUnavailableReason})` : 'not reviewed',
     run.planSkipped ? 'code was changed before the required plan existed' : null, planOpen ? `plan: ${planOpen} step(s) not completed` : null] : []),
     run.disputes.length ? `${run.disputes.length} disagreement(s) between the main agent and a subagent go to the member` : null, ledgerWords(run)].filter(Boolean);
   await session.sendCustomMessage({ customType: 'agent-watch-process', content: `Process status for this turn: ${run.changed ? 'code changed' : 'no code changed'}; ${words.join('; ') || 'no process step configured'}.`, display: true,
