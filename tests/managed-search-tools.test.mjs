@@ -33,7 +33,7 @@ export async function ensureTool(tool, onStatus) {
 }
 `);
   // Pi 1.12 looks in the bin folder of the current agent home.
-  fs.writeFileSync(path.join(root, "dist", "config.js"), `export const getBinDir = () => ${JSON.stringify(bin)};\n`);
+  fs.writeFileSync(path.join(root, "dist", "config.js"), `import { fileURLToPath } from "node:url";\nexport const getBinDir = () => fileURLToPath(new URL("../bin", import.meta.url));\n`);
   return { root, bin };
 }
 
