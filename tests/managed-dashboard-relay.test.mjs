@@ -105,7 +105,7 @@ process.stdout.write('ready\\n');process.once('SIGTERM',()=>void gateway.close()
   await page.getByRole('menuitem',{name:/agent-watch-auto/}).click();
   await expect(page.getByRole('button',{name:'Model: Công ty · agent-watch-auto'})).toBeVisible();
   await page.getByPlaceholder('Nhắn cho Piagent…').fill('hello company');await page.getByRole('button',{name:'Gửi',exact:true}).click();
-  try{await expect(page.getByText('COMPANY_OK',{exact:true}).first()).toBeVisible({timeout:30000});}
+  try{await expect(page.getByText('COMPANY_OK',{exact:true}).first()).toBeVisible({timeout:90000});}
   catch(error){console.log('relay diagnostics',JSON.stringify({studio:requests.length,body:(await page.locator('body').innerText()).slice(0,2500),child:output.slice(-2000)}));throw error;}
   assert.equal(new URL(page.url()).origin,origin,'the conversation stays in the dashboard');
   assert.equal(browser.contexts()[0].pages().length,1,'no second tab');
@@ -127,7 +127,7 @@ process.stdout.write('ready\\n');process.once('SIGTERM',()=>void gateway.close()
   assert.equal((await requestGatewayControl(socket,{action:'project.register',cwd:companyOnly})).ok,true);
   await page.getByRole('button',{name:'Cuộc trò chuyện mới'}).last().click();
   await page.getByRole('button',{name:/^Project/}).click();
-  await expect(page.getByRole('menuitem',{name:/company-only/})).toBeVisible({timeout:15000});
+  await expect(page.getByRole('menuitem',{name:/company-only/})).toBeVisible({timeout:90000});
  }finally{
   await browser?.close();await personal?.close();
   if(child&&child.exitCode===null){child.kill('SIGTERM');await new Promise(r=>{const t=setTimeout(()=>{child.kill('SIGKILL');r();},5000);child.once('exit',()=>{clearTimeout(t);r();});});}

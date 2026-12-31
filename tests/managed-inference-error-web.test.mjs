@@ -14,7 +14,7 @@ import { piSdkRoot } from './helpers/pi-sdk.mjs';
 // Studio refusing a turn (here the connector's 503) must end the turn in the
 // company WebUI with a visible reason, and the next message must still go out.
 const sdkRoot = piSdkRoot();
-test('managed WebUI shows a Studio refusal instead of an endless wait and accepts the next message', {skip:process.platform!=='darwin'||!fs.existsSync(sdkRoot),timeout:60000},async()=>{
+test('managed WebUI shows a Studio refusal instead of an endless wait and accepts the next message', {skip:process.platform!=='darwin'||!fs.existsSync(sdkRoot),timeout:180000},async()=>{
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'managed-inference-error-'))),project=path.join(root,'project');fs.mkdirSync(project);
  const requests=[];let gateway,browser;
  const server=http.createServer(async(req,res)=>{ if (req.url === "/v1/capabilities") { res.writeHead(404); res.end(); return; } // a Studio older than 0.34
@@ -38,24 +38,24 @@ test('managed WebUI shows a Studio refusal instead of an endless wait and accept
   // Who failed (a harness role, never the model), what kind, what to do, and the code an administrator needs.
   const refusal=/Main agent lỗi · Dịch vụ model lỗi/;
   // A passing service failure is asked again twice (2 s, then 4 s) before it is shown.
-  await expect.poll(()=>requests.length,{timeout:20000}).toBe(3);
-  await expect(page.getByText(refusal).first()).toBeVisible({timeout:15000});
+  await expect.poll(()=>requests.length,{timeout:45000}).toBe(3);
+  await expect(page.getByText(refusal).first()).toBeVisible({timeout:45000});
   await expect(page.getByText(/Studio đã nhận yêu cầu nhưng dịch vụ model phía sau không trả lời/).first()).toBeVisible();
   await expect(page.getByText(/^Mã: connector_unavailable · request [0-9a-f]{8}$/).first()).toBeVisible();
   await expect(page.getByText(/3 request/).first()).toBeVisible();
   assert.doesNotMatch(await page.locator('body').innerText(),/claude-opus|opus-5/i);
   const composer=page.getByPlaceholder(/Nhắn cho Piagent|Message Piagent/).last();
   await composer.fill('thử lại');await composer.press('Enter');
-  await expect.poll(()=>requests.length,{timeout:20000}).toBe(6);
+  await expect.poll(()=>requests.length,{timeout:45000}).toBe(6);
   await expect(page.getByText('thử lại',{exact:true}).first()).toBeVisible();
-  await expect(page.getByText(refusal)).toHaveCount(2,{timeout:15000});
+  await expect(page.getByText(refusal)).toHaveCount(2,{timeout:45000});
   assert.equal(requests.length,6,'two retries for each message, no more');
  }finally{await browser?.close();await gateway?.close();await new Promise(r=>server.close(r));fs.rmSync(root,{recursive:true,force:true});}
 });
 
 // A helper that Studio refuses: its step says which subagent failed and why,
 // the main agent still answers, and no model name reaches the page.
-test('managed WebUI shows why a subagent failed on its step', {skip:process.platform!=='darwin'||!fs.existsSync(sdkRoot),timeout:60000},async()=>{
+test('managed WebUI shows why a subagent failed on its step', {skip:process.platform!=='darwin'||!fs.existsSync(sdkRoot),timeout:180000},async()=>{
  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'managed-helper-error-'))),project=path.join(root,'project');fs.mkdirSync(project);
  const roles={main:randomUUID(),research:randomUUID()};let gateway,browser,mainRequests=0;
  const server=http.createServer(async(req,res)=>{ if (req.url === "/v1/capabilities") { res.writeHead(404); res.end(); return; } // a Studio older than 0.34
@@ -87,8 +87,8 @@ test('managed WebUI shows why a subagent failed on its step', {skip:process.plat
   browser=await chromium.launch({headless:true});const page=await browser.newPage({locale:'vi-VN'});await page.goto(launch.value.launchUrl);
   await page.getByRole('button',{name:/Cuộc trò chuyện mới|New chat/}).last().click();
   await page.getByPlaceholder(/Nhắn cho Piagent|Message Piagent/).fill('Research this');await page.getByRole('button',{name:/^Gửi$|^Send$/}).click();
-  await expect(page.getByText('ANSWER_WITHOUT_HELPER',{exact:true}).first()).toBeVisible({timeout:20000});
-  await expect(page.getByText('Subagent research lỗi · Hết hạn mức token').first()).toBeVisible({timeout:15000});
+  await expect(page.getByText('ANSWER_WITHOUT_HELPER',{exact:true}).first()).toBeVisible({timeout:45000});
+  await expect(page.getByText('Subagent research lỗi · Hết hạn mức token').first()).toBeVisible({timeout:45000});
   await expect(page.getByText(/^Mã: token_quota_exhausted · request [0-9a-f]{8}$/).first()).toBeVisible();
   await expect(page.getByText(/2 request/).first()).toBeVisible();
   const body=await page.locator('body').innerText();

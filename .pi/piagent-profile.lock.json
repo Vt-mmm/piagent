@@ -123,18 +123,18 @@
   ],
   "core": {
     "apiVersion": 1,
-    "packageDigest": "sha256:1aab9e64488fa60d68329424870a36fd889f2f373ee695280810958f4ef6c50c",
+    "packageDigest": "sha256:69947bf3552c944bac3d5be8444d0ed09cce7eb786cb2e602e4afd2750ea62cf",
     "packageSource": "../",
-    "packageVersion": "1.57.1",
+    "packageVersion": "1.57.2",
     "runtimeFiles": [
       {
         "byteSize": 7159,
-        "digest": "sha256:560f721543cbaad529fe11551136bfed549350be39135b8c6f21c3cb6e93fc06",
+        "digest": "sha256:68566b96e1b6d5e7d12af2513163f1449ad5e87e91c4d4117f7f9dfab07d11ec",
         "path": "package.json"
       },
       {
         "byteSize": 936,
-        "digest": "sha256:c02cb1a800410ce85da2994b90f2cc01df5da15fd93bc1e5073a6202816d622a",
+        "digest": "sha256:c02e2b1576399d111a0bcd07b726fc645bc54d2a7c11a7095a34ef835cbc252d",
         "path": "packages/piagent-core/package.json"
       },
       {
@@ -1749,7 +1749,7 @@
       },
       {
         "byteSize": 936,
-        "digest": "sha256:c02cb1a800410ce85da2994b90f2cc01df5da15fd93bc1e5073a6202816d622a",
+        "digest": "sha256:c02e2b1576399d111a0bcd07b726fc645bc54d2a7c11a7095a34ef835cbc252d",
         "path": "packages/piagent-core/package.json"
       },
       {
