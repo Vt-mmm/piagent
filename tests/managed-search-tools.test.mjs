@@ -39,6 +39,8 @@ export async function ensureTool(tool, onStatus) {
 
 it("downloads fd with Pi's current tools-manager signature", async () => {
   const { root, bin } = fakeSdk({ visible: ["rg"] });
+  // No bin folder to copy into: fd under /opt/homebrew/bin on the test machine must not skip the download.
+  fs.rmSync(path.join(root, "dist", "config.js"));
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "piagent-home-")));
   cleanup.add(home);
   await ensureSearchTools(root, home, 5_000);
