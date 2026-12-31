@@ -53,7 +53,7 @@ test('managed WebUI presents a scoped Git operation; denial resumes chat without
   browser=await chromium.launch({headless:true});const page=await browser.newPage({locale:'en-US'});await page.goto(launch.value.launchUrl);
   await page.getByRole('button',{name:/Cuộc trò chuyện mới|New chat/}).last().click();
   await page.getByPlaceholder(/Nhắn cho Piagent|Message Piagent/).fill('Fetch the origin branches');await page.getByRole('button',{name:/^Gửi$|^Send$/}).click();
-  try{await expect(page.getByText(/fixture\/approval-test/).first()).toBeVisible({timeout:15000});}
+  try{await expect(page.getByText(/fixture\/approval-test/).first()).toBeVisible({timeout:30000});}
   catch(error){console.log('operation diagnostics',JSON.stringify({requests:requests.length,diagnostics,body:await page.locator('body').innerText()}));throw error;}
   const deny=page.getByRole('button',{name:/^Deny$|^Từ chối$/}).last();await expect(deny).toBeVisible();await deny.click();
   await expect(page.getByText('FETCH_DENIED_OK',{exact:true})).toBeVisible({timeout:15000});

@@ -1,7 +1,7 @@
 [
   {
-    "version": "1.57.0",
-    "date": "2026-12-30",
+    "version": "1.57.1",
+    "date": "2026-12-31",
     "status": "stable",
     "title": {
       "en": "Pi 1.12, fewer repeated failures, errors right after an edit",
@@ -10,6 +10,57 @@
     "summary": {
       "en": "Company sessions run on Pi 1.12.0, stop repeating a failing call, and check risky work against the original request.",
       "vi": "Session công ty chạy trên Pi 1.12.0, không lặp mãi một lệnh lỗi, và soát việc rủi ro theo đúng yêu cầu ban đầu."
+    },
+    "requires": null,
+    "items": [
+      {
+        "kind": "new",
+        "en": "An identical failing call is noted at the third time and refused from the sixth, until something changes or five minutes pass. Always bypass only gets the note.",
+        "vi": "Lệnh lỗi giống hệt nhau được nhắc ở lần 3 và bị từ chối từ lần 6, tới khi có thay đổi hoặc qua 5 phút. Always bypass chỉ nhắc, không từ chối."
+      },
+      {
+        "kind": "new",
+        "en": "Go, Python and Java errors appear right after the agent edits a file, as TypeScript errors do. Files written by a shell command are not covered.",
+        "vi": "Lỗi Go, Python và Java hiện ngay sau khi agent sửa file, như TypeScript. Chưa áp dụng cho file được ghi bằng lệnh terminal."
+      },
+      {
+        "kind": "improved",
+        "en": "For a risky change, a helper that has not seen the code lists what the request asks for, and the reviewer checks each line.",
+        "vi": "Với thay đổi rủi ro, một helper chưa xem code liệt kê điều yêu cầu cần đạt, rồi reviewer soát từng dòng."
+      },
+      {
+        "kind": "improved",
+        "en": "When a risky change touches the interface, the agent is asked once to try it in the running product before the review.",
+        "vi": "Khi thay đổi rủi ro có sửa giao diện, agent được nhắc một lần dùng thử trên sản phẩm đang chạy trước khi review."
+      },
+      {
+        "kind": "improved",
+        "en": "Claude conversations are summarised at 400k tokens instead of 300k. Other models keep their limits.",
+        "vi": "Cuộc trò chuyện dùng Claude tóm tắt ở 400k token thay vì 300k. Model khác giữ mức cũ."
+      },
+      {
+        "kind": "improved",
+        "en": "Piagent runs on Pi 1.12.0. Updating Piagent updates Pi with it.",
+        "vi": "Piagent chạy trên Pi 1.12.0. Cập nhật Piagent thì Pi được cập nhật cùng."
+      },
+      {
+        "kind": "fixed",
+        "en": "The first conversation reuses the machine's own copy of fd and ripgrep instead of downloading it again and waiting.",
+        "vi": "Cuộc trò chuyện đầu dùng lại fd và ripgrep có sẵn trên máy, không tải lại rồi bắt chờ."
+      }
+    ]
+  },
+  {
+    "version": "1.57.0",
+    "date": "2026-12-30",
+    "status": "unpublished",
+    "title": {
+      "en": "Pi 1.12, fewer repeated failures, errors right after an edit",
+      "vi": "Pi 1.12, bớt lặp lệnh lỗi, báo lỗi ngay sau khi sửa"
+    },
+    "summary": {
+      "en": "Tagged but not published: every new agent folder downloaded fd again and the release checks timed out. Superseded by 1.57.1.",
+      "vi": "Đã tag nhưng chưa publish: mỗi thư mục agent mới lại tải fd nên kiểm tra release quá giờ. Thay bằng 1.57.1."
     },
     "requires": null,
     "items": [

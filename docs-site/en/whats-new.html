@@ -37,7 +37,7 @@
         <span class="brand-mark"><img src="/assets/piagent-logo.svg" alt="" width="28" height="28" /></span>
         <span class="brand-name"><b>Piagent</b> <span>Platform</span></span>
       </a>
-      <a class="version-badge" href="/en/whats-new" data-docs-version="v1.57.0" title="v1.57.0 docs · EN"><span class="dot"></span>v1.57.0</a>
+      <a class="version-badge" href="/en/whats-new" data-docs-version="v1.57.1" title="v1.57.1 docs · EN"><span class="dot"></span>v1.57.1</a>
       <nav class="top-nav" aria-label="Documentation">
         <a href="/en/quickstart">Docs</a>
         <a href="/en/whats-new" aria-current="page">Changelog</a>
@@ -108,11 +108,27 @@
 <div class="release-filter" role="toolbar" aria-label="Filter by kind of change"><button type="button" data-filter-kind="all" aria-pressed="true">All</button><button type="button" data-filter-kind="new" aria-pressed="false">New</button><button type="button" data-filter-kind="improved" aria-pressed="false">Improved</button><button type="button" data-filter-kind="fixed" aria-pressed="false">Fixed</button><button type="button" data-filter-kind="security" aria-pressed="false">Security</button></div>
 <section class="section releases" data-releases>
 <h2 id="latest" class="sr-only">Latest</h2>
-<article class="release latest" id="v1-57-0" data-release>
+<article class="release latest" id="v1-57-1" data-release>
+  <div class="release-meta"><a class="release-version" href="#v1-57-1">v1.57.1</a><time class="release-date" datetime="2026-12-31">Dec 31, 2026</time></div>
+  <div class="release-body">
+    <h3 data-toc-skip id="v1-57-1-title">Pi 1.12, fewer repeated failures, errors right after an edit</h3>
+    <p>Company sessions run on Pi 1.12.0, stop repeating a failing call, and check risky work against the original request.</p>
+    <ul class="release-items">
+      <li data-kind="new"><span class="kind kind-new">New</span><span>An identical failing call is noted at the third time and refused from the sixth, until something changes or five minutes pass. Always bypass only gets the note.</span></li>
+      <li data-kind="new"><span class="kind kind-new">New</span><span>Go, Python and Java errors appear right after the agent edits a file, as TypeScript errors do. Files written by a shell command are not covered.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>For a risky change, a helper that has not seen the code lists what the request asks for, and the reviewer checks each line.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>When a risky change touches the interface, the agent is asked once to try it in the running product before the review.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Claude conversations are summarised at 400k tokens instead of 300k. Other models keep their limits.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Piagent runs on Pi 1.12.0. Updating Piagent updates Pi with it.</span></li>
+      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>The first conversation reuses the machine's own copy of fd and ripgrep instead of downloading it again and waiting.</span></li>
+    </ul>
+  </div>
+</article>
+<article class="release" id="v1-57-0" data-release>
   <div class="release-meta"><a class="release-version" href="#v1-57-0">v1.57.0</a><time class="release-date" datetime="2026-12-30">Dec 30, 2026</time></div>
   <div class="release-body">
-    <h3 data-toc-skip id="v1-57-0-title">Pi 1.12, fewer repeated failures, errors right after an edit</h3>
-    <p>Company sessions run on Pi 1.12.0, stop repeating a failing call, and check risky work against the original request.</p>
+    <h3 data-toc-skip id="v1-57-0-title">Pi 1.12, fewer repeated failures, errors right after an edit <span class="tag">not published</span></h3>
+    <p>Tagged but not published: every new agent folder downloaded fd again and the release checks timed out. Superseded by 1.57.1.</p>
     <ul class="release-items">
       <li data-kind="new"><span class="kind kind-new">New</span><span>An identical failing call is noted at the third time and refused from the sixth, until something changes or five minutes pass. Always bypass only gets the note.</span></li>
       <li data-kind="new"><span class="kind kind-new">New</span><span>Go, Python and Java errors appear right after the agent edits a file, as TypeScript errors do. Files written by a shell command are not covered.</span></li>
@@ -400,24 +416,23 @@
     </ul>
   </div>
 </article>
-<article class="release" id="v1-49-0" data-release>
-  <div class="release-meta"><a class="release-version" href="#v1-49-0">v1.49.0</a><time class="release-date" datetime="2026-10-31">Oct 31, 2026</time></div>
-  <div class="release-body">
-    <h3 data-toc-skip id="v1-49-0-title">You choose how much to test</h3>
-    <p>The company Harness no longer pushes a whole test suite after a small change: it asks you to run the related part, all of it or nothing.</p>
-    <ul class="release-items">
-      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>The Harness asks how much to test at the end of a change, before a whole test suite and before a push, on the dashboard card or in the Terminal.</span></li>
-      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Bypass runs the tests that cover the change without asking and still asks before a push. With no screen to ask on, nothing is asked.</span></li>
-      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>When only part of the tests ran, the turn says so instead of saying a check passed.</span></li>
-    </ul>
-  </div>
-</article>
 </section>
 <section class="section archive">
   <h2 id="archive">Earlier releases</h2>
   <p class="section-lead">Older releases, grouped by month. Open a month to see every change.</p>
   <details class="release-archive">
-    <summary><span>October 2026</span><span class="archive-count">92</span></summary>
+    <summary><span>October 2026</span><span class="archive-count">93</span></summary>
+    <div class="archive-row" id="v1-49-0">
+      <div class="archive-head"><a class="release-version" href="#v1-49-0">v1.49.0</a> <span class="release-date">Oct 31, 2026</span></div>
+      <div class="archive-body">
+        <p><strong>You choose how much to test</strong> — The company Harness no longer pushes a whole test suite after a small change: it asks you to run the related part, all of it or nothing.</p>
+        <ul class="release-items">
+        <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>The Harness asks how much to test at the end of a change, before a whole test suite and before a push, on the dashboard card or in the Terminal.</span></li>
+        <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Bypass runs the tests that cover the change without asking and still asks before a push. With no screen to ask on, nothing is asked.</span></li>
+        <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>When only part of the tests ran, the turn says so instead of saying a check passed.</span></li>
+        </ul>
+      </div>
+    </div>
     <div class="archive-row" id="v1-48-5">
       <div class="archive-head"><a class="release-version" href="#v1-48-5">v1.48.5</a> <span class="release-date">Oct 31, 2026</span></div>
       <div class="archive-body">

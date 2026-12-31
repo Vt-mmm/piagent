@@ -80,6 +80,22 @@
       "decided": "2026-12-30",
       "until": "2027-01-18",
       "reason": "Building a crafted file pattern is slow (moderate): one search can stall the member's own session, no data exposure. Pi host 1.12.0, the newest, bundles minimatch 11.0.13; fixed in 11.0.25, so no Piagent change can update it. Owner decision 2026-12-30 to ship 1.57.0."
+    },
+    {
+      "id": "GHSA-69rp-mmxg-f33g",
+      "package": "minimatch",
+      "node": "node_modules/minimatch",
+      "decided": "2026-12-31",
+      "until": "2027-01-18",
+      "reason": "Crafted file names stay in the matcher's cache (moderate): Piagent can run out of memory and stop, no data exposure. Pi host 1.12.0, the newest, bundles minimatch 11.0.13; fixed in 11.0.23, so no Piagent change can update it. Owner decision 2026-12-31 to ship 1.57.1."
+    },
+    {
+      "id": "GHSA-x3pc-7mcg-p4r2",
+      "package": "minimatch",
+      "node": "node_modules/minimatch",
+      "decided": "2026-12-31",
+      "until": "2027-01-18",
+      "reason": "Crafted file patterns stay in the matcher's cache (moderate): Piagent can run out of memory and stop, no data exposure. Pi host 1.12.0, the newest, bundles minimatch 11.0.13; fixed in 11.0.14, so no Piagent change can update it. Owner decision 2026-12-31 to ship 1.57.1."
     }
   ]
 }
