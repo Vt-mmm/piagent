@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { memberQuestions } from './member-questions.mjs';
 import { alwaysBypass, effectivePermission } from './permission.mjs';
 import { checkScope, suitePart, unquoted } from './test-scope.mjs';
-import { digestsOnce, knownFast, markCheckStart, missingSuites, pushQuestion, pushRepositories, reviewBeforePush } from './check-evidence.mjs';
+import { digestsOnce, knownFast, markCheckStart, missingSuites, pushQuestion, pushRepositories } from './check-evidence.mjs';
+import { beforeDelivery, deliveryKind } from './delivery-gate.mjs';
 
 // How much to test is the member's decision: a one-line fix should not cost a
 // thirty-minute suite. The harness asks at the end of a change, before a whole
@@ -77,10 +78,10 @@ const PUSH_REASON = missing => `managed-check-scope: the member wants the whole 
 const STOPPED_REASON = 'managed-check-scope: the member did not answer whether to push now. Do not push; say so and let them decide.';
 const WORDS_REASON = words => `managed-check-scope: this command did not run. The member answered about testing: "${String(words).slice(0, 500)}". Follow that.`;
 
-// Before a whole suite or a push: returns to let it run, throws to send the agent another way.
+// Before a whole suite, a commit or a push: returns to let it run, throws to send the agent another way.
 export async function beforeCheckOrPush(self, command, ctx, signal) {
   const run = self.run;
-  if (!run || alwaysBypass(self) || (run.policy?.verify === 'off' && !isGitPush(command))) return;
+  if (!run || alwaysBypass(self) || (run.policy?.verify === 'off' && !deliveryKind(command))) return;
   // Calls sent together wait for one answer: the next one sees it.
   const turn = (run.scopeQuestion ?? Promise.resolve()).then(() => holdOrLet(self, run, command, ctx, signal));
   run.scopeQuestion = turn.catch(() => {});
@@ -88,13 +89,13 @@ export async function beforeCheckOrPush(self, command, ctx, signal) {
   markCheckStart(run, command);
 }
 async function holdOrLet(self, run, command, ctx, signal) {
-  const push = isGitPush(command);
+  const push = isGitPush(command), delivery = deliveryKind(command), digestOf = digestsOnce(self);
+  if (delivery) await beforeDelivery(self, digestOf, run, delivery, command, signal); // its checks and its review first
+  if (!push && run.policy?.verify === 'off') return;
   if (!push && (checkScope(command, run.checks.commands) !== 'suite' || run.fullAsked || run.scopeChoice === 'full')) return;
   const surface = surfaceOf(self, ctx);
   if (!surface) return;
   if (push) {
-    const digestOf = digestsOnce(self);
-    await reviewBeforePush(self, digestOf, run, signal);
     if (run.policy?.verify === 'off') return;
     const now = await digestOf('.'), repositories = pushRepositories(self, command), single = !repositories.length || repositories[0] === '.';
     const missing = await missingSuites(digestOf, run, repositories.length ? repositories : ['.']);

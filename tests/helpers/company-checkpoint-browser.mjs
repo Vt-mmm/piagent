@@ -5,6 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { expect } from '@playwright/test';
 import { memberEditorAndTests, reviewAgentHunk } from './ide-member-browser.mjs';
 
+// A CI Mac runs these sandbox steps up to ten times slower than a desk one.
+const SLOW = 90000;
+
 export async function qualifyCompanyCheckpoints(page, project, requests, grant, browserFrames) {
   await page.setViewportSize({ width: 1600, height: 1000 });
   const responses = [];
@@ -17,14 +20,14 @@ export async function qualifyCompanyCheckpoints(page, project, requests, grant, 
     .filter(frame => frame.kind === 'operation.settled' && frame.payload?.settlement === 'completed');
   // Visible answer text precedes the managed completion hook. Wait for its
   // checkpoint to settle before the member edits/commits or starts another turn.
-  await expect.poll(() => settlements().length, { timeout: 30000 }).toBe(1);
+  await expect.poll(() => settlements().length, { timeout: SLOW }).toBe(1);
   await memberEditorAndTests(page, project);
   for (const turn of [1, 2]) {
     await page.getByPlaceholder('Nhắn cho Piagent…').fill(`checkpoint turn ${turn}`);
     await page.getByRole('button', { name: 'Gửi', exact: true }).click();
-    await expect(page.getByText(`COMPANY_CHECKPOINT_${turn}_OK`, { exact: true }).first()).toBeVisible({ timeout: 30000 });
+    await expect(page.getByText(`COMPANY_CHECKPOINT_${turn}_OK`, { exact: true }).first()).toBeVisible({ timeout: SLOW });
     await expect.poll(() => fs.readFileSync(path.join(project, turn === 1 ? 'checkpoint.txt' : 'checkpoint-new.txt'), 'utf8')).toBe(`agent turn ${turn}\n`);
-    await expect.poll(() => settlements().length, { timeout: 30000 }).toBe(turn + 1);
+    await expect.poll(() => settlements().length, { timeout: SLOW }).toBe(turn + 1);
     if (turn === 1) await reviewAgentHunk(page, project);
   }
   const git = (...args) => execFileSync('git', ['-C', project, ...args], { encoding: 'utf8' });
@@ -36,11 +39,13 @@ export async function qualifyCompanyCheckpoints(page, project, requests, grant, 
   await editor.fill('member unsaved draft');
   const calls = requests.length;
   const restore = page.getByRole('button', { name: 'Khôi phục về trước lượt này', exact: true });
-  await expect(restore).toHaveCount(2, { timeout: 15000 });
+  await expect(restore).toHaveCount(2, { timeout: SLOW });
   await restore.first().click();
   const dialog = page.getByRole('dialog', { name: 'Khôi phục về trước lượt này', exact: true });
   // Preview performs multiple real sandbox Git operations, also in the full suite.
-  await expect(dialog.getByText(/Sẽ hoàn tác 2 lượt/)).toBeVisible({ timeout: 30000 });
+  // A refused preview says so at once: name it, so a failure is not mistaken for a slow machine.
+  await expect(dialog.getByText(/Sẽ hoàn tác \d+ lượt|Không tải được preview/)).toBeVisible({ timeout: SLOW });
+  await expect(dialog).toContainText('Sẽ hoàn tác 2 lượt');
   await expect(dialog.getByText(/checkpoint-new.txt/)).toBeVisible();
   assert.equal(fs.readFileSync(path.join(project, 'checkpoint.txt'), 'utf8'), 'agent turn 1\n');
   await dialog.getByRole('button', { name: 'Xác nhận khôi phục', exact: true }).click();

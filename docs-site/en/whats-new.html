@@ -37,7 +37,7 @@
         <span class="brand-mark"><img src="/assets/piagent-logo.svg" alt="" width="28" height="28" /></span>
         <span class="brand-name"><b>Piagent</b> <span>Platform</span></span>
       </a>
-      <a class="version-badge" href="/en/whats-new" data-docs-version="v1.57.1" title="v1.57.1 docs · EN"><span class="dot"></span>v1.57.1</a>
+      <a class="version-badge" href="/en/whats-new" data-docs-version="v1.57.2" title="v1.57.2 docs · EN"><span class="dot"></span>v1.57.2</a>
       <nav class="top-nav" aria-label="Documentation">
         <a href="/en/quickstart">Docs</a>
         <a href="/en/whats-new" aria-current="page">Changelog</a>
@@ -108,7 +108,21 @@
 <div class="release-filter" role="toolbar" aria-label="Filter by kind of change"><button type="button" data-filter-kind="all" aria-pressed="true">All</button><button type="button" data-filter-kind="new" aria-pressed="false">New</button><button type="button" data-filter-kind="improved" aria-pressed="false">Improved</button><button type="button" data-filter-kind="fixed" aria-pressed="false">Fixed</button><button type="button" data-filter-kind="security" aria-pressed="false">Security</button></div>
 <section class="section releases" data-releases>
 <h2 id="latest" class="sr-only">Latest</h2>
-<article class="release latest" id="v1-57-1" data-release>
+<article class="release latest" id="v1-57-2" data-release>
+  <div class="release-meta"><a class="release-version" href="#v1-57-2">v1.57.2</a><time class="release-date" datetime="2026-12-31">Dec 31, 2026</time></div>
+  <div class="release-body">
+    <h3 data-toc-skip id="v1-57-2-title">Review before the commit, once</h3>
+    <p>Company sessions check and review a change before it is committed, and your order to commit, push or merge holds until the work is done.</p>
+    <ul class="release-items">
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Where the Harness requires checks and a review, they run before the commit, push or pull request. The agent fixes what they find, then commits once.</span></li>
+      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Commits between the steps of a checklist go through; the review waits for the last one.</span></li>
+      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A commit alone no longer makes a passed check or a review count as out of date.</span></li>
+      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>Fixing findings that do not block no longer starts another review. A fix of a blocking finding is still reviewed.</span></li>
+      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>After a review the agent carries on with the commit, push or merge you asked for. Approval cards stay as they were.</span></li>
+    </ul>
+  </div>
+</article>
+<article class="release" id="v1-57-1" data-release>
   <div class="release-meta"><a class="release-version" href="#v1-57-1">v1.57.1</a><time class="release-date" datetime="2026-12-31">Dec 31, 2026</time></div>
   <div class="release-body">
     <h3 data-toc-skip id="v1-57-1-title">Pi 1.12, fewer repeated failures, errors right after an edit</h3>
@@ -401,25 +415,27 @@
     </ul>
   </div>
 </article>
-<article class="release" id="v1-49-1" data-release>
-  <div class="release-meta"><a class="release-version" href="#v1-49-1">v1.49.1</a><time class="release-date" datetime="2026-11-01">Nov 1, 2026</time></div>
-  <div class="release-body">
-    <h3 data-toc-skip id="v1-49-1-title">A running turn says what it waits for</h3>
-    <p>The status and Activity show what the main agent and each subagent are doing, answers before a review are marked, and Fast follows each model.</p>
-    <ul class="release-items">
-      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Activity lists every call by agent: the main agent and each subagent, with tool, target and time, live and after the turn.</span></li>
-      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>An answer written before the review is marked a draft and folded once a later one exists; the last one says it is the final result.</span></li>
-      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>You can write while a turn runs: Enter sends the message when it ends. A turn that fails or is stopped keeps the message for you.</span></li>
-      <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Fast follows each model, subagents too: a Claude main agent with Codex subagents runs them fast. Tokens run fast count 2.5 times toward the quota.</span></li>
-      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A long end-of-turn review no longer looks stuck: the status names the reviewer and how long it has run, with the step it is on.</span></li>
-      <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A model that refuses Fast goes back to standard speed alone; the rest of the conversation keeps Fast.</span></li>
-    </ul>
-  </div>
-</article>
 </section>
 <section class="section archive">
   <h2 id="archive">Earlier releases</h2>
   <p class="section-lead">Older releases, grouped by month. Open a month to see every change.</p>
+  <details class="release-archive">
+    <summary><span>November 2026</span><span class="archive-count">1</span></summary>
+    <div class="archive-row" id="v1-49-1">
+      <div class="archive-head"><a class="release-version" href="#v1-49-1">v1.49.1</a> <span class="release-date">Nov 1, 2026</span></div>
+      <div class="archive-body">
+        <p><strong>A running turn says what it waits for</strong> — The status and Activity show what the main agent and each subagent are doing, answers before a review are marked, and Fast follows each model.</p>
+        <ul class="release-items">
+        <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Activity lists every call by agent: the main agent and each subagent, with tool, target and time, live and after the turn.</span></li>
+        <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>An answer written before the review is marked a draft and folded once a later one exists; the last one says it is the final result.</span></li>
+        <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>You can write while a turn runs: Enter sends the message when it ends. A turn that fails or is stopped keeps the message for you.</span></li>
+        <li data-kind="improved"><span class="kind kind-improved">Improved</span><span>Fast follows each model, subagents too: a Claude main agent with Codex subagents runs them fast. Tokens run fast count 2.5 times toward the quota.</span></li>
+        <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A long end-of-turn review no longer looks stuck: the status names the reviewer and how long it has run, with the step it is on.</span></li>
+        <li data-kind="fixed"><span class="kind kind-fixed">Fixed</span><span>A model that refuses Fast goes back to standard speed alone; the rest of the conversation keeps Fast.</span></li>
+        </ul>
+      </div>
+    </div>
+  </details>
   <details class="release-archive">
     <summary><span>October 2026</span><span class="archive-count">93</span></summary>
     <div class="archive-row" id="v1-49-0">

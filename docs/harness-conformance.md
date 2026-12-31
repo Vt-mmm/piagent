@@ -107,8 +107,9 @@ Only the member waives the checks. When the member asks to skip them, the agent 
 
 ### `workflow.review`
 
-`suggest` asks the agent to have the review helper read its finished patch once, and again only after fixing blocking findings. `require` makes the harness review the final patch itself (the agent's own review call is refused), send blocking findings back, have the reviewer judge a rejection given instead of a fix, re-review after a fix only the files changed since, and hand a lasting disagreement to the member. Blocking findings are fixed or rejected; major ones are fixed or rejected with no new review; minor ones are only listed.
+`suggest` asks the agent to have the review helper read its finished patch once, and again only after fixing blocking findings. `require` makes the harness review the patch itself, before the commit, push or pull request goes through (or at the turn's end, without one), once the checks passed (the agent's own review call is refused), send blocking findings back, have the reviewer judge a rejection given instead of a fix, re-review after a fix only the files changed since, and hand a lasting disagreement to the member. Blocking findings are fixed or rejected; major ones are fixed or rejected with no new review; minor ones are only listed. A commit does not make a passed check or a review stale.
 
+- Piagent: `managed-delivery-gate` › checks and review come first, findings are fixed, then one commit; the turn ends without another review
 - Piagent: `managed-workflow` › required checks and review: the harness sends the agent back until the final patch is checked and clean
 - Piagent: `managed-workflow` › a change the agent commits during the turn is still checked and reviewed
 - Piagent: `managed-workflow` › a patch above the shell output limit is still reviewed; a review that cannot run says why

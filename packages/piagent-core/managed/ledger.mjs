@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { briefIssues } from './workflow.mjs';
 import { conflictText, CONFLICT_ASK } from './conflict.mjs';
+import { answeringReview, orderText } from './delivery-gate.mjs';
 
 // The objection ledger: what a helper holds against the main agent's work in
 // one run (one member message), and what the main agent decided about it.
@@ -138,7 +139,8 @@ export async function settleLedger(managed, run, { note, send, signal }) {
   const asked = run.decidedAsked ??= new Set(), pending = undecided(run).filter(item => !asked.has(item.id));
   if (!pending.length) return false;
   for (const item of pending) asked.add(item.id);
-  await send(decideText(pending), { phase: 'answer', ids: pending.map(i => i.id), issues: pending.slice(0, 10).map(i => ({ kind: i.kind, detail: i.detail })) });
+  answeringReview(managed, run, pending); // its fixes end the review
+  await send(decideText(pending) + orderText(managed, run), { phase: 'answer', ids: pending.map(i => i.id), issues: pending.slice(0, 10).map(i => ({ kind: i.kind, detail: i.detail })) });
   return true;
 }
 

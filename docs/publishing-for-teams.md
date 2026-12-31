@@ -41,6 +41,7 @@ pi install /path/to/piagent
 
 ## Versioning
 
+- `1.57.2`: Harness bắt buộc check và review thì chạy trước commit, push hoặc pull request, sửa xong mới commit một lần; commit không làm mất kết quả check và review; sửa góp ý không chặn không kéo thêm review; lệnh commit, push, merge của member giữ nguyên cho phần sửa sau review.
 - `1.57.1`: chạy trên Pi 1.12.0 (cài đè sẽ cập nhật Pi cùng lúc); lệnh lỗi giống hệt nhau 3 lần thì nhắc agent đổi cách, từ lần thứ 6 thì từ chối cho tới khi có gì thay đổi (Always bypass chỉ nhắc); báo lỗi Go, Python, Java ngay sau khi sửa file; thay đổi rủi ro được đối chiếu với danh sách viết từ yêu cầu gốc, và agent được nhắc dùng thử khi sửa giao diện; Claude tóm tắt ở 400k token thay cho 300k. Advisory `minimatch` (treo CPU khi dựng mẫu tìm file) đi kèm Pi 1.12.0 được chấp nhận tới 2027-01-18.
 - `1.57.0`: (tag, chưa publish do mỗi thư mục agent mới lại tải `fd` từ GitHub, kiểm tra release quá giờ) cùng nội dung 1.57.1.
 - `1.56.0`: Always bypass mở hết: commit, push, merge chạy không hỏi, kiểm tra và review của Harness chỉ là gợi ý, chỉ còn hỏi trước khi xoá đường dẫn quan trọng (`/commit-ask on` để hỏi lại); bỏ `/autopilot`. Web UI gọn hơn, thêm theme Gọn, chữ trả lời hiện đều từng từ.

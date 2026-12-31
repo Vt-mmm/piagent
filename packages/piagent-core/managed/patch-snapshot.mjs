@@ -28,9 +28,9 @@ async function worker(boundary, mode, scope = null, base = null, bases = null) {
   finally { for (const name of written) fs.rmSync(path.join(boundary.temporary, name), { force: true }); }
   const text = textContent(result).trim();
   if (result.details?.truncation?.truncated || text.includes('\n')) throw Error(/review-(patch|file|untracked)-limit/.exec(text)?.[0] ?? 'managed-review-patch-unreadable');
-  const [digest, bytes, name] = text.split(' ');
+  const [digest, bytes, name, state] = text.split(' ');
   if (!/^[a-f0-9]{64}$/.test(digest ?? '') || !(Number(bytes) > 0 && Number(bytes) <= MAX_SNAPSHOT)) throw Error(/review-(patch|file|untracked)-limit/.exec(text)?.[0] ?? 'managed-review-patch-unreadable');
-  return { digest, bytes: Number(bytes), name };
+  return { digest, bytes: Number(bytes), name, state };
 }
 
 // The digest of the patch a reviewer would see (diff against HEAD plus
@@ -85,9 +85,9 @@ export function emptySnapshot(snapshot) {
 // its output; the file is read once, must match that digest (a file changed
 // meanwhile never passes) and is removed.
 export async function readPatchSnapshot(boundary, scope = null, base = null, bases = null) {
-  const { digest, bytes, name } = await worker(boundary, 'file', scope, base, bases);
-  if (!/^review-[0-9a-f-]{36}\.json$/.test(name ?? '')) throw Error('managed-review-patch-unreadable');
-  return { patch: readOnce(boundary, name, bytes, digest).toString('utf8'), digest };
+  const { digest, bytes, name, state } = await worker(boundary, 'file', scope, base, bases);
+  if (!/^review-[0-9a-f-]{36}\.json$/.test(name ?? '') || !/^[a-f0-9]{64}$/.test(state ?? '')) throw Error('managed-review-patch-unreadable');
+  return { patch: readOnce(boundary, name, bytes, digest).toString('utf8'), digest: state };
 }
 
 // What each changed or new file of the project holds now: { path: hash }.

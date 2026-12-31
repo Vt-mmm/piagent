@@ -1,5 +1,46 @@
 [
   {
+    "version": "1.57.2",
+    "date": "2026-12-31",
+    "status": "stable",
+    "title": {
+      "en": "Review before the commit, once",
+      "vi": "Review trước khi commit, một lần"
+    },
+    "summary": {
+      "en": "Company sessions check and review a change before it is committed, and your order to commit, push or merge holds until the work is done.",
+      "vi": "Session công ty kiểm tra và review trước khi commit, và lệnh commit, push, merge của bạn giữ nguyên tới khi xong việc."
+    },
+    "requires": null,
+    "items": [
+      {
+        "kind": "improved",
+        "en": "Where the Harness requires checks and a review, they run before the commit, push or pull request. The agent fixes what they find, then commits once.",
+        "vi": "Khi Harness bắt buộc check và review, chúng chạy trước commit, push hoặc pull request. Agent sửa xong rồi mới commit một lần."
+      },
+      {
+        "kind": "improved",
+        "en": "Commits between the steps of a checklist go through; the review waits for the last one.",
+        "vi": "Commit giữa các bước của checklist vẫn chạy bình thường; review đợi tới lần commit cuối."
+      },
+      {
+        "kind": "fixed",
+        "en": "A commit alone no longer makes a passed check or a review count as out of date.",
+        "vi": "Chỉ commit thì kết quả check và review đã có vẫn còn giá trị, không phải chạy lại."
+      },
+      {
+        "kind": "fixed",
+        "en": "Fixing findings that do not block no longer starts another review. A fix of a blocking finding is still reviewed.",
+        "vi": "Sửa góp ý không chặn không còn kéo thêm một lần review. Sửa lỗi chặn vẫn được review lại."
+      },
+      {
+        "kind": "fixed",
+        "en": "After a review the agent carries on with the commit, push or merge you asked for. Approval cards stay as they were.",
+        "vi": "Sau review, agent làm tiếp việc commit, push, merge bạn đã yêu cầu. Thẻ xin duyệt vẫn như cũ."
+      }
+    ]
+  },
+  {
     "version": "1.57.1",
     "date": "2026-12-31",
     "status": "stable",

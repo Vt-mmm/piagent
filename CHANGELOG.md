@@ -4,6 +4,21 @@ Every release of Pi Agent Platform (`@piagent/platform`), newest first. Versions
 
 This file is generated from `docs-site/releases.json` by `node scripts/build-docs-site.mjs`, which also renders the [Changelog page](https://piagent.io.vn/en/whats-new). Edit the JSON, not this file. When publishing a tag, copy the version's block into the GitHub Release.
 
+## v1.57.2 - 2026-12-31
+
+**Review before the commit, once.** Company sessions check and review a change before it is committed, and your order to commit, push or merge holds until the work is done.
+
+### Improved
+
+- Where the Harness requires checks and a review, they run before the commit, push or pull request. The agent fixes what they find, then commits once.
+- Commits between the steps of a checklist go through; the review waits for the last one.
+
+### Fixed
+
+- A commit alone no longer makes a passed check or a review count as out of date.
+- Fixing findings that do not block no longer starts another review. A fix of a blocking finding is still reviewed.
+- After a review the agent carries on with the commit, push or merge you asked for. Approval cards stay as they were.
+
 ## v1.57.1 - 2026-12-31
 
 **Pi 1.12, fewer repeated failures, errors right after an edit.** Company sessions run on Pi 1.12.0, stop repeating a failing call, and check risky work against the original request.

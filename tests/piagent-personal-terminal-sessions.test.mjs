@@ -83,7 +83,7 @@ test('actual runtime release and restart close their PTYs before replacing owner
   for(const operation of ['restart','release']){
     const opened=await execute({kind:'open',cols:80,rows:24});assert.equal(opened.phase,'settled');
     await execute({kind:'input',terminalRef:opened.terminalRef,data:`echo $$ > ${operation}.pid\n`});
-    const file=path.join(root,`${operation}.pid`);await until(()=>fs.existsSync(file));const pid=Number(fs.readFileSync(file,'utf8'));
+    const file=path.join(root,`${operation}.pid`);await until(()=>fs.statSync(file,{throwIfNoEntry:false})?.size);const pid=Number(fs.readFileSync(file,'utf8'));
     await runtimes[operation](ref);
     await until(()=>{try{process.kill(pid,0);return false;}catch{return true;}});
     assert.equal(service.replay(ref).length,0);
