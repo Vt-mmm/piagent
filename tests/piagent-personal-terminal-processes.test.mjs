@@ -27,7 +27,7 @@ test('personal PTY runs in project, resizes, interrupts and closes shell plus ba
   terminals.input('session.one',terminal.terminalRef,"printf 'AFTER_INTERRUPT\\n'\n");
   await until(() => text.includes('AFTER_INTERRUPT\r\n'));
   terminals.input('session.one',terminal.terminalRef,'sleep 30 & echo $! > child.pid\n');
-  await until(()=>fs.existsSync(path.join(cwd,'child.pid')));
+  await until(()=>fs.statSync(path.join(cwd,'child.pid'),{throwIfNoEntry:false})?.size);
   const pid=Number(fs.readFileSync(path.join(cwd,'child.pid'),'utf8'));
   assert.ok(alive(pid));
   assert.throws(()=>terminals.input('session.other',terminal.terminalRef,'echo bad\n'),/terminal-not-found/);
@@ -60,7 +60,7 @@ test('natural shell exit cleans remaining process-group children before closing 
   const terminals=new PersonalTerminalProcesses(event=>{if(event.kind==='exit')exited=true;});t.after(()=>terminals.dispose());
   const terminal=terminals.open({sessionRef:'session.exit',mode:'personal',cwd},{cols:80,rows:24},'/bin/sh');
   terminals.input('session.exit',terminal.terminalRef,"set +m; trap '' HUP; sleep 30 & echo $! > child.pid\n");
-  await until(()=>fs.existsSync(path.join(cwd,'child.pid')));
+  await until(()=>fs.statSync(path.join(cwd,'child.pid'),{throwIfNoEntry:false})?.size);
   const pid=Number(fs.readFileSync(path.join(cwd,'child.pid'),'utf8'));assert.ok(alive(pid));
   t.after(()=>{try{process.kill(pid,'SIGKILL');}catch{}});
   terminals.input('session.exit',terminal.terminalRef,'exit\n');

@@ -17,7 +17,7 @@ export async function qualifyCompanyTerminal(page, project, browserRequests, bro
   };
   await command("printf 'COMPANY_%s\\n' READY; printf sandbox-write > terminal-proof.txt");
   await expect(rows).toContainText('COMPANY_READY');
-  await expect.poll(() => fs.existsSync(path.join(project, 'terminal-proof.txt'))).toBe(true);
+  await expect.poll(() => fs.statSync(path.join(project, 'terminal-proof.txt'), { throwIfNoEntry: false })?.size ?? 0).toBeGreaterThan(0);
   assert.equal(fs.readFileSync(path.join(project, 'terminal-proof.txt'), 'utf8'), 'sandbox-write');
   // Linux masks it with an empty file, macOS refuses to read it.
   await command("test -z \"$(cat .env 2>/dev/null)\" && printf 'CREDENTIAL_%s\\n' MASKED");
@@ -28,7 +28,7 @@ export async function qualifyCompanyTerminal(page, project, browserRequests, bro
   await expect(rows).toContainText('OUTSIDE_DENIED');
   assert.equal(fs.existsSync('/etc/piagent-terminal-escape'), false);
   await command("stty size > terminal-size.txt");
-  await expect.poll(() => fs.existsSync(path.join(project, 'terminal-size.txt'))).toBe(true);
+  await expect.poll(() => fs.statSync(path.join(project, 'terminal-size.txt'), { throwIfNoEntry: false })?.size ?? 0).toBeGreaterThan(0);
   const before = fs.readFileSync(path.join(project, 'terminal-size.txt'), 'utf8');
   const requestStart = browserRequests.length;
   await page.getByRole('separator', { name: /Chiều cao terminal|Terminal height/ }).focus();

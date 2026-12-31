@@ -4074,10 +4074,13 @@ test("forwards interruption and durably retains the unaccepted paid attempt", as
   // The runner prepares two surfaces before Pi starts: ~4 s on an idle Mac,
   // over 10 s on a loaded macOS CI runner. The wait ends as soon as Pi starts.
   const timeout = Date.now() + 60_000;
-  while (!fs.existsSync(signalFile) && Date.now() < timeout) {
+  // The file exists a moment before its first bytes: an interrupt in between
+  // would stop the fake Pi before it wrote its process id.
+  const started = () => fs.existsSync(signalFile) && /started:\d+\n/.test(fs.readFileSync(signalFile, "utf8"));
+  while (!started() && Date.now() < timeout) {
     await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  assert.equal(fs.existsSync(signalFile), true, "fake Pi did not start");
+  assert.equal(started(), true, "fake Pi did not start");
   const activeWorkspace = path.join(value.output, "workspaces", fs.readdirSync(path.join(value.output, "workspaces"))[0]);
   const inFlight = JSON.parse(fs.readFileSync(path.join(activeWorkspace, "inflight.json"), "utf8"));
   assert.equal(inFlight.stage, "provider-may-start");
